@@ -1,45 +1,83 @@
-import { FileText, ShieldAlert } from "lucide-react";
+import { FileText, ShieldCheck } from "lucide-react";
 
+import { Badge } from "@/components/ui/badge";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import type { PublicReport } from "@/services/_shared/types";
 
 export function ReportDetailContent({ report }: { report: PublicReport }) {
+  // If narrative exists, parse it into paragraphs; otherwise fall back to summary
+  const narrativeBlocks = report.narrative
+    ?.split(/\n{2,}/)
+    .map((b) => b.trim())
+    .filter((b) => b.length > 0) ?? [];
+
+  const hasNarrative = narrativeBlocks.length > 0;
+  const contentBlocks = hasNarrative ? narrativeBlocks : report.summary ? [report.summary] : [];
+
   return (
-    <article className="border border-border bg-card p-6 sm:p-8">
-      <div className="flex items-center gap-2 text-primary">
-        <FileText className="size-5" />
-        <p className="mono text-[11px] font-bold tracking-[.15em]">PUBLIC-SAFE NARRATIVE</p>
-      </div>
+    <Card className="rounded-none border-2 border-foreground bg-card shadow-[3px_3px_0_var(--foreground)]">
+      {/* Dossier Section Header */}
+      <CardHeader className="border-b-2 border-foreground bg-muted/30 p-3.5 sm:p-5 rounded-none">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="grid size-6 place-items-center border border-foreground bg-primary/20 text-primary rounded-none">
+              <FileText className="size-3.5" />
+            </span>
+            <div>
+              <CardTitle className="font-heading text-base sm:text-lg font-black text-foreground">
+                ঘটনার বিবরণ ও নাগরিক পর্যবেক্ষণ
+              </CardTitle>
+              <CardDescription className="text-xs text-muted-foreground">
+                সর্বসাধারণের জন্য যাচাইকৃত ও সংবেদনশীল তথ্যমুক্ত রেকর্ড (Public-Safe Narrative)
+              </CardDescription>
+            </div>
+          </div>
 
-      <h2 className="display mt-7 text-3xl font-bold">ঘটনার বর্ণনা</h2>
-
-      <p className="mt-5 max-w-3xl leading-8 text-muted-foreground">{report.summary}</p>
-
-      {/* The redacted narrative, when the moderator has written one. Paragraphs are
-          preserved so a reporter's structure survives review. */}
-      {report.narrative
-        ?.split(/\n{2,}/)
-        .filter((block) => block.trim().length > 0)
-        .map((block, index) => (
-          <p
-            className="mt-5 max-w-3xl leading-8 text-muted-foreground"
-            key={`narrative-${index}`}
+          <Badge
+            variant="outline"
+            className="rounded-none border-foreground/40 bg-background text-[10px] font-bold text-muted-foreground"
           >
-            {block}
-          </p>
-        ))}
+            <ShieldCheck className="size-3 text-emerald-600 mr-1" />
+            <span>আইনগত ও নাগরিক সংরক্ষণাধীন</span>
+          </Badge>
+        </div>
+      </CardHeader>
 
-      <p className="mt-5 max-w-3xl leading-8 text-muted-foreground">
-        প্রকাশের আগে নথি থেকে ব্যক্তিগত পরিচয়, যোগাযোগ তথ্য এবং সংবেদনশীল অংশ বাদ দেওয়া
-        হয়েছে। এই প্রতিবেদনটি নাগরিকের অভিজ্ঞতার রেকর্ড; এটি কোনো অপরাধের চূড়ান্ত প্রমাণ
-        নয়।
-      </p>
+      <CardContent className="p-4 sm:p-6 space-y-6">
+        {/* Unified Clean Story / Narrative (No duplicate summary box) */}
+        <div className="space-y-4">
+          {contentBlocks.length > 0 ? (
+            <div className="space-y-3.5 text-sm sm:text-base text-foreground/90 leading-relaxed sm:leading-8 font-sans">
+              {contentBlocks.map((block, index) => (
+                <p
+                  key={`content-block-${index}`}
+                  className="bg-muted/15 p-3.5 sm:p-4 border-l-2 border-primary/50 text-foreground"
+                >
+                  {block}
+                </p>
+              ))}
+            </div>
+          ) : (
+            <div className="text-sm text-muted-foreground italic border-l-2 border-border pl-3.5 py-2">
+              এই নথিতে কোনো লিখিত বিবরণ সংরক্ষিত নেই।
+            </div>
+          )}
+        </div>
 
-      <div className="mt-8 flex gap-3 border-l-4 border-secondary bg-muted p-4 text-sm leading-6">
-        <ShieldAlert className="mt-0.5 size-5 shrink-0 text-primary" />
-        <p>
-          নথিতে উল্লিখিত তথ্য নিয়ে আপত্তি, privacy concern বা সংশোধনী থাকলে আপিল করা যাবে।
-        </p>
-      </div>
-    </article>
+        {/* Compact Industry-Standard Privacy & Civic Notice (Zero wasted space) */}
+        <div className="flex items-center gap-2 pt-2.5 border-t border-border/70 text-[11px] text-muted-foreground leading-snug">
+          <ShieldCheck className="size-3.5 text-primary shrink-0" />
+          <span>
+            ব্যক্তিগত গোপনীয়তা সুরক্ষায় এই নথিটি রিডাক্টেড (Redacted)। এটি নাগরিক অভিজ্ঞতার ডিজিটাল পর্যবেক্ষণ রেকর্ড; চূড়ান্ত আইনি রায় নয়।
+          </span>
+        </div>
+      </CardContent>
+    </Card>
   );
 }

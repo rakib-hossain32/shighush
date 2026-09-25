@@ -17,7 +17,7 @@ import {
 import { areaName } from "@/lib/domain/geo";
 import { institutionFilterSchema, parseFilters } from "@/lib/domain/schemas";
 import { formatBnNumber, formatBnPercent } from "@/lib/format";
-import { getInstitutions, type Institution } from "@/services";
+import { getInstitutionCandidates, getInstitutions, type Institution } from "@/services";
 import { createPageMetadata } from "@/lib/seo";
 
 export const metadata = createPageMetadata({
@@ -49,6 +49,8 @@ export default async function AdminInstitutionsPage({ searchParams }: PageProps)
   });
   const institutions = response.data;
   const meta = response.meta;
+  const candidatesResponse = await getInstitutionCandidates();
+  const candidates = candidatesResponse?.data ?? [];
 
   const columns: Array<Column<Institution>> = [
     {
@@ -57,7 +59,7 @@ export default async function AdminInstitutionsPage({ searchParams }: PageProps)
       primary: true,
       cell: (institution) => (
         <CellStack
-          subtitle={`${INSTITUTION_CATEGORY_META[institution.category].label} · ${areaName(institution.location.area)}`}
+          subtitle={`${INSTITUTION_CATEGORY_META[institution.category]?.label ?? "অন্যান্য"} · ${areaName(institution.location?.area ?? "")}`}
           title={institution.nameBn}
         />
       ),
@@ -67,7 +69,7 @@ export default async function AdminInstitutionsPage({ searchParams }: PageProps)
       header: "ধরন",
       hideBelow: "lg",
       cell: (institution) => (
-        <MetaBadge meta={INSTITUTION_TYPE_META[institution.type]} short size="sm" />
+        <MetaBadge meta={INSTITUTION_TYPE_META[institution.type] ?? INSTITUTION_TYPE_META.other} short size="sm" />
       ),
     },
     {
@@ -76,7 +78,7 @@ export default async function AdminInstitutionsPage({ searchParams }: PageProps)
       hideBelow: "xl",
       cell: (institution) => (
         <span className="text-sm text-muted-foreground">
-          {OFFICE_LEVEL_META[institution.officeLevel].label}
+          {OFFICE_LEVEL_META[institution.officeLevel]?.label ?? "অন্যান্য"}
         </span>
       ),
     },
@@ -169,6 +171,15 @@ export default async function AdminInstitutionsPage({ searchParams }: PageProps)
       />
 
       <Pagination basePath="/admin/institutions" meta={meta} params={raw} />
+
+      <section className="border-2 border-amber-500/50 bg-amber-500/5 p-5">
+        <div className="flex items-start justify-between gap-3">
+          <div><h2 className="font-heading text-lg font-bold">যাচাই অপেক্ষমাণ প্রতিষ্ঠান-নাম</h2><p className="mt-1 max-w-2xl text-xs leading-6 text-muted-foreground">রিপোর্টে কেউ “অন্যান্য” বেছে নিজের মতো নাম লিখলে তা এখানে candidate হিসেবে আসে। যাচাই না হওয়া পর্যন্ত public তালিকায় যোগ হয় না।</p></div>
+          <span className="border-2 border-amber-600 bg-amber-400 px-2 py-1 text-xs font-bold text-foreground">{formatBnNumber(candidates.length)}টি</span>
+        </div>
+        {candidates.length > 0 && <div className="mt-4 divide-y divide-border border-y border-border">{candidates.slice(0, 12).map((candidate) => <div className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between" key={`${candidate.name}-${candidate.area}`}><div><p className="text-sm font-bold">{candidate.name}</p><p className="text-xs text-muted-foreground">{candidate.area || "এলাকা উল্লেখ নেই"} · {formatBnNumber(candidate.reportCount)}টি রিপোর্ট</p></div><span className="text-xs text-muted-foreground">{candidate.caseIds.slice(0, 2).join(" · ")}</span></div>)}</div>}
+        {candidates.length === 0 && <p className="mt-4 border border-dashed border-border p-4 text-xs text-muted-foreground">এখন কোনো unmatched প্রতিষ্ঠান-নাম নেই।</p>}
+      </section>
     </>
   );
 }

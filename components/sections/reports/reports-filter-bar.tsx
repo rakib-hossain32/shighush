@@ -140,42 +140,42 @@ export function ReportsFilterBar({ filters }: Props) {
   );
 
   return (
-    <div className="border-2 border-foreground bg-card p-3 sm:p-4 shadow-[4px_4px_0_var(--foreground)] rounded-none space-y-3">
-      {/* Search and Action Bar */}
-      <div className="flex flex-col md:flex-row items-stretch md:items-center gap-2.5">
+    <div className="w-full">
+      {/* Search and Action Bar — 1 clean, modern unified row across mobile & desktop */}
+      <div className="flex items-center gap-2">
         {/* Search Input Box */}
         <form
           onSubmit={handleSearchSubmit}
           className="relative flex-1 min-w-0"
         >
           <div className="relative flex items-center">
-            <Search className="pointer-events-none absolute left-3 size-4 text-foreground shrink-0" />
+            <Search className="pointer-events-none absolute left-3 size-4 text-muted-foreground shrink-0" />
             <Input
               value={searchValue}
               onChange={(e) => setSearchValue(e.target.value)}
-              placeholder="শিরোনাম, প্রতিষ্ঠান বা নথি নম্বর দিয়ে তাৎক্ষণিক খুঁজুন..."
-              className="h-10 w-full rounded-none border-2 border-foreground bg-background pl-9 pr-9 text-xs sm:text-sm font-medium text-foreground placeholder:text-muted-foreground focus-visible:ring-0 focus-visible:border-foreground"
+              placeholder="শিরোনাম, প্রতিষ্ঠান বা কিওয়ার্ড দিয়ে খুঁজুন..."
+              className="h-10 w-full rounded-none border-2 border-foreground bg-background pl-9 pr-9 text-xs sm:text-sm font-medium text-foreground shadow-[2px_2px_0_var(--foreground)] placeholder:text-muted-foreground focus-visible:ring-0 focus-visible:border-primary"
             />
             {searchValue && (
               <button
                 type="button"
                 onClick={handleClearSearch}
-                className="absolute right-2.5 grid size-5 place-items-center rounded-none bg-muted text-muted-foreground hover:text-foreground cursor-pointer"
+                className="absolute right-2.5 grid size-5 place-items-center rounded-none text-muted-foreground hover:text-foreground cursor-pointer"
                 title="অনুসন্ধান মুছুন"
               >
-                <X className="size-3" />
+                <X className="size-3.5" />
               </button>
             )}
           </div>
         </form>
 
         {/* Mobile & Tablet Drawer Trigger (hidden on desktop) */}
-        <div className="md:hidden">
+        <div className="md:hidden shrink-0">
           <ReportsMobileSheet filters={filters} />
         </div>
 
         {/* Desktop Interactive Popover Filters (Visible on md and up) */}
-        <div className="hidden md:flex items-center gap-2 flex-wrap">
+        <div className="hidden md:flex items-center gap-2 flex-wrap shrink-0">
           {/* 1. Category Popover */}
           <Popover>
             <PopoverTrigger

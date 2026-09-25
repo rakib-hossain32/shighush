@@ -60,6 +60,11 @@ export const reportSubmitSchema = z
     /** A reporter may not know the institution name; moderators can resolve it later. */
     institutionNameUnknown: z.boolean().default(false),
 
+    /** Directory bucket selected by the reporter; retained for manually entered names. */
+    institutionGroup: z
+      .enum(["union_parishad", "government_office", "healthcare", "education", "other"])
+      .optional(),
+
     /** Set once a moderator links the free text to a canonical institution. */
     institutionSlug: z.string().trim().optional(),
 
@@ -315,6 +320,7 @@ export const institutionFilterSchema = z.object({
   // `healthcare`, …) because only "other" appears in both lists.
   category: multi(INSTITUTION_CATEGORIES as unknown as [string, ...string[]]),
   type: z.enum(INSTITUTION_TYPES).optional().catch(undefined),
+  group: z.enum(["union_parishad", "government_office", "healthcare", "education", "other"]).optional().catch(undefined),
   area: multi(areaSlugs),
 });
 

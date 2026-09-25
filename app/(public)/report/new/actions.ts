@@ -32,6 +32,7 @@ export async function submitReportAction(
       title: validated.title,
       institutionName: validated.institutionName || "অজানা প্রতিষ্ঠান",
       institutionNameUnknown: validated.institutionNameUnknown,
+      institutionGroup: validated.institutionGroup,
       category: validated.category,
       area: validated.area,
       officeName: validated.officeName,

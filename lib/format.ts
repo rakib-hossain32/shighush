@@ -146,16 +146,22 @@ export function formatBnPublishedAge(
   if (!date) return "—";
 
   const diffMs = now.getTime() - date.getTime();
-  if (diffMs < 0 || diffMs >= 48 * 60 * 60 * 1000) {
-    return formatBnDate(date);
+  if (diffMs < 0) return formatBnDate(date);
+
+  const diffHours = Math.floor(diffMs / 3_600_000);
+  if (diffHours < 24) {
+    const minutes = Math.floor(diffMs / 60_000);
+    if (minutes < 1) return "এইমাত্র";
+    if (minutes < 60) return `${toBnDigits(minutes)} মিনিট আগে`;
+    return `${toBnDigits(diffHours)} ঘণ্টা আগে`;
   }
 
-  const minutes = Math.floor(diffMs / 60_000);
-  if (minutes < 1) return "এইমাত্র";
-  if (minutes < 60) return `${toBnDigits(minutes)} মিনিট আগে`;
+  const diffDays = Math.floor(diffMs / 86_400_000);
+  if (diffDays === 1) return "১ দিন আগে";
+  if (diffDays === 2) return "২ দিন আগে";
+  if (diffDays === 3) return "৩ দিন আগে";
 
-  const hours = Math.floor(minutes / 60);
-  return `${toBnDigits(hours)} ঘণ্টা আগে`;
+  return formatBnDate(date);
 }
 
 /**

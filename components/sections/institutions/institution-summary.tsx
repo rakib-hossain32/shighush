@@ -1,16 +1,13 @@
-import { Building2, MapPinned, ShieldCheck } from "lucide-react";
+import { Building2, MapPinned } from "lucide-react";
 
-import { formatBnNumber, formatBnPercent } from "@/lib/format";
+import { formatBnNumber } from "@/lib/format";
 
 export function InstitutionSummary({
   institutionCount,
   areaCount,
-  evidenceRate,
 }: {
   institutionCount: number;
   areaCount: number;
-  /** 0–1 across every published report. */
-  evidenceRate: number;
 }) {
   const tiles = [
     {
@@ -25,20 +22,14 @@ export function InstitutionSummary({
       label: "ইউনিয়ন ও পৌরসভা",
       note: "শিবচর উপজেলা জুড়ে",
     },
-    {
-      icon: ShieldCheck,
-      value: formatBnPercent(evidenceRate),
-      label: "প্রমাণ সংযুক্ত রিপোর্ট",
-      note: "প্রকাশিত নথিতে",
-    },
   ];
 
   return (
-    <section className="grid gap-4 sm:grid-cols-3">
+    <section className="grid gap-px border-2 border-border bg-border sm:grid-cols-2">
       {tiles.map(({ icon: Icon, value, label, note }) => (
         <div
           key={label}
-          className="border-2 border-border bg-card p-4 sm:p-5 transition-all hover:border-foreground hover:shadow-[3px_3px_0_var(--foreground)]"
+          className="bg-card p-4 sm:p-5 transition-all hover:bg-muted/40"
         >
           <div className="flex items-center gap-4">
             <span className="grid size-11 shrink-0 place-items-center border-2 border-border bg-background text-primary">

@@ -59,6 +59,12 @@ const OFFICE_SCOPE = "উপজেলা / সরকারি অফিস" as c
 const OTHER_SCOPE = "অন্যান্য প্রতিষ্ঠান" as const;
 type InstitutionScope = typeof LOCAL_SCOPE | typeof OFFICE_SCOPE | typeof OTHER_SCOPE;
 
+const SCOPE_TO_GROUP = {
+  [LOCAL_SCOPE]: "union_parishad",
+  [OFFICE_SCOPE]: "government_office",
+  [OTHER_SCOPE]: "other",
+} as const;
+
 const LOCAL_INSTITUTION_AREAS: Record<string, AreaSlug> = Object.fromEntries(
   [
     [`${MUNICIPALITY.nameBn}`, MUNICIPALITY.slug],
@@ -184,6 +190,10 @@ export function StepContext() {
           onValueChange={(value) => {
             if (!value) return;
             setInstitutionScope(value);
+            form.setValue(
+              "institutionGroup",
+              SCOPE_TO_GROUP[value as InstitutionScope],
+            );
             form.setValue("institutionName", "", { shouldValidate: true });
             form.setValue("institutionNameUnknown", false, { shouldValidate: true });
             form.resetField("area");

@@ -107,15 +107,12 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
           </div>
 
           {/* Main Title Row: Heading & Action in one line */}
-          <div className="py-2 sm:py-3.5 flex items-center justify-between gap-2.5">
+          <div className="py-1.5 sm:py-2.5 flex items-center justify-between gap-2.5">
             <div className="min-w-0 flex-1">
-              <div className="hidden sm:inline-flex items-center gap-1.5 border border-primary/30 bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary mb-1">
-                <span>নথি ভাণ্ডার / নাগরিক রেকর্ড</span>
-              </div>
-              <h1 className="font-heading text-xl xs:text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-foreground leading-[1.15] sm:text-wrap">
+              <h1 className="font-heading text-xl  sm:text-3xl lg:text-4xl font-black tracking-tight text-foreground leading-tight max-md:py-3">
                 অভিযোগের আর্কাইভ ও রেকর্ড
               </h1>
-              <p className="hidden md:block mt-1 text-xs text-muted-foreground max-w-2xl leading-relaxed">
+              <p className="hidden md:block mt-0.5 text-xs text-muted-foreground max-w-2xl leading-relaxed">
                 প্রতিটি নথির শিরোনাম অভিযোগকারী নিজে লিখেছেন। প্রতিষ্ঠান, শাখা/অফিস ও
                 যাচাইয়ের স্তর আলাদা করে দেখানো হয়; কোনো নথিই অপরাধের চূড়ান্ত প্রমাণ নয়।
               </p>
@@ -125,13 +122,13 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
             <div className="flex items-center gap-2 shrink-0">
               <div className="hidden md:flex items-center gap-2">
                 <div className="border-2 border-foreground bg-background px-3 py-1 text-center shadow-[1.5px_1.5px_0_var(--foreground)]">
-                  <span className="block text-sm font-black text-foreground leading-none ">
+                  <span className="block text-sm font-black text-foreground leading-none">
                     {formatBnNumber(meta.total)}
                   </span>
                   <span className="text-[9px] text-muted-foreground font-medium">মোট নথি</span>
                 </div>
                 <div className="border-2 border-foreground bg-background px-3 py-1 text-center shadow-[1.5px_1.5px_0_var(--foreground)]">
-                  <span className="block text-sm font-black text-foreground leading-none ">
+                  <span className="block text-sm font-black text-foreground leading-none">
                     {toBnDigits(meta.page)}/{toBnDigits(meta.totalPages || 1)}
                   </span>
                   <span className="text-[9px] text-muted-foreground font-medium">পাতা</span>
@@ -140,24 +137,23 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
 
               <Link
                 href="/report/new"
-                className="inline-flex items-center gap-1 border-2 border-foreground bg-primary px-2.5 py-1 sm:px-3.5 sm:py-2 text-[11px] sm:text-xs font-bold text-foreground shadow-[1.5px_1.5px_0_var(--foreground)] sm:shadow-[2px_2px_0_var(--foreground)] transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-1 border-2 border-foreground bg-primary px-2.5 py-1.5 sm:px-3.5 sm:py-2 text-xs font-bold text-foreground shadow-[2px_2px_0_var(--foreground)] transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none cursor-pointer whitespace-nowrap"
               >
-                <Plus className="size-3 sm:size-3.5" />
-                <span className="sm:hidden">অভিযোগ লিখুন</span>
-                <span className="hidden sm:inline">নতুন অভিযোগ লিখুন</span>
+                <Plus className="size-3.5" />
+                <span>অভিযোগ লিখুন</span>
               </Link>
             </div>
           </div>
 
           {/* Quick Presets Bar */}
-          <div className="pt-2 border-t border-border/60">
+          <div className="pt-1.5 border-t border-border/60">
             <ReportsQuickPills filters={filters} />
           </div>
         </div>
       </section>
 
       {/* 2. Main Body — NO SIDEBAR, 2-Column Responsive Dossier Grid */}
-      <main className="mx-auto max-w-7xl px-3.5 py-4 sm:px-6 sm:py-6 lg:px-8 space-y-4">
+      <main className="mx-auto max-w-7xl px-3.5 py-3 sm:px-6 sm:py-5 lg:px-8 space-y-3">
         {/* Horizontal Command Center Hub (Search + Popover Filters + Sort) */}
         <ReportsFilterBar filters={filters} />
 

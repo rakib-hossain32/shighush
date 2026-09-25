@@ -1,31 +1,105 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { FileText, Scale, ShieldCheck, UserRound } from "lucide-react";
 
 import { PageFrame } from "@/components/page-frame";
-import { PersonRecordPolicy } from "@/components/sections/person-detail/person-record-policy";
+import { InstitutionReportList } from "@/components/sections/institution-detail/institution-report-list";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { formatBnNumber } from "@/lib/format";
 import { createPageMetadata } from "@/lib/seo";
+import { getPersonBySlug } from "@/services";
 
-export function generateMetadata(): Metadata {
-  return createPageMetadata({
-    title: "সীমিত ব্যক্তি-রেকর্ড ও দায়িত্বশীলতা নীতি",
-    description:
-      "নাম উল্লেখের threshold, গোপনীয়তা এবং সংশোধনের অধিকার সম্পর্কে জানুন।",
-    index: false,
-  });
+type PageProps = { params: Promise<{ slug: string }> };
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { slug } = await params;
+  try {
+    const response = await getPersonBySlug(slug);
+    const person = response.data;
+    return createPageMetadata({
+      title: person.fullName || "রিপোর্টে উল্লিখিত ব্যক্তি",
+      description: "নীতিগত যাচাইয়ের পর প্রকাশিত সীমিত ব্যক্তি-রেকর্ড ও সংশ্লিষ্ট রিপোর্ট।",
+      path: `/people/${slug}`,
+      index: false,
+    });
+  } catch {
+    return createPageMetadata({
+      title: "ব্যক্তি-রেকর্ড পাওয়া যায়নি",
+      description: "রেকর্ডটি প্রকাশযোগ্য নয় বা পাওয়া যায়নি।",
+      path: `/people/${slug}`,
+      index: false,
+    });
+  }
 }
 
-export default function PersonPage() {
+export default async function PersonDetailPage({ params }: PageProps) {
+  const { slug } = await params;
+  let person;
+  try {
+    person = (await getPersonBySlug(slug)).data;
+  } catch {
+    notFound();
+  }
+
+  if (!person || person.nameVisibility === "hidden") notFound();
+  const reports = person.reports ?? [];
+
   return (
     <PageFrame
-      badgeText="ব্যতিক্রমী প্রকাশ নীতি"
+      badgeText="অনুমোদিত সীমিত রেকর্ড"
       breadcrumbs={[
-        { label: "নাগরিক ডিরেক্টরি", href: "/institutions" },
-        { label: "ব্যক্তি সংক্রান্ত নীতি" },
+        { label: "রিপোর্টসমূহ", href: "/reports" },
+        { label: "রিপোর্টে উল্লিখিত ব্যক্তি" },
       ]}
-      copy="কোনো ব্যক্তির নাম কেবল নীতিগত threshold ও নির্ভরযোগ্য প্রামাণ্য ভিত্তি পূরণ হলেই অত্যন্ত সীমিত আকারে প্রদর্শনযোগ্য। একটি অভিযোগ কখনোই আদালতের চূড়ান্ত সিদ্ধান্ত নয়।"
-      eyebrow="সীমিত ব্যক্তি-রেকর্ড / প্রকাশনীতি"
-      title="নাম প্রকাশের আগে সুরক্ষানীতি"
+      copy="এই পৃষ্ঠায় কেবল নীতিগত threshold পূরণ করা, মডারেটর-অনুমোদিত এবং প্রকাশযোগ্য তথ্য দেখানো হয়। এটি কোনো আদালতের সিদ্ধান্ত বা অপরাধের চূড়ান্ত প্রমাণ নয়।"
+      eyebrow="Report details থেকে সংযুক্ত ব্যক্তি-রেকর্ড"
+      title={person.fullName || "নাম প্রকাশ করা হয়নি"}
     >
-      <PersonRecordPolicy />
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="space-y-6">
+          <Card className="rounded-xl py-0">
+            <CardHeader className="border-b border-border/70 px-5 py-5 sm:px-6">
+              <div className="flex items-start gap-4">
+                <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary"><UserRound /></span>
+                <div>
+                  <Badge className="rounded-full" variant="secondary"><ShieldCheck /> যাচাইকৃত প্রকাশ</Badge>
+                  <CardTitle className="mt-3 text-2xl font-bold">{person.fullName}</CardTitle>
+                  {person.designation && <p className="mt-1 text-sm text-muted-foreground">{person.designation}</p>}
+                  {person.institution && <p className="mt-2 text-xs text-muted-foreground">{person.institution.nameBn}</p>}
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="grid gap-4 p-5 sm:grid-cols-2 sm:p-6">
+              <div className="rounded-lg bg-muted/60 p-4">
+                <FileText className="size-4 text-primary" />
+                <p className="mt-3 text-2xl font-bold">{formatBnNumber(person.reportCount || reports.length)}</p>
+                <p className="text-xs text-muted-foreground">সংশ্লিষ্ট প্রকাশিত রিপোর্ট</p>
+              </div>
+              <div className="rounded-lg bg-muted/60 p-4">
+                <Scale className="size-4 text-primary" />
+                <p className="mt-3 text-sm font-bold">আপিল ও সংশোধনের অধিকার</p>
+                <p className="mt-1 text-xs leading-5 text-muted-foreground">তথ্যে ভুল থাকলে সংশোধনী বা আপিল চাওয়া যাবে।</p>
+              </div>
+            </CardContent>
+          </Card>
+
+          <InstitutionReportList reports={reports} />
+        </div>
+
+        <div className="space-y-5">
+          <Alert variant="warning">
+            <AlertTitle>নাম দেখানো মানেই দোষ প্রমাণ নয়</AlertTitle>
+            <AlertDescription>প্রতিটি রিপোর্ট আলাদা নাগরিক নথি। যাচাইয়ের স্তর, সংযুক্ত প্রমাণ, প্রতিষ্ঠানের জবাব এবং পরবর্তী সংশোধনী একসঙ্গে বিবেচনা করুন।</AlertDescription>
+          </Alert>
+          <Card className="rounded-xl py-0">
+            <CardContent className="p-5 text-sm leading-6 text-muted-foreground">
+              এই রেকর্ড কোনো People directory-র অংশ নয়। ব্যবহারকারী কেবল সংশ্লিষ্ট Report Details পৃষ্ঠা থেকে এখানে আসতে পারবেন।
+            </CardContent>
+          </Card>
+        </div>
+      </div>
     </PageFrame>
   );
 }

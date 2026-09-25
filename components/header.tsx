@@ -86,7 +86,7 @@ export function Header() {
           </button>
 
           <Link
-            className="hidden items-center gap-2 border-2 border-foreground bg-primary px-3.5 py-2 text-xs font-bold text-foreground shadow-[3px_3px_0_var(--foreground)] transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none min-[641px]:inline-flex min-[961px]:px-5 min-[961px]:py-3 min-[961px]:text-sm cursor-pointer"
+            className="hidden items-center gap-2 border-2 border-foreground bg-primary px-3.5 py-2 text-xs font-bold text-foreground shadow-[3px_3px_0_var(--foreground)] transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none min-[641px]:inline-flex min-[961px]:px-5  min-[961px]:text-sm cursor-pointer"
             href="/report/new"
           >
             <span>অভিযোগ জানান</span>

@@ -173,25 +173,25 @@ function ReportResultCard({
       }}
     >
       {/* Top Banner Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-foreground bg-muted/40 px-3 py-2 sm:px-4">
-        <div className="flex items-center gap-2">
+      <div className="flex items-center justify-between gap-1 flex-nowrap w-full overflow-hidden border-b-2 border-foreground bg-muted/40 px-2 py-1.5 sm:px-3 sm:py-2">
+        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0 min-w-0">
           <span
-            className="inline-flex items-center gap-1 rounded-none border-2 border-foreground bg-background px-2 py-0.5 text-[11px] font-black  tracking-wider text-foreground shadow-[1px_1px_0_var(--foreground)]"
+            className="inline-flex items-center gap-0.5 sm:gap-1 rounded-none border border-foreground sm:border-2 bg-background px-1 py-0.5 sm:px-1.5 text-[8px] min-[360px]:text-[9px] sm:text-[10px] font-black tracking-wider text-foreground shadow-[0.5px_0.5px_0_var(--foreground)] shrink-0"
             lang="en"
           >
-            <FileText className="size-3 text-primary" />
+            <FileText className="size-2 min-[360px]:size-2.5 sm:size-3 text-primary shrink-0" />
             <span>{record.id}</span>
           </span>
-          <span className="inline-flex items-center gap-1 rounded-none border border-foreground bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-foreground">
-            <span>{CATEGORY_LABELS[record.category] || record.category}</span>
+          <span className="inline-flex items-center gap-1 rounded-none border border-foreground bg-primary/10 px-1 py-0.5 sm:px-1.5 text-[8px] min-[360px]:text-[9px] sm:text-[10px] font-bold text-foreground shrink-0">
+            <span className="truncate max-w-[60px] sm:max-w-none">{CATEGORY_LABELS[record.category] || record.category}</span>
           </span>
         </div>
 
-        <div className="flex items-center gap-2">
-          <span className="rounded-none border border-foreground bg-background px-2 py-0.5 text-[10px] font-bold text-foreground shadow-[1px_1px_0_var(--foreground)]">
+        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0 min-w-0">
+          <span className="rounded-none border border-foreground bg-background px-1 py-0.5 sm:px-1.5 text-[7.5px] min-[360px]:text-[8.5px] sm:text-[10px] font-bold text-foreground shadow-[0.5px_0.5px_0_var(--foreground)] shrink-0">
             {STATUS_LABELS[record.status]}
           </span>
-          <span className="text-[10px]  font-medium text-muted-foreground">
+          <span className="text-[7.5px] min-[360px]:text-[8.5px] sm:text-[10px] font-medium text-muted-foreground whitespace-nowrap shrink-0">
             {record.date}
           </span>
         </div>

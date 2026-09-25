@@ -86,12 +86,15 @@ export function ReportsMobileSheet({ filters }: Props) {
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger
         type="button"
-        className="inline-flex items-center justify-center h-10 gap-1.5 border-2 border-foreground bg-card px-3 text-xs font-bold text-foreground shadow-[2px_2px_0_var(--foreground)] hover:bg-muted cursor-pointer transition-colors"
+        className={cn(
+          "inline-flex items-center justify-center h-10 gap-1.5 rounded-none border-2 border-foreground px-3 text-xs font-bold text-foreground shadow-[2px_2px_0_var(--foreground)] hover:bg-muted cursor-pointer transition-colors shrink-0",
+          activeCount > 0 ? "bg-primary/20 border-foreground" : "bg-card"
+        )}
       >
-        <SlidersHorizontal className="size-3.5 text-primary" />
+        <SlidersHorizontal className="size-3.5 text-primary shrink-0" />
         <span>ফিল্টার</span>
         {activeCount > 0 && (
-          <span className="grid size-5 place-items-center rounded-none border border-foreground bg-primary text-[10px] font-bold text-foreground">
+          <span className="grid size-5 place-items-center rounded-none border border-foreground bg-primary text-[10px] font-black text-foreground shadow-[0.5px_0.5px_0_var(--foreground)]">
             {toBnDigits(activeCount)}
           </span>
         )}

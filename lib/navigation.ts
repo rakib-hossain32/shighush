@@ -9,7 +9,6 @@ export const navLinks: NavItem[] = [
   { label: "প্রতিষ্ঠান", href: "/institutions" },
   { label: "মানচিত্র", href: "/map" },
   { label: "পরিসংখ্যান", href: "/statistics" },
-  { label: "কেস ট্র্যাক", href: "/track" },
   { label: "পদ্ধতি", href: "/methodology" },
 ];
 

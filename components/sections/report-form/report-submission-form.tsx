@@ -72,6 +72,7 @@ export function ReportSubmissionForm() {
       title: "",
       institutionName: "",
       institutionNameUnknown: false,
+      institutionGroup: undefined,
       officeName: "",
       category: undefined,
       area: "unknown",

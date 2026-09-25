@@ -27,6 +27,7 @@ import type {
   FlagReason
 } from '@/lib/domain/enums';
 import { officeNameBn } from '@/lib/domain/office-name';
+import { INSTITUTION_CATEGORIES, INSTITUTION_TYPES, OFFICE_LEVELS } from '@/lib/domain/enums';
 
 function toIsoString(val: unknown): string {
   if (!val) return new Date().toISOString();
@@ -45,6 +46,10 @@ export function adaptPublicReport(apiReport: any): PublicReport {
   const caseIdNum = typeof apiReport.caseId === 'number' 
     ? apiReport.caseId 
     : parseInt(String(apiReport.caseId || '').replace(/\D/g, ''), 10) || 0;
+  const populatedInstitution =
+    apiReport.institutionId && typeof apiReport.institutionId === 'object'
+      ? apiReport.institutionId
+      : apiReport.institution;
 
   return {
     id: apiReport._id || apiReport.id || '',
@@ -57,18 +62,27 @@ export function adaptPublicReport(apiReport: any): PublicReport {
     status: (apiReport.status as ReportStatus) || 'published',
     verificationLevel: (apiReport.verificationLevel as VerificationLevel) || 'unverified',
     institution: {
-      id: apiReport.institutionId || apiReport.institution?._id || apiReport.institution?.id || '',
-      nameBn: apiReport.institutionName || apiReport.institution?.nameBn || '',
-      slug: apiReport.institutionSlug || apiReport.institution?.slug || '',
+      id: populatedInstitution?._id || populatedInstitution?.id || (typeof apiReport.institutionId === 'string' ? apiReport.institutionId : ''),
+      nameBn: populatedInstitution?.nameBn || apiReport.institutionName || '',
+      slug: apiReport.institutionSlug || populatedInstitution?.slug || '',
     },
     location: {
       area: apiReport.incidentLocation || apiReport.area || apiReport.location?.area || 'unknown',
       officeName: officeNameBn(apiReport.officeName || apiReport.location?.officeName),
     },
     incidentDate: typeof apiReport.incidentDate === 'string' 
-      ? { exact: apiReport.incidentDate } 
+      ? { from: apiReport.incidentDate, precision: apiReport.incidentDatePrecision || 'exact' }
       : (apiReport.incidentDate || undefined),
+    money: apiReport.money || (apiReport.moneyAmount != null ? {
+      amount: apiReport.moneyAmount,
+      currency: 'BDT',
+      type: apiReport.moneyType || 'unknown',
+      officialFee: apiReport.officialFee,
+    } : undefined),
     evidence: apiReport.evidence || [],
+    responses: apiReport.responses || [],
+    timeline: apiReport.timeline || [],
+    reportedPerson: apiReport.reportedPerson,
     publishedAt: toIsoString(apiReport.publishedAt || apiReport.createdAt),
     updatedAt: toIsoString(apiReport.updatedAt || apiReport.createdAt),
   };
@@ -96,21 +110,71 @@ export function adaptModerationReport(apiReport: any): ModerationReport {
  * Convert backend institution to frontend Institution type
  */
 export function adaptInstitution(apiInstitution: any): Institution {
+  const categoryAliases: Record<string, InstitutionCategory> = {
+    health: 'healthcare',
+    land_administration: 'land',
+    law: 'law_enforcement',
+  };
+  const rawCategory = String(apiInstitution.category ?? 'other');
+  const category = (INSTITUTION_CATEGORIES as readonly string[]).includes(rawCategory)
+    ? rawCategory as InstitutionCategory
+    : categoryAliases[rawCategory] ?? 'other';
+
+  const typeAliases: Record<string, InstitutionType> = {
+    upazila: 'government',
+    hospital: 'government',
+    ac_land_office: 'government',
+    police_station: 'government',
+    municipality: 'government',
+    union_parishad: 'government',
+  };
+  const rawType = String(apiInstitution.type ?? 'other');
+  const type = (INSTITUTION_TYPES as readonly string[]).includes(rawType)
+    ? rawType as InstitutionType
+    : typeAliases[rawType] ?? 'other';
+
+  const rawLevel = String(apiInstitution.officeLevel ?? '');
+  const officeLevel = (OFFICE_LEVELS as readonly string[]).includes(rawLevel)
+    ? rawLevel as OfficeLevel
+    : rawType === 'municipality' ? 'municipality'
+      : rawType === 'union_parishad' ? 'branch'
+        : rawType === 'upazila' || rawType === 'hospital' || rawType === 'ac_land_office' || rawType === 'police_station' ? 'upazila'
+          : 'branch';
+
+  const totalReports = Number(apiInstitution.metrics?.totalReports ?? apiInstitution.reportCount ?? 0);
+  const verifiedReports = Number(apiInstitution.metrics?.verifiedReports ?? apiInstitution.verifiedReportCount ?? 0);
   return {
     id: apiInstitution._id || apiInstitution.id || '',
     slug: apiInstitution.slug || '',
+    organizationKind: apiInstitution.organizationKind || apiInstitution.type,
+    directoryGroup: apiInstitution.directoryGroup,
+    source: apiInstitution.source,
     nameBn: apiInstitution.nameBn || '',
     nameEn: apiInstitution.nameEn,
-    category: (apiInstitution.category as InstitutionCategory) || 'other',
-    type: (apiInstitution.type as InstitutionType) || 'government',
-    officeLevel: (apiInstitution.officeLevel as OfficeLevel) || 'upazila',
+    category,
+    type,
+    officeLevel,
     location: {
       area: apiInstitution.area || apiInstitution.location?.area,
       addressPublic: apiInstitution.address || apiInstitution.location?.addressPublic,
     },
     website: apiInstitution.website,
     status: apiInstitution.status || 'active',
-    metrics: apiInstitution.metrics,
+    metrics: apiInstitution.metrics
+      ? {
+          ...apiInstitution.metrics,
+          totalReports: Number(apiInstitution.metrics.totalReports ?? totalReports),
+          recentReports: Number(apiInstitution.metrics.recentReports ?? 0),
+          evidenceRate: Number(apiInstitution.metrics.evidenceRate ?? 0),
+          responseRate: Number(apiInstitution.metrics.responseRate ?? 0),
+        }
+      : {
+          totalReports,
+          recentReports: 0,
+          evidenceRate: totalReports > 0 ? verifiedReports / totalReports : 0,
+          responseRate: 0,
+          lastUpdatedAt: apiInstitution.updatedAt,
+        },
     serviceArea: apiInstitution.serviceArea || apiInstitution.area || apiInstitution.location?.area || 'upazila_wide',
   };
 }

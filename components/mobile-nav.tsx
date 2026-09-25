@@ -76,7 +76,7 @@ export function MobileNav() {
         aria-expanded={open}
         aria-label={open ? "মেনু বন্ধ করুন" : "মেনু খুলুন"}
         onClick={() => setOpen(!open)}
-        className="grid size-9 place-items-center rounded-md border border-border bg-background text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary min-[641px]:size-10 cursor-pointer"
+        className="grid size-9 place-items-center border-2 border-border bg-background transition hover:border-foreground min-[641px]:size-10 cursor-pointer"
       >
         {open ? <X className="size-5" /> : <Menu className="size-5" />}
       </button>
@@ -129,7 +129,7 @@ export function MobileNav() {
                   type="button"
                   onClick={() => setOpen(false)}
                   aria-label="মেনু বন্ধ করুন"
-                  className="grid size-9 place-items-center rounded-full border border-border/80 text-muted-foreground transition hover:bg-muted hover:text-foreground cursor-pointer"
+                  className="grid size-9 place-items-center border-2 border-border bg-background transition hover:border-foreground min-[641px]:size-10 cursor-pointer"
                 >
                   <X className="size-4.5" />
                 </button>
@@ -185,7 +185,7 @@ export function MobileNav() {
                 <div className="my-5 border-t border-border" />
 
                 {/* Primary Action Buttons */}
-                <div className="flex flex-col gap-2.5">
+                <div className="">
                   <Link
                     href="/report/new"
                     onClick={() => setOpen(false)}
@@ -193,15 +193,6 @@ export function MobileNav() {
                   >
                     <span>অভিযোগ জানান</span>
                     <ArrowUpRight className="size-4" />
-                  </Link>
-
-                  <Link
-                    href="/track"
-                    onClick={() => setOpen(false)}
-                    className="flex w-full items-center justify-center gap-2 rounded-lg border border-border bg-card py-2.5 text-sm font-semibold text-foreground transition hover:bg-muted"
-                  >
-                    <KeyRound className="size-4 text-muted-foreground" />
-                    <span>কেস ট্র্যাক করুন</span>
                   </Link>
                 </div>
 

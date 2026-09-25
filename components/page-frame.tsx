@@ -101,17 +101,17 @@ export function PageFrame({
                 : "max-w-4xl",
             )}
           >
-            <div>
+            <div className="min-w-0">
               <div className="inline-flex items-center gap-1.5 border border-primary/30 bg-primary/10 px-2 py-0.5 text-[10px] sm:text-[11px] font-bold text-primary">
                 <Sparkles className="size-2.5 sm:size-3" />
                 <span>{eyebrow}</span>
               </div>
 
-              <h1 className="mt-2 text-2xl font-black tracking-tight text-foreground sm:text-3xl lg:text-4xl leading-tight">
+              <h1 className="mt-2 break-words text-2xl font-black tracking-tight text-foreground sm:text-3xl lg:text-4xl leading-tight">
                 {title}
               </h1>
               {copy && (
-                <p className="mt-1.5 max-w-3xl text-xs leading-relaxed text-muted-foreground sm:text-sm sm:leading-relaxed">
+                <p className="mt-1.5 max-w-3xl break-words text-xs leading-relaxed text-muted-foreground sm:text-sm sm:leading-relaxed">
                   {copy}
                 </p>
               )}

@@ -118,6 +118,7 @@ export type InstitutionListParams = {
   limit?: number;
   search?: string;
   type?: InstitutionType;
+  group?: "union_parishad" | "government_office" | "healthcare" | "education" | "other";
   category?: InstitutionCategory | InstitutionCategory[];
   area?: string | string[];
 };
@@ -182,6 +183,12 @@ export type PublicReport = {
   institutionName?: string;
   /** True when the reporter explicitly could not identify the institution. */
   institutionNameUnknown?: boolean;
+  /** Only linked after the public disclosure workflow approves a person record. */
+  reportedPerson?: {
+    slug?: string;
+    name?: string;
+    designation?: string;
+  };
   location: ApiLocation;
   incidentDate?: IncidentDate;
   money?: ReportedMoney;
@@ -224,6 +231,8 @@ export type InstitutionMetrics = {
    */
   weightedReports?: number;
   lastUpdatedAt?: string;
+  firstPublishedAt?: string;
+  reportedAmount?: number;
 };
 
 export type Institution = {
@@ -233,6 +242,10 @@ export type Institution = {
   nameEn?: string;
   slug: string;
   type: InstitutionType;
+  /** Original registry type, retained for directory grouping (e.g. union_parishad). */
+  organizationKind?: string;
+  directoryGroup?: "union_parishad" | "government_office" | "healthcare" | "education" | "other";
+  source?: "registry" | "reported_name";
   category: InstitutionCategory;
   officeLevel: OfficeLevel;
   parentInstitutionSlug?: string;
@@ -241,6 +254,16 @@ export type Institution = {
   status: "active" | "archived";
   metrics?: InstitutionMetrics;
 };
+
+export type InstitutionCandidate = {
+  name: string;
+  area?: string;
+  reportCount: number;
+  caseIds: string[];
+  latestAt?: string;
+};
+
+export type InstitutionMention = InstitutionCandidate;
 
 /** §7 — a person record exists only where the disclosure threshold is met. */
 export type PublicPerson = {
@@ -254,6 +277,15 @@ export type PublicPerson = {
   publicNote?: string;
   sourceLinks: string[];
   reportCount: number;
+  reports?: PublicReport[];
+};
+
+export type PersonCandidate = {
+  name: string;
+  designation?: string;
+  reportCount: number;
+  caseIds: string[];
+  latestAt?: string;
 };
 
 export type Statistics = {

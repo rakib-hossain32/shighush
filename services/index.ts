@@ -12,6 +12,8 @@ export { loginRequest } from "@/services/auth/auth.service";
 export {
   getInstitutionBySlug,
   getInstitutions,
+  getInstitutionCandidates,
+  getInstitutionMentions,
 } from "@/services/institutions/institutions.service";
 
 // Reports
@@ -68,6 +70,7 @@ export {
   getPersonBySlug,
   createPerson,
   updatePersonVisibility,
+  getPersonCandidates,
   type PeopleListParams,
 } from "@/services/people/people.service";
 
