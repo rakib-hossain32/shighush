@@ -15,9 +15,11 @@ type ApiRequestOptions = Omit<RequestInit, "body" | "headers" | "method"> & {
 const DEFAULT_TIMEOUT_MS = 10_000;
 
 function getApiBaseUrl() {
-  const baseUrl = process.env.API_BASE_URL;
+  const baseUrl = process.env.API_BASE_URL ?? process.env.NEXT_PUBLIC_API_URL;
   if (!baseUrl)
-    throw new Error("API_BASE_URL is missing. Add it to your .env.local file.");
+    throw new Error(
+      "API_BASE_URL or NEXT_PUBLIC_API_URL is missing. Add it to your .env.local file.",
+    );
   return baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`;
 }
 function createUrl(path: string, query?: ApiQuery) {

@@ -22,15 +22,30 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const lastModified = new Date();
   const url = (path: string) => new URL(path, SITE_URL).toString();
 
-  // Fetch all published reports and institutions
-  const reportsResponse = await getReports({ limit: 1000 });
-  const institutionsResponse = await getInstitutions({ limit: 1000 });
-  const reports = Array.isArray(reportsResponse.data)
-    ? reportsResponse.data
-    : [];
-  const institutions = Array.isArray(institutionsResponse.data)
-    ? institutionsResponse.data
-    : [];
+  // The sitemap remains valid when the API is unavailable during a build.
+  const [reportsResult, institutionsResult] = await Promise.allSettled([
+    getReports({ limit: 1000 }),
+    getInstitutions({ limit: 1000 }),
+  ]);
+  const reports =
+    reportsResult.status === "fulfilled" &&
+    Array.isArray(reportsResult.value.data)
+      ? reportsResult.value.data
+      : [];
+  const institutions =
+    institutionsResult.status === "fulfilled" &&
+    Array.isArray(institutionsResult.value.data)
+      ? institutionsResult.value.data
+      : [];
+
+  if (
+    reportsResult.status === "rejected" ||
+    institutionsResult.status === "rejected"
+  ) {
+    console.warn(
+      "Sitemap generated without API-backed routes because the API is unavailable.",
+    );
+  }
 
   return [
     ...staticRoutes.map((path) => ({
