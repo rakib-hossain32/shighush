@@ -41,7 +41,7 @@ export function ProcessSection() {
         {/* Reusable Section Header */}
         <SectionHeader
           badgeIcon={ShieldCheck}
-          badgeText="০২ — কীভাবে কাজ করে / একটি অভিযোগের রূপান্তর"
+          badgeText="০৬ — কীভাবে কাজ করে / একটি অভিযোগের রূপান্তর"
           title={
             <>
               একটি সাধারণ অভিযোগ যেভাবে<br className="hidden sm:inline" />

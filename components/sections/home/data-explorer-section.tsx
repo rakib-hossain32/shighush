@@ -10,7 +10,7 @@ import { LocationContent } from "./location-section";
 import { SectionContainer } from "@/components/sections/shared/section-primitives";
 
 /**
- * Section ০৬ — one data explorer: counters + comparison + area list,
+ * Section ০২ — one data explorer: counters + comparison + area list,
  * previously the same 30-day payload rendered in sections ০২/০৬/১০.
  * Every number is labelled with its window (গত ৩০ দিন).
  */
@@ -28,7 +28,7 @@ export function DataExplorerSection({
           <div className="max-w-2xl">
             <SectionHeading
               icon={Sparkles}
-              eyebrow="০৬ — তথ্য অনুসন্ধান / গত ৩০ দিন"
+              eyebrow="০২ — তথ্য অনুসন্ধান / গত ৩০ দিন"
               title="সংখ্যায় তুলে ধরা বাস্তব চিত্র।"
               description="নিচের সব সংখ্যা গত ৩০ দিনে প্রকাশিত রিপোর্ট থেকে হিসাব করা — সারা সময়ের মোট নয়। অপ্রকাশিত রিপোর্ট এই হিসাবে নেই।"
             />

@@ -70,21 +70,21 @@ export default async function HomePage() {
 
   return (
     <div className="overflow-hidden">
-      {/* ০১ Hero → ০২ Process → ০৩ Recent → ০৪ Category → ০৫ Trust →
-          ০৬ Data explorer → ০৭ Institutions+People → ০৮ FAQ → ০৯ CTA */}
+      {/* ০১ Hero → ০২ Statistics → ০৩ Trust/Principles → ০৪ Recent →
+          ০৫ Category → ০৬ Process → ০৭ Institutions+People → ০৮ FAQ → ০৯ CTA */}
       <HeroSection
         latestReport={pickFeaturedReport(reports)}
         reports={reports}
         totalPublished={totalPublished}
       />
-      <ProcessSection />
+      <DataExplorerSection statistics={statistics} />
+      <TrustBlockSection />
       <RecentReportsSection
         reports={reports.slice(0, 3)}
         loadFailed={reportsResult.status === "rejected"}
       />
       <CategoryOverviewSection />
-      <TrustBlockSection />
-      <DataExplorerSection statistics={statistics} />
+      <ProcessSection />
       <InstitutionPreviewSection />
       <FaqSection />
       <FinalCtaSection />

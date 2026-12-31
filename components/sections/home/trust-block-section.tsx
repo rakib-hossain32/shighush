@@ -6,7 +6,7 @@ import { VerificationGrid } from "./verification-section";
 import { SectionContainer } from "@/components/sections/shared/section-primitives";
 
 /**
- * Section ০৫ — one trust block: platform principles + the four
+ * Section ০৩ — one trust block: platform principles + the four
  * verification levels, previously split across sections ০৩ and ০৯.
  */
 export function TrustBlockSection() {
@@ -15,7 +15,7 @@ export function TrustBlockSection() {
       <SectionContainer>
         <SectionHeader
           badgeIcon={ShieldCheck}
-          badgeText="০৫ — বিশ্বাসের ভিত্তি / নীতি ও যাচাই"
+          badgeText="০৩ — বিশ্বাসের ভিত্তি / নীতি ও যাচাই"
           title={
             <>
               শুধু অভিযোগ জমা নয়,

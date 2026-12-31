@@ -99,7 +99,7 @@ export function CategoryOverviewSection() {
         {/* Reusable Section Header */}
         <SectionHeader
           badgeIcon={Sparkles}
-          badgeText="০৪ — ক্যাটাগরি সূচি / আটটি ধরন"
+          badgeText="০৫ — ক্যাটাগরি সূচি / আটটি ধরন"
           title="কী বিষয় নিয়ে নথি করবেন?"
           description="শিঘুষে অভিযোগ আটটি ধরনে নথিভুক্ত হয়। আপনার অভিজ্ঞতার সঙ্গে মেলে এমন ধরন বেছে সরাসরি রিপোর্ট শুরু করুন, অথবা ওই ধরনের প্রকাশিত নথি দেখুন।"
           action={{

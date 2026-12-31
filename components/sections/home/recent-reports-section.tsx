@@ -28,7 +28,7 @@ export function RecentReportsSection({
         {/* Reusable Section Header */}
         <SectionHeader
           badgeIcon={FileText}
-          badgeText="০৩ — প্রমাণ / সাম্প্রতিক প্রকাশনা"
+          badgeText="০৪ — প্রমাণ / সাম্প্রতিক প্রকাশনা"
           title="সর্বশেষ প্রকাশিত নথি।"
           description="রিভিউ শেষে প্রকাশিত শিবচরের সর্বশেষ নাগরিক নথি। প্রতিটিতে অভিযোগের ধরন ও যাচাইয়ের স্তর আলাদা করে দেখানো হয়েছে — প্রকাশ মানেই চূড়ান্ত আইনি সিদ্ধান্ত নয়।"
           action={{
