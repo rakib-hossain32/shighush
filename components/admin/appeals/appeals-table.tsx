@@ -2,7 +2,11 @@
 
 import { ArrowRight, Mail, MailWarning, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Table, TableBody, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  AdminTableCell,
+  AdminTableHead,
+} from "@/components/admin/admin-primitives";
 import { MetaBadge } from "@/components/ui/status-badge";
 import { APPEAL_REASON_META, APPEAL_STATUS_META } from "@/lib/domain/enums";
 import { formatBnRelative } from "@/lib/format";
@@ -23,7 +27,7 @@ export function AppealsTable({ appeals, onReview }: { appeals: Appeal[]; onRevie
         <p className="mt-3 line-clamp-2 break-all text-xs leading-6 text-foreground">{appeal.detail}</p>
         <div className="mt-3 flex items-center justify-between gap-3 border-t border-border pt-3">
           <span className="flex items-center gap-1.5 text-[13px] text-muted-foreground">{appeal.contactEmail ? <Mail className="size-3.5" /> : <MailWarning className="size-3.5 text-warning" />}{formatBnRelative(appeal.receivedAt)}</span>
-          <Button className="h-8 border-2 border-foreground px-3 text-xs font-bold shadow-hard-sm hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none" onClick={() => onReview(appeal)}>পর্যালোচনা <ArrowRight /></Button>
+          <Button onClick={() => onReview(appeal)} size="sm">পর্যালোচনা <ArrowRight /></Button>
         </div>
       </article>)}
     </div>
@@ -31,24 +35,24 @@ export function AppealsTable({ appeals, onReview }: { appeals: Appeal[]; onRevie
     <div className="hidden overflow-x-auto border-2 border-border bg-card shadow-hard md:block">
       <Table>
         <TableHeader><TableRow className="border-b-2 border-border bg-muted/40 hover:bg-muted/40">
-          <TableHead className="py-3 pl-4 font-bold text-foreground">রিপোর্ট ও প্রতিষ্ঠান</TableHead>
-          <TableHead className="py-3 font-bold text-foreground">আপিলের কারণ</TableHead>
-          <TableHead className="py-3 font-bold text-foreground">আবেদনের সারাংশ</TableHead>
-          <TableHead className="py-3 font-bold text-foreground">যোগাযোগ</TableHead>
-          <TableHead className="py-3 text-right font-bold text-foreground">জমা</TableHead>
-          <TableHead className="py-3 text-right font-bold text-foreground">অবস্থা</TableHead>
-          <TableHead className="py-3 pr-4 text-right font-bold text-foreground">একশন</TableHead>
+          <AdminTableHead className="pl-4">রিপোর্ট ও প্রতিষ্ঠান</AdminTableHead>
+          <AdminTableHead>আপিলের কারণ</AdminTableHead>
+          <AdminTableHead>আবেদনের সারাংশ</AdminTableHead>
+          <AdminTableHead>যোগাযোগ</AdminTableHead>
+          <AdminTableHead align="right">জমা</AdminTableHead>
+          <AdminTableHead align="right">অবস্থা</AdminTableHead>
+          <AdminTableHead align="right" className="pr-4">একশন</AdminTableHead>
         </TableRow></TableHeader>
         <TableBody>{appeals.map((appeal) => {
           const urgent = appeal.reason === "privacy_risk" && isAppealPending(appeal);
           return <TableRow key={appeal.id} className={urgent ? "bg-destructive/[0.035] hover:bg-destructive/[0.07]" : "hover:bg-primary/5"}>
-            <TableCell className="max-w-72 py-3 pl-4 align-top"><p className="break-all font-mono text-[13px] font-bold text-primary">{appeal.caseId}</p><p className="mt-1 break-words font-heading text-sm font-bold">{appeal.reportTitle || "শিরোনাম পাওয়া যায়নি"}</p><p className="mt-0.5 truncate text-xs text-muted-foreground">{appeal.institutionName || "প্রতিষ্ঠান উল্লেখ নেই"}</p></TableCell>
-            <TableCell className="py-3 align-top"><div className="flex items-center gap-1.5"><MetaBadge meta={APPEAL_REASON_META[appeal.reason]} short size="sm" />{urgent && <ShieldAlert className="size-4 shrink-0 text-destructive" aria-label="জরুরি গোপনীয়তা ঝুঁকি" />}</div></TableCell>
-            <TableCell className="max-w-96 py-3 align-top"><p className="line-clamp-2 break-all text-xs leading-5">{appeal.detail}</p></TableCell>
-            <TableCell className="py-3 align-top"><span className={appeal.contactEmail ? "inline-flex items-center gap-1.5 text-xs" : "inline-flex items-center gap-1.5 text-xs text-warning dark:text-warning"}>{appeal.contactEmail ? <Mail className="size-3.5" /> : <MailWarning className="size-3.5" />}{appeal.contactEmail ? "ইমেইল আছে" : "ইমেইল নেই"}</span></TableCell>
-            <TableCell className="py-3 text-right align-top text-xs text-muted-foreground">{formatBnRelative(appeal.receivedAt)}</TableCell>
-            <TableCell className="py-3 text-right align-top"><MetaBadge meta={APPEAL_STATUS_META[appeal.status]} short size="sm" /></TableCell>
-            <TableCell className="py-3 pr-4 text-right align-top"><Button className="h-8 border-2 border-foreground bg-card px-3 text-xs font-bold text-foreground shadow-hard-sm hover:bg-primary hover:text-primary-foreground hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none" variant="outline" onClick={() => onReview(appeal)}>পর্যালোচনা <ArrowRight /></Button></TableCell>
+            <AdminTableCell className="max-w-72 pl-4"><p className="break-all font-mono text-[13px] font-bold text-primary">{appeal.caseId}</p><p className="mt-1 break-words font-heading text-sm font-bold">{appeal.reportTitle || "শিরোনাম পাওয়া যায়নি"}</p><p className="mt-0.5 truncate text-xs text-muted-foreground">{appeal.institutionName || "প্রতিষ্ঠান উল্লেখ নেই"}</p></AdminTableCell>
+            <AdminTableCell><div className="flex items-center gap-1.5"><MetaBadge meta={APPEAL_REASON_META[appeal.reason]} short size="sm" />{urgent && <ShieldAlert className="size-4 shrink-0 text-destructive" aria-label="জরুরি গোপনীয়তা ঝুঁকি" />}</div></AdminTableCell>
+            <AdminTableCell className="max-w-96"><p className="line-clamp-2 break-all text-xs leading-5">{appeal.detail}</p></AdminTableCell>
+            <AdminTableCell><span className={appeal.contactEmail ? "inline-flex items-center gap-1.5 text-xs" : "inline-flex items-center gap-1.5 text-xs text-warning dark:text-warning"}>{appeal.contactEmail ? <Mail className="size-3.5" /> : <MailWarning className="size-3.5" />}{appeal.contactEmail ? "ইমেইল আছে" : "ইমেইল নেই"}</span></AdminTableCell>
+            <AdminTableCell align="right" className="text-xs text-muted-foreground">{formatBnRelative(appeal.receivedAt)}</AdminTableCell>
+            <AdminTableCell align="right"><MetaBadge meta={APPEAL_STATUS_META[appeal.status]} short size="sm" /></AdminTableCell>
+            <AdminTableCell align="right" className="pr-4"><Button onClick={() => onReview(appeal)} size="sm" variant="outline">পর্যালোচনা <ArrowRight /></Button></AdminTableCell>
           </TableRow>;
         })}</TableBody>
       </Table>

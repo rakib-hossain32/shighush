@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { FileSearch } from "lucide-react";
 
+import { Button } from "@/components/ui/button";
+
 export default function AdminNotFound() {
   return (
     <div className="mx-auto max-w-xl py-12">
@@ -13,12 +15,9 @@ export default function AdminNotFound() {
           এই আইডির কোনো রেকর্ড নেই, অথবা এটি সরিয়ে নেওয়া হয়েছে। তালিকা থেকে আবার
           বেছে নিন।
         </p>
-        <Link
-          className="mt-6 inline-flex min-h-11 items-center border-2 border-foreground bg-primary px-4 py-2 text-sm font-bold text-primary-foreground shadow-hard-sm transition hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
-          href="/admin"
-        >
-          ড্যাশবোর্ডে ফিরুন
-        </Link>
+        <Button asChild className="mt-6">
+          <Link href="/admin">ড্যাশবোর্ডে ফিরুন</Link>
+        </Button>
       </div>
     </div>
   );

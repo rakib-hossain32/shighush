@@ -15,6 +15,8 @@ import { useCallback, useState } from "react";
 import { PaperclipIcon, Trash2Icon, TriangleAlertIcon } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   EVIDENCE_ACCEPT,
@@ -22,10 +24,10 @@ import {
   formatEvidenceSize,
   validateEvidenceFile,
 } from "@/lib/evidence/evidence-file";
-import { cn } from "@/lib/utils";
 
 import { OptionalBadge } from "./field";
 import { useReportForm } from "./form-context";
+import { MutedText, StrongText } from "@/components/sections/shared/section-primitives";
 
 export function EvidenceUpload() {
   const { evidenceFiles: files, setEvidenceFiles } = useReportForm();
@@ -78,7 +80,7 @@ export function EvidenceUpload() {
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
         <Label
-          className="text-xs font-bold tracking-wider text-foreground uppercase"
+          className="text-[13px] font-bold tracking-wide text-foreground sm:text-sm"
           htmlFor="evidence"
         >
           প্রমাণ সংযুক্ত করুন
@@ -86,32 +88,34 @@ export function EvidenceUpload() {
         <OptionalBadge />
       </div>
 
-      <label
-        className="group flex cursor-pointer flex-col items-center justify-center gap-3 border-2 border-dashed border-border bg-muted/20 p-5 text-center transition-all hover:border-foreground hover:bg-muted/40 sm:p-6"
+      {/* Hidden file picker; the dropzone Label below is its visible control.
+          Input first so `peer-focus-visible` can ring the dropzone. */}
+      <Input
+        accept={EVIDENCE_ACCEPT}
+        className="peer sr-only"
+        id="evidence"
+        multiple
+        onChange={handleSelect}
+        type="file"
+      />
+
+      <Label
+        className="group flex min-h-40 cursor-pointer flex-col items-center justify-center gap-3 border-2 border-dashed border-border bg-muted/20 p-5 text-center transition-all hover:border-foreground hover:bg-muted/40 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring sm:p-7"
         htmlFor="evidence"
       >
         <span className="grid size-11 place-items-center border-2 border-primary/40 bg-background text-primary transition-transform group-hover:scale-105">
           <PaperclipIcon aria-hidden="true" className="size-5" />
         </span>
         <span>
-          <span className="block text-xs font-bold tracking-wider text-foreground uppercase">
+          <StrongText className="block tracking-wide">
             ছবি, অডিও রেকর্ড বা নথি বেছে নিন
-          </span>
-          <span className="mt-1 block text-[13px] leading-relaxed text-muted-foreground">
+          </StrongText>
+          <MutedText as="span" className="mt-1 block">
             ব্যক্তিগত তথ্য আগে ঢেকে দিন • JPG, PNG, WebP, PDF, MP3, MP4 •
             প্রতিটি সর্বোচ্চ ১০ এমবি, মোট সর্বোচ্চ ৬টি ফাইল
-          </span>
+          </MutedText>
         </span>
-      </label>
-
-      <input
-        accept={EVIDENCE_ACCEPT}
-        className="sr-only"
-        id="evidence"
-        multiple
-        onChange={handleSelect}
-        type="file"
-      />
+      </Label>
 
       {rejections.length > 0 && (
         <ul
@@ -140,7 +144,7 @@ export function EvidenceUpload() {
               নির্বাচিত ফাইল ({files.length.toLocaleString("bn-BD")})
             </span>
             <Badge
-              className="border-border px-1.5 py-0 text-xs font-normal"
+              
               variant="outline"
             >
               জমা দেওয়ার পর আপলোড হবে
@@ -150,7 +154,7 @@ export function EvidenceUpload() {
           <ul aria-live="polite" className="divide-y divide-border">
             {files.map((file, index) => (
               <li
-                className="flex items-center justify-between gap-3 px-3 py-2"
+                className="flex min-h-14 items-center justify-between gap-3 px-3 py-2.5"
                 key={`${file.name}-${file.size}`}
               >
                 <span className="flex min-w-0 items-center gap-2">
@@ -159,7 +163,7 @@ export function EvidenceUpload() {
                     className="size-3.5 shrink-0 text-primary"
                   />
                   <span className="min-w-0">
-                    <span className="block truncate text-xs font-medium text-foreground">
+                    <span className="block truncate text-sm font-medium text-foreground">
                       {file.name}
                     </span>
                     <span className="block text-xs text-muted-foreground tabular-nums">
@@ -167,29 +171,28 @@ export function EvidenceUpload() {
                     </span>
                   </span>
                 </span>
-                <button
+                <Button
                   aria-label={`"${file.name}" সরিয়ে ফেলুন`}
-                  className={cn(
-                    "grid size-8 shrink-0 cursor-pointer place-items-center border-2 border-border bg-background text-muted-foreground transition-colors",
-                    "hover:border-destructive hover:text-destructive",
-                  )}
+                  className="shrink-0 text-muted-foreground hover:border-destructive hover:text-destructive"
                   onClick={() => removeFile(index)}
+                  size="icon"
                   type="button"
+                  variant="outline"
                 >
                   <Trash2Icon aria-hidden="true" className="size-3.5" />
-                </button>
+                </Button>
               </li>
             ))}
           </ul>
         </div>
       )}
 
-      <p className="text-xs leading-relaxed text-muted-foreground">
+      <MutedText>
         অভিযোগ জমা দেওয়ার সঙ্গে সঙ্গে নির্বাচিত ফাইলগুলো সার্ভারে আপলোড
         হবে এবং প্রতিটি ফাইলের অবস্থা স্ক্রিনে দেখা যাবে। ছবির মেটাডাটা
         (EXIF/GPS) স্বয়ংক্রিয়ভাবে মোছা হয় না — তাই ছবি বেছে নেওয়ার আগে
         মুখ, স্বাক্ষর, নম্বর ও অবস্থান-সংক্রান্ত তথ্য নিজে ঢেকে দিন।
-      </p>
+      </MutedText>
     </div>
   );
 }

@@ -13,12 +13,7 @@ import {
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { CardContent } from "@/components/ui/card";
 import {
   REPORT_CATEGORY_META,
   VERIFICATION_LEVEL_META,
@@ -32,6 +27,7 @@ import {
 } from "@/lib/format";
 import type { PublicReport } from "@/services/_shared/types";
 import { cn } from "@/lib/utils";
+import { PanelHeader, PanelTitle, SectionCard } from "@/components/sections/shared/section-primitives";
 
 export function ReportDetailSidebar({ report }: { report: PublicReport }) {
   const money = report.money;
@@ -71,32 +67,32 @@ export function ReportDetailSidebar({ report }: { report: PublicReport }) {
   return (
     <aside className="space-y-4 lg:sticky lg:top-20">
       {/* 1. Official Dossier Ledger Card — Balanced Key-Value Rows (No Empty Dead Space) */}
-      <Card className="border-2 border-foreground bg-card shadow-hard">
-        <CardHeader className="border-b-2 border-foreground bg-muted/40 p-3 sm:p-4">
+      <SectionCard>
+        <PanelHeader>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <span className="grid size-5.5 place-items-center border border-foreground bg-primary/20 text-primary">
+              <span className="grid size-8 shrink-0 place-items-center border border-foreground bg-primary/20 text-primary">
                 <FileText className="size-3.5" />
               </span>
-              <CardTitle className="font-heading text-sm sm:text-base font-black text-foreground">
+              <PanelTitle>
                 নথি সারসংক্ষেপ ও রেকর্ড
-              </CardTitle>
+              </PanelTitle>
             </div>
             <span className="text-[13px] font-mono font-black text-foreground bg-background border border-foreground px-1.5 py-0.5 shadow-hard-sm">
               {formatCaseId(report.publicId)}
             </span>
           </div>
-        </CardHeader>
+        </PanelHeader>
 
-        <CardContent className="p-3 sm:p-4 divide-y divide-border text-xs">
+        <CardContent className="divide-y divide-border p-4 text-sm">
           {/* Row: Verification Level */}
           <MetaRow icon={<BadgeCheck className="size-3.5 text-primary" />} label="যাচাইয়ের স্তর">
             <Badge
               variant="outline"
               className={cn(
-                "border px-2 py-0.5 text-[13px] font-bold shrink-0",
+                "text-[13px] whitespace-normal",
                 report.verificationLevel === "official_record"
-                  ? "border-foreground bg-accent text-accent-foreground shadow-hard-sm"
+                  ? "bg-accent text-accent-foreground"
                   : report.verificationLevel === "corroborated" ||
                       report.verificationLevel === "evidence_attached"
                     ? "border-success bg-success text-success-foreground dark:bg-success/50 dark:text-success-foreground"
@@ -124,11 +120,11 @@ export function ReportDetailSidebar({ report }: { report: PublicReport }) {
 
           {/* Row: Institution */}
           <MetaRow icon={<Building2 className="size-3.5 text-primary" />} label="প্রতিষ্ঠান ও দপ্তর">
-            <div className="text-right">
+            <div className="min-w-0">
               {report.institution?.slug ? (
                 <Link
                   href={`/institutions/${report.institution.slug}`}
-                  className="inline-flex items-center gap-1 font-bold text-foreground hover:text-primary transition-colors underline underline-offset-2"
+                  className="inline-flex min-h-11 items-center gap-1 font-bold break-words text-foreground underline underline-offset-2 transition-colors hover:text-primary"
                 >
                   <span>{report.institution.nameBn}</span>
                   <ArrowUpRight className="size-3 shrink-0" />
@@ -154,11 +150,11 @@ export function ReportDetailSidebar({ report }: { report: PublicReport }) {
           {/* Row: Reported Person (if present) */}
           {report.reportedPerson && (
             <MetaRow icon={<UserRound className="size-3.5 text-primary" />} label="উল্লিখিত ব্যক্তি">
-              <div className="text-right">
+              <div className="min-w-0">
                 {report.reportedPerson.slug ? (
                   <Link
                     href={`/people/${report.reportedPerson.slug}`}
-                    className="inline-flex items-center gap-1 font-black text-foreground hover:text-primary transition-colors underline underline-offset-2"
+                    className="inline-flex min-h-11 items-center gap-1 font-black break-words text-foreground underline underline-offset-2 transition-colors hover:text-primary"
                   >
                     <span>
                       {report.reportedPerson.name ||
@@ -183,9 +179,9 @@ export function ReportDetailSidebar({ report }: { report: PublicReport }) {
 
           {/* Row: Location */}
           <MetaRow icon={<MapPin className="size-3.5 text-primary" />} label="ঘটনাস্থল">
-            <div className="text-right">
+            <div className="min-w-0">
               <span className="font-bold text-foreground">{areaLabel}</span>
-              <span className="block text-xs text-muted-foreground">
+              <span className="block text-[13px] text-muted-foreground">
                 শিবচর, মাদারীপুর
               </span>
             </div>
@@ -193,19 +189,19 @@ export function ReportDetailSidebar({ report }: { report: PublicReport }) {
 
           {/* Row: Financial Ledger */}
           {moneyAmount !== undefined && moneyAmount !== null && (
-            <div className="py-2.5 space-y-1.5">
+            <div className="space-y-2 py-3">
               <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-destructive">
+                <div className="flex items-center gap-1.5 text-sm font-bold text-destructive">
                   <Banknote className="size-3.5" />
                   <span>{money?.type === "paid" ? "পরিশোধিত অর্থ" : "দাবিকৃত অর্থ"}</span>
                 </div>
-                <span className="font-black text-sm text-destructive">
+                <span className="text-base font-black text-destructive">
                   {formatBnCurrency(moneyAmount)}
                 </span>
               </div>
 
               {money?.officialFee !== undefined && (
-                <div className="bg-destructive/5 border border-destructive/20 p-2 space-y-1 text-[13px]">
+                <div className="space-y-1.5 border border-destructive/20 bg-destructive/5 p-3 text-sm">
                   <div className="flex items-center justify-between text-muted-foreground">
                     <span>সরকারি নির্ধারিত ফি:</span>
                     <span className="font-bold text-foreground">{formatBnCurrency(money.officialFee)}</span>
@@ -221,7 +217,7 @@ export function ReportDetailSidebar({ report }: { report: PublicReport }) {
             </div>
           )}
         </CardContent>
-      </Card>
+      </SectionCard>
     </aside>
   );
 }
@@ -236,12 +232,12 @@ function MetaRow({
   children: ReactNode;
 }) {
   return (
-    <div className="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-3">
-      <div className="flex items-center gap-1.5 text-xs font-bold text-muted-foreground shrink-0">
+    <div className="grid gap-1 py-3 first:pt-0 last:pb-0">
+      <div className="flex items-center gap-1.5 text-[13px] font-bold text-muted-foreground">
         {icon}
         <span>{label}</span>
       </div>
-      <div className="text-right text-xs font-bold text-foreground min-w-0">
+      <div className="min-w-0 text-sm font-bold break-words text-foreground">
         {children}
       </div>
     </div>

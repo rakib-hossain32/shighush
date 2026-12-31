@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
+import { badgeVariants } from "@/components/ui/badge";
 import type { Tone } from "@/lib/domain/enums";
 
 /**
@@ -16,14 +17,19 @@ import type { Tone } from "@/lib/domain/enums";
  * product corrects itself without a single component edit.
  */
 
+/**
+ * Tones only choose colours. Shape, border-2 border-foreground, type and
+ * icon sizing come from `badgeVariants` — StatusBadge is a Badge with a tone,
+ * not a second badge system.
+ */
 const TONE_CLASS: Record<Tone, string> = {
-  neutral: "border-border bg-transparent text-foreground",
-  muted: "border-transparent bg-muted text-muted-foreground",
-  info: "border-transparent bg-foreground text-background",
-  success: "border-transparent bg-secondary text-secondary-foreground",
+  neutral: "bg-background text-foreground",
+  muted: "bg-muted text-muted-foreground",
+  info: "bg-foreground text-background",
+  success: "bg-secondary text-secondary-foreground",
   // --chart-5 is the palette's amber. It is the only warning hue the theme defines.
-  warning: "border-transparent bg-[var(--chart-5)] text-foreground",
-  danger: "border-transparent bg-destructive/12 text-destructive",
+  warning: "bg-[var(--chart-5)] text-foreground",
+  danger: "bg-destructive/12 text-destructive",
 };
 
 /** Dot-only variant, for dense table rows where a full pill is too heavy. */
@@ -55,10 +61,9 @@ export function StatusBadge({
   return (
     <span
       className={cn(
-        "inline-flex w-fit shrink-0 items-center gap-1.5 border  font-bold whitespace-nowrap",
-        size === "sm" ? "px-2 py-0.5 text-xs" : "px-2.5 py-0.5 text-[13px]",
+        badgeVariants({ variant: "outline", size }),
+        "gap-1.5",
         TONE_CLASS[tone],
-        "[&_svg]:size-3.5 [&_svg]:shrink-0",
         className,
       )}
       data-slot="status-badge"

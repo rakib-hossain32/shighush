@@ -22,6 +22,7 @@ import { cn } from "@/lib/utils";
 
 import { Field, FIELD_TEXTAREA, describedBy } from "./field";
 import { useReportForm } from "./form-context";
+import { MutedText } from "@/components/sections/shared/section-primitives";
 
 const NARRATIVE_MAX = 5000;
 const NARRATIVE_MIN = 40;
@@ -53,12 +54,12 @@ export function StepNarrative() {
           <span className="grid size-8 shrink-0 place-items-center border-2 border-primary/30 bg-background text-primary sm:size-9">
             <ShieldCheckIcon aria-hidden="true" className="size-4" />
           </span>
-          <div className="min-w-0 space-y-2 text-xs">
+          <div className="min-w-0 space-y-2 text-sm">
             <p className="font-bold uppercase tracking-wider text-primary">
               {scenario ? `${scenario.title} — লেখার নির্দেশিকা` : "লেখার নির্দেশিকা"}
             </p>
 
-            <ul className="space-y-1.5 text-foreground">
+            <ul className="space-y-2 text-foreground">
               {scenario?.narrativeTips.map((tip) => (
                 <li className="flex items-start gap-2" key={tip}>
                   <CheckCircle2Icon
@@ -134,7 +135,7 @@ export function StepNarrative() {
               // primitive's `field-sizing-content` kept overriding rows={6}.
               className={cn(
                 FIELD_TEXTAREA,
-                "field-sizing-fixed max-h-[50vh] min-h-40 resize-y overflow-y-auto",
+                "field-sizing-fixed max-h-[55dvh] min-h-48 resize-y overflow-y-auto text-base leading-relaxed sm:min-h-56",
               )}
               id="narrative"
               placeholder={placeholder}
@@ -168,7 +169,7 @@ export function StepNarrative() {
               <p className="text-sm font-bold text-destructive">
                 ব্যক্তিগত তথ্য শনাক্ত হয়েছে
               </p>
-              <ul className="mt-2 space-y-1 text-xs">
+              <ul className="mt-2 space-y-1.5 text-sm">
                 {piiFindings.map((finding) => (
                   <li
                     className="flex items-start gap-2 font-medium text-destructive/90"
@@ -184,10 +185,10 @@ export function StepNarrative() {
                   </li>
                 ))}
               </ul>
-              <p className="mt-2.5 text-[13px] leading-relaxed text-muted-foreground">
+              <MutedText className="mt-2.5">
                 ব্যক্তিগত নিরাপত্তা রক্ষার্থে মডারেটর এগুলো মুছে দেন। আপনি নিজেই আগেই এই
                 তথ্যগুলো বাদ দিলে রিপোর্টটি দ্রুত যাচাই ও গৃহীত হবে।
-              </p>
+              </MutedText>
             </div>
           </div>
         </div>

@@ -5,13 +5,15 @@ import {
   MessageSquare,
 } from "lucide-react";
 
-import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { CardContent } from "@/components/ui/card";
 import {
   formatBnCurrency,
   formatBnNumber,
   formatBnPercent,
 } from "@/lib/format";
 import type { InstitutionMetrics as Metrics } from "@/services/_shared/types";
+import { SectionCard } from "@/components/sections/shared/section-primitives";
 
 export function InstitutionMetrics({
   metrics,
@@ -63,39 +65,40 @@ export function InstitutionMetrics({
 
   return (
     <section aria-label="প্রতিষ্ঠানের মূল পরিসংখ্যান">
-      <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
         {tiles.map(({ icon: Icon, value, label, note, badgeText, accent }) => (
-          <Card
+          <SectionCard
             key={label}
-            className="border-2 border-foreground bg-card p-0 shadow-hard-sm sm:shadow-hard ring-0 transition-all hover:-translate-y-0.5"
+            flush
+            interactive
           >
-            <CardContent className="flex flex-col justify-between h-full p-3 sm:p-4">
+            <CardContent className="flex h-full flex-col justify-between p-3.5 sm:p-4">
               <div>
                 <div className="flex items-center justify-between">
-                  <div className="grid size-7 sm:size-8 place-items-center border border-foreground bg-background shadow-hard-sm">
+                  <div className="grid size-9 shrink-0 place-items-center border-2 border-foreground bg-background shadow-hard-sm">
                     <Icon className={`size-3.5 sm:size-4 ${accent}`} />
                   </div>
-                  <span className="border border-border bg-muted px-1.5 py-0.5 text-xs sm:text-xs font-bold text-muted-foreground">
+                  <Badge variant="secondary" className="text-[13px] leading-snug text-muted-foreground">
                     {badgeText}
-                  </span>
+                  </Badge>
                 </div>
 
-                <p className="mt-2.5 sm:mt-3 font-heading text-lg sm:text-2xl lg:text-3xl font-black tracking-tight text-foreground leading-none">
+                <p className="mt-3 font-heading text-xl leading-none font-black tracking-tight break-words text-foreground sm:text-2xl lg:text-3xl">
                   {value}
                 </p>
 
-                <p className="mt-1 text-xs sm:text-sm font-bold text-foreground truncate">
+                <p className="mt-1.5 text-sm leading-snug font-bold text-foreground">
                   {label}
                 </p>
               </div>
 
               <div className="mt-2 border-t border-border/70 pt-1.5">
-                <p className="text-xs sm:text-[13px] leading-tight text-muted-foreground line-clamp-1">
+                <p className="line-clamp-2 text-[13px] leading-snug text-muted-foreground">
                   {note}
                 </p>
               </div>
             </CardContent>
-          </Card>
+          </SectionCard>
         ))}
       </div>
     </section>

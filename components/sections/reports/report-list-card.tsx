@@ -11,6 +11,9 @@ import {
   ShieldCheck,
 } from "lucide-react";
 
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+
 import {
   REPORT_CATEGORY_META,
   VERIFICATION_LEVEL_META,
@@ -58,182 +61,187 @@ export function ReportListCard({ report }: { report: PublicReport }) {
   const officeName = officeNameBn(report.location?.officeName);
   const targetHref = `/reports/${report.slug || report.publicId || report.id}`;
 
+  const moneyLabel =
+    moneyAmount !== undefined && moneyAmount !== null
+      ? report.money?.type === "paid"
+        ? "পরিশোধিত অর্থ"
+        : "দাবিকৃত অর্থ"
+      : hasEvidence
+        ? "প্রমাণপত্র"
+        : "রেকর্ড";
+  const moneyValue =
+    moneyAmount !== undefined && moneyAmount !== null
+      ? formatBnCurrency(moneyAmount)
+      : hasEvidence
+        ? `${formatBnNumber(evidenceCount)}টি প্রমাণ`
+        : "নাগরিক নথি";
+
   return (
-    <article className="group relative border-2 border-foreground bg-card shadow-hard hover:shadow-hard-lg hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between overflow-hidden">
-      {/* Top Banner: Dossier Stamp & Verification Seal — Strictly 1 Single Responsive Row */}
-      <div className="border-b-2 border-foreground bg-muted/40 px-1.5 py-1 min-[360px]:px-2 min-[360px]:py-1.5 sm:px-3 sm:py-2 flex items-center justify-between gap-1 flex-nowrap w-full overflow-hidden">
-        {/* Left Badges: ID + Category */}
-        <div className="flex items-center gap-1 min-[360px]:gap-1.5 shrink-0 min-w-0">
-          {/* 1. Official Tracking ID */}
-          <span className="inline-flex items-center gap-0.5 min-[360px]:gap-1 border border-foreground sm:border-2 bg-background px-1 py-0.5 min-[360px]:px-1.5 text-xs min-[360px]:text-xs sm:text-xs font-black tracking-wider text-foreground shadow-hard-sm sm:shadow-hard-sm shrink-0">
-            <FileText className="size-2 min-[360px]:size-2.5 sm:size-3 text-primary shrink-0" />
-            <span>{formatCaseId(report.publicId)}</span>
-          </span>
-
-          {/* 2. Category Tag */}
-          <span className="inline-flex items-center gap-0.5 min-[360px]:gap-1 border border-foreground bg-primary/10 px-1 py-0.5 min-[360px]:px-1.5 text-xs min-[360px]:text-xs sm:text-xs font-bold text-foreground shrink-0">
-            <span className="size-1 min-[360px]:size-1.5 bg-primary inline-block shrink-0" />
-            <span className="truncate max-w-[52px] min-[360px]:max-w-[75px] sm:max-w-none">{category.label}</span>
-          </span>
-        </div>
-
-        {/* Right Badges: Verification Status + Timestamp */}
-        <div className="flex items-center gap-1 min-[360px]:gap-1.5 shrink-0 min-w-0">
-          {/* 3. Verification Badge */}
-          <span
-            className={cn(
-              "inline-flex items-center gap-0.5 min-[360px]:gap-1 border px-1 py-0.5 min-[360px]:px-1.5 text-xs min-[360px]:text-xs min-[400px]:text-xs sm:text-xs font-bold shrink-0",
-              report.verificationLevel === "official_record"
-                ? "border-foreground bg-accent text-accent-foreground shadow-hard-sm"
-                : report.verificationLevel === "corroborated" ||
-                    report.verificationLevel === "evidence_attached"
-                  ? "border-success bg-success text-success-foreground dark:bg-success/50 dark:text-success-foreground"
-                  : "border-border bg-muted/60 text-muted-foreground",
-            )}
-          >
-            {hasEvidence ? (
-              <BadgeCheck className="size-2 min-[360px]:size-2.5 sm:size-3 shrink-0 text-success" />
-            ) : (
-              <ShieldCheck className="size-2 min-[360px]:size-2.5 sm:size-3 shrink-0" />
-            )}
-            <span className="truncate max-w-[50px] min-[360px]:max-w-[70px] sm:max-w-none">{verification.label}</span>
-          </span>
-
-          {/* 4. Published Time */}
-          {report.publishedAt && (
-            <span className="inline-flex items-center gap-0.5 text-xs min-[360px]:text-xs min-[400px]:text-xs sm:text-xs font-medium text-muted-foreground whitespace-nowrap shrink-0">
-              <Calendar className="size-2 min-[360px]:size-2.5 sm:size-3 text-muted-foreground/80 shrink-0" />
-              <span>{formatBnPublishedAge(report.publishedAt)}</span>
-            </span>
+    <article className="group relative flex flex-col justify-between overflow-hidden border-2 border-foreground bg-card shadow-hard transition-all duration-200 hover:-translate-y-1 hover:shadow-hard-lg">
+      {/* Stamp row wraps instead of truncating labels at 360px */}
+      <div className="flex flex-wrap items-center gap-1.5 border-b-2 border-foreground bg-muted/40 px-3 py-2.5 sm:px-4">
+        <Badge className="text-[13px] tracking-wider" variant="outline">
+          <FileText aria-hidden="true" className="text-primary" />
+          <span>{formatCaseId(report.publicId)}</span>
+        </Badge>
+        <Badge className="bg-primary/10 text-[13px] whitespace-normal" variant="outline">
+          <span aria-hidden="true" className="size-1.5 shrink-0 bg-primary" />
+          <span className="leading-snug">{category.label}</span>
+        </Badge>
+        <Badge
+          className={cn(
+            "text-[13px] whitespace-normal",
+            report.verificationLevel === "official_record"
+              ? "bg-accent text-accent-foreground"
+              : report.verificationLevel === "corroborated" ||
+                  report.verificationLevel === "evidence_attached"
+                ? "border-success bg-success text-success-foreground dark:bg-success/50 dark:text-success-foreground"
+                : "border-border bg-muted/60 text-muted-foreground",
           )}
-        </div>
+          variant="outline"
+        >
+          {hasEvidence ? (
+            <BadgeCheck aria-hidden="true" className="text-success" />
+          ) : (
+            <ShieldCheck aria-hidden="true" />
+          )}
+          <span className="leading-snug">{verification.label}</span>
+        </Badge>
+        {report.publishedAt && (
+          <span className="ml-auto inline-flex items-center gap-1 text-[13px] font-medium whitespace-nowrap text-muted-foreground">
+            <Calendar aria-hidden="true" className="size-3.5 shrink-0" />
+            <span>{formatBnPublishedAge(report.publishedAt)}</span>
+          </span>
+        )}
       </div>
 
-      {/* Main Content Body */}
-      <div className="p-3 sm:p-5 space-y-2.5 sm:space-y-3 flex-1 flex flex-col justify-between">
-        <div className="space-y-1.5 sm:space-y-2">
-          {/* Title */}
-          <Link
-            href={targetHref}
-            className="block group-hover:text-primary transition-colors"
-          >
-            <h3 className="font-heading text-sm sm:text-base lg:text-lg font-black text-foreground group-hover:text-primary leading-snug transition-colors line-clamp-2">
+      <div className="flex flex-1 flex-col justify-between gap-4 p-4 sm:p-5">
+        <div className="space-y-2">
+          <Link className="block transition-colors group-hover:text-primary" href={targetHref}>
+            <h3 className="line-clamp-2 font-heading text-base leading-snug font-black text-foreground transition-colors group-hover:text-primary sm:text-lg">
               {displayTitle}
             </h3>
           </Link>
-
-          {/* Forensic Summary */}
           {report.summary ? (
-            <div className="border-l-2 border-foreground/30 bg-muted/20 pl-2.5 sm:pl-3 py-1 text-xs sm:text-sm text-muted-foreground line-clamp-2 leading-relaxed">
+            <p className="line-clamp-2 border-l-2 border-foreground/30 bg-muted/20 py-1 pl-3 text-sm leading-relaxed text-muted-foreground">
               {report.summary}
-            </div>
+            </p>
           ) : null}
         </div>
 
-        {/* 3 Bento Intelligence Boxes — All 3 in ONE single line with truncate */}
-        <div className="grid grid-cols-3 gap-1 min-[360px]:gap-1.5 sm:gap-2 pt-2 border-t border-border">
-          {/* 1. Institution */}
-          <div className="border border-border bg-background p-1 min-[360px]:p-1.5 sm:p-2 min-w-0 overflow-hidden flex flex-col justify-center">
-            <div className="flex items-center gap-0.5 min-[360px]:gap-1 text-xs min-[360px]:text-xs min-[400px]:text-xs sm:text-xs text-muted-foreground font-semibold truncate">
-              <Building2 className="size-2 min-[360px]:size-2.5 sm:size-3 text-primary shrink-0" />
-              <span className="truncate">প্রতিষ্ঠান<span className="hidden min-[480px]:inline"> ও দপ্তর</span></span>
-            </div>
-            <span
-              className="block mt-0.5 text-xs min-[360px]:text-xs min-[400px]:text-[13px] sm:text-xs font-bold text-foreground truncate"
-              title={institutionName}
-            >
-              {institutionUnknown ? "অজানা" : officeName ? `${institutionName} — ${officeName}` : institutionName}
-            </span>
-          </div>
-
-          {/* 2. Area */}
-          <div className="border border-border bg-background p-1 min-[360px]:p-1.5 sm:p-2 min-w-0 overflow-hidden flex flex-col justify-center">
-            <div className="flex items-center gap-0.5 min-[360px]:gap-1 text-xs min-[360px]:text-xs min-[400px]:text-xs sm:text-xs text-muted-foreground font-semibold truncate">
-              <MapPin className="size-2 min-[360px]:size-2.5 sm:size-3 text-primary shrink-0" />
-              <span className="truncate"><span className="hidden min-[480px]:inline">ঘটনার </span>এলাকা</span>
-            </div>
-            <span
-              className="block mt-0.5 text-xs min-[360px]:text-xs min-[400px]:text-[13px] sm:text-xs font-bold text-foreground truncate"
-              title={areaLabel}
-            >
-              {areaLabel}
-            </span>
-          </div>
-
-          {/* 3. Money / Evidence */}
-          <div
+        {/* Meta boxes: institution full-width on phones, 3-up from 560px */}
+        <div className="grid grid-cols-2 gap-2 border-t border-border pt-3 min-[560px]:grid-cols-3">
+          <MetaBox
+            className="col-span-2 min-[560px]:col-span-1"
+            icon={<Building2 aria-hidden="true" className="size-3.5 shrink-0 text-primary" />}
+            label="প্রতিষ্ঠান ও দপ্তর"
+            value={
+              institutionUnknown
+                ? "অজানা"
+                : officeName
+                  ? `${institutionName} — ${officeName}`
+                  : institutionName
+            }
+          />
+          <MetaBox
+            icon={<MapPin aria-hidden="true" className="size-3.5 shrink-0 text-primary" />}
+            label="ঘটনার এলাকা"
+            value={areaLabel}
+          />
+          <MetaBox
             className={cn(
-              "border p-1 min-[360px]:p-1.5 sm:p-2 min-w-0 overflow-hidden flex flex-col justify-center",
               moneyAmount !== undefined && moneyAmount !== null
                 ? "border-destructive/40 bg-destructive/5"
                 : hasEvidence
                   ? "border-success/30 bg-success/5"
-                  : "border-border bg-background",
+                  : undefined,
             )}
-          >
-            <div className="flex items-center gap-0.5 min-[360px]:gap-1 text-xs min-[360px]:text-xs min-[400px]:text-xs sm:text-xs font-semibold truncate">
-              {moneyAmount !== undefined && moneyAmount !== null ? (
-                <>
-                  <Coins className="size-2 min-[360px]:size-2.5 sm:size-3 text-destructive shrink-0" />
-                  <span className="truncate text-destructive/90">
-                    {report.money?.type === "paid" ? "পরিশোধিত" : "দাবিকৃত"}
-                    <span className="hidden min-[480px]:inline"> অর্থ</span>
-                  </span>
-                </>
+            icon={
+              moneyAmount !== undefined && moneyAmount !== null ? (
+                <Coins aria-hidden="true" className="size-3.5 shrink-0 text-destructive" />
               ) : hasEvidence ? (
-                <>
-                  <FileCheck2 className="size-2 min-[360px]:size-2.5 sm:size-3 text-success dark:text-success shrink-0" />
-                  <span className="truncate text-success dark:text-success">প্রমাণপত্র</span>
-                </>
+                <FileCheck2 aria-hidden="true" className="size-3.5 shrink-0 text-success" />
               ) : (
-                <>
-                  <FileText className="size-2 min-[360px]:size-2.5 sm:size-3 text-muted-foreground shrink-0" />
-                  <span className="truncate text-muted-foreground">রেকর্ড</span>
-                </>
-              )}
-            </div>
-            <span
-              className={cn(
-                "block mt-0.5 text-xs min-[360px]:text-xs min-[400px]:text-[13px] sm:text-xs font-black truncate",
-                moneyAmount !== undefined && moneyAmount !== null
-                  ? "text-destructive"
-                  : hasEvidence
-                    ? "text-success dark:text-success"
-                    : "text-foreground",
-              )}
-              title={
-                moneyAmount !== undefined && moneyAmount !== null
-                  ? formatBnCurrency(moneyAmount)
-                  : hasEvidence
-                    ? `${formatBnNumber(evidenceCount)}টি প্রমাণ`
-                    : "নাগরিক নথি"
-              }
-            >
-              {moneyAmount !== undefined && moneyAmount !== null
-                ? formatBnCurrency(moneyAmount)
+                <FileText aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
+              )
+            }
+            label={moneyLabel}
+            labelClassName={cn(
+              moneyAmount !== undefined && moneyAmount !== null
+                ? "text-destructive/90"
                 : hasEvidence
-                  ? `${formatBnNumber(evidenceCount)}টি প্রমাণ`
-                  : "নাগরিক নথি"}
-            </span>
-          </div>
+                  ? "text-success"
+                  : undefined,
+            )}
+            value={moneyValue}
+            valueClassName={cn(
+              "font-black",
+              moneyAmount !== undefined && moneyAmount !== null
+                ? "text-destructive"
+                : hasEvidence
+                  ? "text-success"
+                  : undefined,
+            )}
+          />
         </div>
       </div>
 
-      {/* Footer Action Strip */}
-      <div className="border-t-2 border-foreground bg-background p-3 flex items-center justify-between gap-2">
-        <span className="text-[13px] font-bold text-muted-foreground flex items-center gap-1">
-          <span className="size-1.5 bg-primary inline-block" />
+      <div className="flex flex-col gap-2.5 border-t-2 border-foreground bg-background p-3.5 min-[480px]:flex-row min-[480px]:items-center min-[480px]:justify-between sm:px-4">
+        <span className="flex items-center gap-1.5 text-sm font-bold text-muted-foreground">
+          <span aria-hidden="true" className="size-1.5 shrink-0 bg-primary" />
           <span>নাগরিক সংরক্ষিত রেকর্ড</span>
         </span>
-
-        <Link
-          href={targetHref}
-          className="inline-flex items-center gap-1.5 border-2 border-foreground bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground shadow-hard-sm hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition-all cursor-pointer"
-        >
-          <span>নথি বিস্তারিত দেখুন</span>
-          <ArrowUpRight className="size-3.5" />
-        </Link>
+        <Button asChild className="w-full min-[480px]:w-auto">
+          <Link href={targetHref}>
+            <span>নথি বিস্তারিত দেখুন</span>
+            <ArrowUpRight aria-hidden="true" />
+          </Link>
+        </Button>
       </div>
     </article>
+  );
+}
+
+function MetaBox({
+  icon,
+  label,
+  value,
+  className,
+  labelClassName,
+  valueClassName,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: string;
+  className?: string;
+  labelClassName?: string;
+  valueClassName?: string;
+}) {
+  return (
+    <div
+      className={cn(
+        "flex min-w-0 flex-col justify-center border border-border bg-background p-2.5",
+        className,
+      )}
+    >
+      <span
+        className={cn(
+          "flex items-center gap-1 text-[13px] font-semibold text-muted-foreground",
+          labelClassName,
+        )}
+      >
+        {icon}
+        <span className="leading-snug">{label}</span>
+      </span>
+      <span
+        className={cn(
+          "mt-1 line-clamp-2 text-sm leading-snug font-bold break-words text-foreground",
+          valueClassName,
+        )}
+        title={value}
+      >
+        {value}
+      </span>
+    </div>
   );
 }

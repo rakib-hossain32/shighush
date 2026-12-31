@@ -10,7 +10,6 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 
 export const INSTITUTION_DIRECTORY_GROUPS = [
   { value: "", label: "সব ধরন", icon: LayoutGrid },
@@ -41,11 +40,11 @@ export function InstitutionDirectoryGroups({
 }) {
   return (
     <div
-      className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs scrollbar-none whitespace-nowrap"
+      className="flex flex-wrap items-center gap-2"
       aria-label="প্রতিষ্ঠানের ধরন ফিল্টার"
     >
-      <span className="shrink-0 flex items-center gap-1 font-bold text-muted-foreground mr-1 text-[13px] sm:text-xs">
-        <Sparkles className="size-3.5 text-primary" />
+      <span className="flex items-center gap-1.5 font-bold text-muted-foreground text-sm">
+        <Sparkles aria-hidden="true" className="size-4 text-primary" />
         <span>ধরণ:</span>
       </span>
 
@@ -54,22 +53,15 @@ export function InstitutionDirectoryGroups({
         return (
           <Button
             asChild
+            className="px-3.5"
             key={value || "all"}
-            variant="outline"
-            size="sm"
-            className={cn(
-              "h-7 sm:h-8 shrink-0 border-2 px-2.5 sm:px-3 py-1 text-[13px] sm:text-xs font-bold transition-all cursor-pointer",
-              active
-                ? "border-foreground bg-primary text-primary-foreground shadow-hard-sm sm:shadow-hard-sm hover:bg-primary/90 hover:text-primary-foreground"
-                : "border-border bg-card text-muted-foreground hover:border-foreground hover:text-foreground hover:shadow-hard-sm"
-            )}
+            variant={active ? "default" : "outline"}
           >
             <Link
-              href={groupHref(value, search, area)}
               aria-current={active ? "page" : undefined}
-              className="inline-flex items-center gap-1 sm:gap-1.5"
+              href={groupHref(value, search, area)}
             >
-              <Icon className="size-3 sm:size-3.5 shrink-0" />
+              <Icon aria-hidden="true" />
               <span>{label}</span>
             </Link>
           </Button>

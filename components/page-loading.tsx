@@ -1,9 +1,19 @@
 import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 
 /** Shared route loading skeleton (list or detail) with a Bengali status. */
-export function PageLoading({ variant = "list" }: { variant?: "list" | "detail" }) {
+export function PageLoading({
+  variant = "list",
+  className,
+}: {
+  variant?: "list" | "detail";
+  className?: string;
+}) {
   return (
-    <div aria-busy="true" className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <div
+      aria-busy="true"
+      className={cn("mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8", className)}
+    >
       <p className="sr-only" role="status">
         পাতাটি লোড হচ্ছে, অনুগ্রহ করে অপেক্ষা করুন…
       </p>

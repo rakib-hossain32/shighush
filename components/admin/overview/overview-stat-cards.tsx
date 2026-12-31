@@ -9,6 +9,8 @@ import {
   Zap,
 } from "lucide-react";
 
+import { StatusBadge } from "@/components/ui/status-badge";
+import type { Tone } from "@/lib/domain/enums";
 import { formatBnCurrency, formatBnNumber } from "@/lib/format";
 
 export type DashboardStatsData = {
@@ -18,15 +20,34 @@ export type DashboardStatsData = {
   todayReports: number;
   piiAlertsCount: number;
   reportedAmountBdt?: number;
+  /** Real per-period counts from admin statistics; delta shown only with 2+ points. */
+  trend?: Array<{ period: string; count: number }>;
 };
 
 export function OverviewStatCards({ stats }: { stats: DashboardStatsData }) {
+  const trend = stats.trend ?? [];
+  const latestTrend = trend[trend.length - 1];
+  const previousTrend = trend[trend.length - 2];
+  const trendDelta =
+    latestTrend && previousTrend
+      ? latestTrend.count - previousTrend.count
+      : undefined;
+  const trendSubtext =
+    trendDelta !== undefined && latestTrend && previousTrend
+      ? `${latestTrend.period}: আগের সময়কালের (${previousTrend.period}) তুলনায় ${
+          trendDelta > 0
+            ? `${formatBnNumber(trendDelta)}টি বেশি`
+            : trendDelta < 0
+              ? `${formatBnNumber(-trendDelta)}টি কম`
+              : "একই সংখ্যক"
+        } অভিযোগ`
+      : "প্ল্যাটফর্মের সর্বমোট অভিযোগ";
   const cards = [
     {
       key: "total",
       label: "মোট নথিভুক্ত অভিযোগ",
       value: formatBnNumber(stats.totalReports),
-      subtext: "প্ল্যাটফর্মের সর্বমোট অভিযোগ",
+      subtext: trendSubtext,
       icon: FileText,
       href: "/admin/reports",
       badge: null,
@@ -75,7 +96,7 @@ export function OverviewStatCards({ stats }: { stats: DashboardStatsData }) {
       icon: Banknote,
       href: "/admin/reports?category=bribery,extortion",
       badge: "আর্থিক সংশ্লিষ্টতা",
-      badgeTone: "primary",
+      badgeTone: "info",
       accentBorder: "border-foreground",
     },
     {
@@ -109,21 +130,12 @@ export function OverviewStatCards({ stats }: { stats: DashboardStatsData }) {
 
                 <div className="flex items-center gap-1.5">
                   {card.badge && (
-                    <span
-                      className={`border border-foreground px-2 py-0.5 text-[13px] font-bold shadow-hard-sm ${
-                        card.badgeTone === "danger"
-                          ? "bg-destructive text-destructive-foreground"
-                          : card.badgeTone === "warning"
-                          ? "bg-warning text-foreground"
-                          : card.badgeTone === "success"
-                          ? "bg-accent text-accent-foreground"
-                          : card.badgeTone === "primary"
-                          ? "bg-primary text-primary-foreground"
-                          : "bg-muted text-foreground"
-                      }`}
+                    <StatusBadge
+                      size="sm"
+                      tone={(card.badgeTone ?? "neutral") as Tone}
                     >
                       {card.badge}
-                    </span>
+                    </StatusBadge>
                   )}
                   <ArrowUpRight className="size-4 text-muted-foreground opacity-60 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-foreground group-hover:opacity-100" />
                 </div>

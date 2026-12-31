@@ -6,6 +6,7 @@ import {
   submitModerationDecision,
   type ModerationState,
 } from "@/app/(dashboard)/admin/reports/actions";
+import { FormField } from "@/components/admin/admin-controls";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -32,7 +33,6 @@ import {
   selectOptions,
 } from "@/lib/domain/enums";
 import { isReviewable } from "@/lib/domain/moderation";
-import { cn } from "@/lib/utils";
 import type { ModerationReport } from "@/services/_shared/types";
 
 export function ModerationDecisionForm({
@@ -133,13 +133,10 @@ export function ModerationDecisionForm({
             <div className="grid gap-2 sm:grid-cols-3">
               {choices.map(([value, label]) => (
                 <Button
-                  className={cn(
-                    "h-auto min-h-11 justify-start whitespace-normal border-2 p-3 text-left font-bold transition-all cursor-pointer",
-                    decision === value
-                      ? "border-foreground bg-primary text-primary-foreground shadow-hard-sm"
-                      : "border-border bg-background text-foreground hover:border-foreground hover:bg-muted"
-                  )}
+                  aria-pressed={decision === value}
+                  className="justify-start whitespace-normal text-left"
                   key={value}
+                  variant={decision === value ? "default" : "outline"}
                   onClick={() => {
                     setDecision(value);
                     setPreview(false);
@@ -166,14 +163,14 @@ export function ModerationDecisionForm({
                 name="verificationLevel"
               >
                 <SelectTrigger
-                  className="h-10 w-full border-2 border-border bg-background px-3 text-xs font-bold text-foreground shadow-none hover:border-foreground"
+                  className="w-full"
                   id="verificationLevel"
                 >
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent className="border-2 border-foreground bg-card shadow-hard">
+                <SelectContent>
                   {VERIFICATION_LEVELS.map((level) => (
-                    <SelectItem className="text-xs font-medium cursor-pointer" key={level} value={level}>
+                    <SelectItem key={level} value={level}>
                       {VERIFICATION_LEVEL_META[level].label}
                     </SelectItem>
                   ))}
@@ -183,7 +180,6 @@ export function ModerationDecisionForm({
             </FieldLabel>
             <FieldLabel htmlFor="publicTitle" label="পাবলিক শিরোনাম">
               <Input
-                className="border-2 border-border text-sm font-medium focus:border-foreground"
                 id="publicTitle"
                 maxLength={200}
                 name="publicTitle"
@@ -195,7 +191,7 @@ export function ModerationDecisionForm({
             </FieldLabel>
             <FieldLabel htmlFor="publicSummary" label="পাবলিক সারসংক্ষেপ">
               <Textarea
-                className="border-2 border-border text-sm leading-relaxed focus:border-foreground"
+                className="leading-relaxed"
                 id="publicSummary"
                 maxLength={1000}
                 name="publicSummary"
@@ -211,7 +207,7 @@ export function ModerationDecisionForm({
                 মূল জমা অপরিবর্তিত থাকবে; এই সম্পাদিত সংস্করণটি প্রকাশিত হবে।
               </p>
               <Textarea
-                className="border-2 border-border text-sm leading-relaxed focus:border-foreground"
+                className="leading-relaxed"
                 id="publicNarrative"
                 maxLength={20000}
                 name="publicNarrative"
@@ -224,7 +220,7 @@ export function ModerationDecisionForm({
             </FieldLabel>
             <FieldLabel htmlFor="redactionNotes" label="কী সরানো হলো এবং কেন">
               <Textarea
-                className="border-2 border-border text-sm leading-relaxed focus:border-foreground"
+                className="leading-relaxed"
                 defaultValue={report.redactionNotes ?? ""}
                 id="redactionNotes"
                 maxLength={2000}
@@ -237,7 +233,7 @@ export function ModerationDecisionForm({
             <Button
               aria-expanded={preview}
               aria-controls="publication-preview"
-              className="border-2 border-border hover:border-foreground font-bold"
+
               onClick={() => setPreview(!preview)}
               type="button"
               variant="outline"
@@ -259,19 +255,21 @@ export function ModerationDecisionForm({
                 </p>
               </article>
             )}
-            <Label className="items-start border-2 border-border bg-accent/10 p-4 text-sm leading-7 cursor-pointer">
-              <Checkbox className="mt-1.5 border-2 border-foreground" name="piiAttested" required />
+            <div className="border-2 border-foreground bg-accent/10 p-4">
+              <Label className="items-start text-sm leading-7">
+                <Checkbox className="mt-1.5" name="piiAttested" required />
               <span>
                 লেখা ও সংযুক্ত প্রমাণ যাচাই করেছি; প্রকাশযোগ্য লেখায় ব্যক্তিগত
                 তথ্য নেই (থাকলে নিচে Admin override-এর কারণসহ) এবং ভাষা নিরপেক্ষ।
-              </span>
-            </Label>
+                </span>
+              </Label>
+            </div>
             <FieldLabel
               htmlFor="piiOverrideReason"
               label="PII override-এর কারণ (শুধু Admin; সাধারণত খালি রাখুন)"
             >
               <Textarea
-                className="border-2 border-border text-sm leading-relaxed focus:border-foreground"
+                className="leading-relaxed"
                 id="piiOverrideReason"
                 maxLength={500}
                 minLength={10}
@@ -297,7 +295,7 @@ export function ModerationDecisionForm({
           }
         >
           <Textarea
-            className="border-2 border-border text-sm leading-relaxed focus:border-foreground"
+            className="leading-relaxed"
             id="moderatorNote"
             maxLength={2000}
             name="moderatorNote"
@@ -308,13 +306,14 @@ export function ModerationDecisionForm({
           {error("moderatorNote")}
         </FieldLabel>
         <Button
-          className={cn(
-            "min-h-12 w-full border-2 border-foreground font-bold shadow-hard transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none cursor-pointer",
-            decision === "reject" || decision === "remove"
-              ? "bg-destructive text-destructive-foreground hover:bg-destructive"
-              : "bg-primary text-primary-foreground hover:bg-primary"
-          )}
+          className="w-full"
+          size="lg"
           type="submit"
+          variant={
+            decision === "reject" || decision === "remove"
+              ? "destructive"
+              : "default"
+          }
         >
           {pending ? (
             <Loader2 className="animate-spin size-4" />
@@ -369,19 +368,11 @@ export function ModerationDecisionForm({
   );
 }
 
-function FieldLabel({
-  htmlFor,
-  label,
-  children,
-}: {
+/** Same field language as every other admin form (see admin-controls). */
+function FieldLabel(props: {
   htmlFor: string;
   label: string;
   children: React.ReactNode;
 }) {
-  return (
-    <Label className="grid gap-2 text-sm font-bold" htmlFor={htmlFor}>
-      {label}
-      {children}
-    </Label>
-  );
+  return <FormField {...props} />;
 }

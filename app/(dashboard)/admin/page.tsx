@@ -111,6 +111,7 @@ export default async function AdminOverviewPage() {
     todayReports: todayCount,
     piiAlertsCount: piiAlertsArray.length,
     reportedAmountBdt: platformStats?.totals?.reportedAmountBdt,
+    trend: platformStats?.trend,
   };
 
   const byCategory = platformStats?.byCategory || [];

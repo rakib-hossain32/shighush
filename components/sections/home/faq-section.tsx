@@ -1,16 +1,20 @@
-"use client";
-
-import React, { useState } from "react";
 import Link from "next/link";
 import {
   HelpCircle,
-  ChevronDown,
   ShieldCheck,
   MessageSquareShare,
   ArrowUpRight,
   FileQuestion,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
+import { Button } from "@/components/ui/button";
+import { HomeSection, MutedChip, SectionHeading } from "./home-shared";
+import { SectionCard, SectionContainer, StrongText } from "@/components/sections/shared/section-primitives";
 
 const faqs = [
   {
@@ -58,46 +62,34 @@ const faqs = [
 ];
 
 export function FaqSection() {
-  const [openId, setOpenId] = useState<string | null>("privacy");
-
-  function toggleFaq(id: string) {
-    setOpenId((prev) => (prev === id ? null : id));
-  }
-
   return (
-    <section
-      id="faq"
-      className="relative border-b-2 border-border bg-background py-18 sm:py-24 lg:py-28"
-    >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <HomeSection id="faq" spacing="large">
+      <SectionContainer>
         <div className="grid gap-12 lg:grid-cols-[0.85fr_1.15fr] lg:items-start">
           {/* Left Column: Context & Support Card */}
           <div className="lg:sticky lg:top-28">
-            <div className="inline-flex items-center gap-2 border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-bold tracking-wider text-primary">
-              <HelpCircle className="size-3.5" />
-              <span>১১ — সচরাচর জিজ্ঞাসা / নাগরিক সহায়িকা</span>
-            </div>
-
-            <h2 className="mt-4 text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl lg:text-5xl">
-              আপনার মনে যত প্রশ্ন,<br className="hidden sm:inline" />
-              স্বচ্ছ ও স্পষ্ট উত্তর।
-            </h2>
-
-            <p className="mt-4 text-sm leading-relaxed text-muted-foreground sm:text-base">
-              নাগরিক হিসেবে আপনার নিরাপত্তা, রিপোর্টের সত্যতা যাচাই এবং আইনগত
-              অধিকার সম্পর্কিত সাধারণ প্রশ্নগুলোর সরাসরি উত্তর এখানে দেওয়া হয়েছে।
-            </p>
+            <SectionHeading
+              icon={HelpCircle}
+              eyebrow="১১ — সচরাচর জিজ্ঞাসা / নাগরিক সহায়িকা"
+              title={
+                <>
+                  আপনার মনে যত প্রশ্ন,<br className="hidden sm:inline" />
+                  স্বচ্ছ ও স্পষ্ট উত্তর।
+                </>
+              }
+              description="নাগরিক হিসেবে আপনার নিরাপত্তা, রিপোর্টের সত্যতা যাচাই এবং আইনগত অধিকার সম্পর্কিত সাধারণ প্রশ্নগুলোর সরাসরি উত্তর এখানে দেওয়া হয়েছে।"
+            />
 
             {/* Support Card */}
-            <div className="mt-8 border-2 border-border bg-card p-6 shadow-hard">
+            <SectionCard flush className="mt-8 gap-0 p-6">
               <div className="flex items-center gap-3">
                 <div className="grid size-10 place-items-center bg-primary/10 text-primary border border-primary/30">
                   <MessageSquareShare className="size-5" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-foreground">
+                  <StrongText as="h3">
                     আরও কোনো প্রশ্ন বা বিশেষ আপিল আছে?
-                  </h3>
+                  </StrongText>
                   <p className="text-xs text-muted-foreground">
                     আমরা নিরপেক্ষভাবে প্রতিটি বিষয়ে সহায়তা করি।
                   </p>
@@ -105,84 +97,68 @@ export function FaqSection() {
               </div>
 
               <div className="mt-5 flex flex-col gap-2.5 border-t border-border/70 pt-4">
-                <Link
-                  href="/safety"
-                  className="flex items-center justify-between text-xs font-semibold text-foreground hover:text-primary transition-colors"
+                <Button
+                  asChild
+                  variant="ghost"
+                  size="sm"
+                  className="w-full justify-between px-2 text-xs"
                 >
-                  <span className="flex items-center gap-2">
-                    <ShieldCheck className="size-3.5 text-primary" />
-                    সম্পূর্ণ নিরাপত্তা ও সুরক্ষা গাইডলাইন
-                  </span>
-                  <ArrowUpRight className="size-3.5" />
-                </Link>
+                  <Link href="/safety">
+                    <span className="flex items-center gap-2">
+                      <ShieldCheck className="size-3.5 text-primary" />
+                      সম্পূর্ণ নিরাপত্তা ও সুরক্ষা গাইডলাইন
+                    </span>
+                    <ArrowUpRight className="size-3.5" />
+                  </Link>
+                </Button>
 
-                <Link
-                  href="/appeal"
-                  className="flex items-center justify-between text-xs font-semibold text-foreground hover:text-primary transition-colors"
+                <Button
+                  asChild
+                  variant="ghost"
+                  size="sm"
+                  className="w-full justify-between px-2 text-xs"
                 >
-                  <span className="flex items-center gap-2">
-                    <FileQuestion className="size-3.5 text-primary" />
-                    নথির বিরুদ্ধে আপিল বা সংশোধন ফরম
-                  </span>
-                  <ArrowUpRight className="size-3.5" />
-                </Link>
+                  <Link href="/appeal">
+                    <span className="flex items-center gap-2">
+                      <FileQuestion className="size-3.5 text-primary" />
+                      নথির বিরুদ্ধে আপিল বা সংশোধন ফরম
+                    </span>
+                    <ArrowUpRight className="size-3.5" />
+                  </Link>
+                </Button>
               </div>
-            </div>
+            </SectionCard>
           </div>
 
-          {/* Right Column: Interactive Accordion */}
-          <div className="space-y-3">
-            {faqs.map((faq) => {
-              const isOpen = openId === faq.id;
-
-              return (
-                <div
-                  key={faq.id}
-                  className={cn(
-                    "border-2 transition-all duration-200",
-                    isOpen
-                      ? "border-foreground bg-card shadow-hard"
-                      : "border-border bg-card/40 hover:border-foreground/50",
-                  )}
-                >
-                  <button
-                    type="button"
-                    onClick={() => toggleFaq(faq.id)}
-                    aria-expanded={isOpen}
-                    className="flex w-full items-start justify-between gap-4 p-5 text-left cursor-pointer sm:p-6"
-                  >
-                    <div className="space-y-1">
-                      <span className="inline-block bg-muted px-2 py-0.5 text-xs font-bold text-muted-foreground">
-                        {faq.badge}
-                      </span>
-                      <h3 className="text-base font-bold text-foreground sm:text-lg">
-                        {faq.question}
-                      </h3>
-                    </div>
-
-                    <div
-                      className={cn(
-                        "grid size-8 shrink-0 place-items-center border border-border bg-background transition-transform duration-200",
-                        isOpen && "rotate-180 border-foreground bg-foreground text-background",
-                      )}
-                    >
-                      <ChevronDown className="size-4" />
-                    </div>
-                  </button>
-
-                  {isOpen && (
-                    <div className="border-t border-border px-5 pb-5 pt-3 sm:px-6 sm:pb-6">
-                      <p className="text-xs sm:text-sm leading-relaxed text-muted-foreground sm:leading-7">
-                        {faq.answer}
-                      </p>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
+          {/* Right Column: shadcn Accordion (Base UI; value is an array) */}
+          <Accordion
+            defaultValue={["privacy"]}
+            className="space-y-3 border-0 bg-transparent shadow-none"
+          >
+            {faqs.map((faq) => (
+              <AccordionItem
+                key={faq.id}
+                value={faq.id}
+                className="border-2 border-border bg-card/40 transition-all duration-200 last:border-b-2 hover:border-foreground/50 data-open:border-foreground data-open:bg-card data-open:shadow-hard"
+              >
+                <AccordionTrigger className="items-start p-5 hover:bg-transparent sm:p-6">
+                  <span className="space-y-1.5 text-left">
+                    <MutedChip className="px-2">{faq.badge}</MutedChip>
+                    <span className="block text-base font-bold text-foreground sm:text-lg">
+                      {faq.question}
+                    </span>
+                  </span>
+                </AccordionTrigger>
+                <AccordionContent className="border-t border-border px-5 pt-3 pb-5 sm:px-6 sm:pb-6">
+                  <p className="text-xs leading-relaxed text-muted-foreground sm:text-sm sm:leading-7">
+                    {faq.answer}
+                  </p>
+                </AccordionContent>
+              </AccordionItem>
+            ))}
+          </Accordion>
         </div>
-      </div>
-    </section>
+      </SectionContainer>
+    </HomeSection>
   );
 }

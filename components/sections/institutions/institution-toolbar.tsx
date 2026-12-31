@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -15,6 +14,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { AREAS } from "@/lib/domain/geo";
+import { SearchInput } from "@/components/sections/shared/section-primitives";
 
 export function InstitutionToolbar({
   search,
@@ -54,66 +54,73 @@ export function InstitutionToolbar({
 
   return (
     <form
-      onSubmit={handleSearchSubmit}
-      className="flex flex-col gap-2 sm:flex-row sm:items-center"
-      role="search"
       aria-label="প্রতিষ্ঠান অনুসন্ধান ও ফিল্টার"
+      className="flex flex-col gap-2.5 lg:flex-row lg:items-center"
+      onSubmit={handleSearchSubmit}
+      role="search"
     >
-      {group && <input type="hidden" name="group" value={group} />}
+      {/* Legitimate hidden field: preserves the directory group on submit */}
+      {group && <input name="group" type="hidden" value={group} />}
 
-      {/* Search Input with inline submit & clear */}
+      {/* Search input with inline submit & clear — default Input height,
+          matching the area Select and reset Button beside it. */}
       <div className="relative flex-1">
-        <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          type="search"
+        <Search
+          aria-hidden="true"
+          className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+        />
+        <SearchInput
+          aria-label="প্রতিষ্ঠান খুঁজুন"
+          className={query ? "pl-9 pr-40" : "pl-9 pr-28"}
           name="search"
-          value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="প্রতিষ্ঠানের নাম বা কিওয়ার্ড খুঁজুন..."
-          className="h-9 sm:h-10 border-2 border-foreground bg-background pl-8.5 pr-20 text-xs sm:text-sm font-medium shadow-hard-sm sm:shadow-hard-sm placeholder:text-muted-foreground focus-visible:ring-0 focus-visible:border-primary"
+          type="search"
+          value={query}
         />
-
-        <div className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center gap-1">
+        <div className="absolute right-1 top-1/2 flex -translate-y-1/2 items-center gap-1">
           {query && (
-            <button
-              type="button"
-              onClick={() => setQuery("")}
-              className="p-1 text-muted-foreground hover:text-foreground cursor-pointer"
+            <Button
               aria-label="টেক্সট মুছুন"
+              onClick={() => setQuery("")}
+              className="size-10"
+              size="icon-sm"
+              type="button"
+              variant="ghost"
             >
-              <X className="size-3" />
-            </button>
+              <X aria-hidden="true" />
+            </Button>
           )}
-          <Button
-            type="submit"
-            size="sm"
-            className="h-7 px-2.5 border border-foreground bg-primary text-[13px] font-bold text-primary-foreground shadow-hard-sm hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none cursor-pointer"
-          >
+          <Button className="h-10 px-3.5" size="sm" type="submit">
             খুঁজুন
           </Button>
         </div>
       </div>
 
-      {/* Area Selector + Reset button row */}
-      <div className="flex items-center gap-2 sm:w-auto">
-        <div className="flex-1 sm:w-[180px] md:w-[210px]">
-          <Select value={selectedArea || "all"} onValueChange={setArea}>
-            <SelectTrigger className="h-10! w-full border-2 border-foreground bg-background px-2.5 text-xs font-bold shadow-hard-sm sm:shadow-hard-sm focus:ring-0 cursor-pointer">
-              <div className="flex items-center gap-1.5 truncate">
-                <MapPin className="size-3 shrink-0 text-primary" />
+      {/* Area selector + reset */}
+      <div className="flex items-center gap-2 lg:w-auto">
+        <div className="min-w-0 flex-1 lg:w-[230px] lg:flex-none">
+          <Select onValueChange={setArea} value={selectedArea || "all"}>
+            <SelectTrigger
+              aria-label="এলাকা নির্বাচন করুন"
+              className="w-full"
+            >
+              <span className="flex items-center gap-1.5 truncate">
+                <MapPin
+                  aria-hidden="true"
+                  className="size-4 shrink-0 text-primary"
+                />
                 <SelectValue>
                   {selectedArea
                     ? AREAS.find((item) => item.slug === selectedArea)?.nameBn
                     : "সব এলাকা"}
                 </SelectValue>
-              </div>
+              </span>
             </SelectTrigger>
-            <SelectContent className="border-2 border-foreground bg-background shadow-hard">
-              <SelectItem value="all" className="font-bold text-xs">
-                সব এলাকা (শিবচর)
-              </SelectItem>
+            <SelectContent>
+              <SelectItem value="all">সব এলাকা (শিবচর)</SelectItem>
               {AREAS.map((item) => (
-                <SelectItem key={item.slug} value={item.slug} className="text-xs">
+                <SelectItem key={item.slug} value={item.slug}>
                   {item.nameBn}
                 </SelectItem>
               ))}
@@ -122,15 +129,10 @@ export function InstitutionToolbar({
         </div>
 
         {hasFilter && (
-          <Button
-            asChild
-            variant="outline"
-            size="sm"
-            className="h-9 sm:h-10 px-2.5 shrink-0 border-2 border-border bg-background hover:border-foreground hover:text-foreground text-xs font-bold shadow-hard-sm sm:shadow-hard-sm transition-all cursor-pointer"
-          >
-            <Link href="/institutions" aria-label="সব ফিল্টার রিসেট করুন">
-              <RotateCcw className="size-3 text-primary" />
-              <span className="hidden xs:inline ml-1">রিসেট</span>
+          <Button asChild className="shrink-0" variant="outline">
+            <Link aria-label="সব ফিল্টার রিসেট করুন" href="/institutions">
+              <RotateCcw aria-hidden="true" className="text-primary" />
+              <span className="hidden min-[420px]:inline">রিসেট</span>
             </Link>
           </Button>
         )}

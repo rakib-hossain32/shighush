@@ -12,16 +12,11 @@ import {
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { CardContent, CardDescription } from "@/components/ui/card";
 import { EVIDENCE_TYPE_META } from "@/lib/domain/enums";
 import { formatBnNumber } from "@/lib/format";
 import type { EvidenceType, PublicReport } from "@/services/_shared/types";
+import { MutedText, PanelHeader, PanelHeading, PanelTitle, SectionCard } from "@/components/sections/shared/section-primitives";
 
 const MEDIA_ICON: Record<EvidenceType, typeof FileImage> = {
   image: FileImage,
@@ -39,44 +34,44 @@ export function ReportEvidenceGallery({ report }: { report: PublicReport }) {
   }
 
   return (
-    <Card className="border-2 border-foreground bg-card shadow-hard">
+    <SectionCard>
       {/* Evidence Card Header */}
-      <CardHeader className="border-b-2 border-foreground bg-muted/30 p-3.5 sm:p-5">
+      <PanelHeader tone="soft" density="roomy">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className="grid size-6 place-items-center border border-foreground bg-primary/20 text-primary">
+            <span className="grid size-9 shrink-0 place-items-center border border-foreground bg-primary/20 text-primary">
               <FileCheck2 className="size-3.5" />
             </span>
             <div>
-              <CardTitle className="font-heading text-base sm:text-lg font-black text-foreground">
+              <PanelTitle className="sm:text-lg">
                 যাচাইযোগ্য প্রমাণ ও সংযুক্তি
-              </CardTitle>
-              <CardDescription className="text-xs text-muted-foreground">
+              </PanelTitle>
+              <CardDescription className="leading-relaxed">
                 রিডাক্টেড প্রমাণপত্র ও অকাট্য নাগরিক উপাদান
               </CardDescription>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             <Badge
               variant="outline"
-              className="border-foreground bg-background text-xs font-bold text-foreground"
+              
             >
               <ShieldCheck className="size-3 text-success mr-1" />
               <span>শুধুমাত্র Redacted পাবলিক সংস্করণ</span>
             </Badge>
             {items.length > 0 && (
-              <Badge className="bg-primary text-primary-foreground text-xs font-black">
+              <Badge >
                 {formatBnNumber(items.length)}টি ফাইল
               </Badge>
             )}
           </div>
         </div>
-      </CardHeader>
+      </PanelHeader>
 
       <CardContent className="p-4 sm:p-6">
         {items.length > 0 ? (
-          <div className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 min-[560px]:grid-cols-2 xl:grid-cols-3">
             {items.map((item) => {
               const Icon = MEDIA_ICON[item.type] || FileText;
               const isVideo = item.type === "video";
@@ -110,22 +105,22 @@ export function ReportEvidenceGallery({ report }: { report: PublicReport }) {
                     {/* Media Type Tag */}
                     <Badge
                       variant="secondary"
-                      className="absolute left-2 top-2 border border-foreground bg-background text-xs font-bold text-foreground shadow-hard-sm"
+                      className="absolute top-2 left-2 text-[13px]"
                     >
                       {typeMeta.label}
                     </Badge>
                   </div>
 
                   {/* Caption & Details */}
-                  <div className="p-3 space-y-2 flex-1 flex flex-col justify-between">
+                  <div className="flex flex-1 flex-col justify-between gap-3 p-4">
                     <div>
-                      <p className="font-heading text-xs sm:text-sm font-bold text-foreground leading-snug line-clamp-2">
+                      <p className="line-clamp-2 font-heading text-sm leading-snug font-bold text-foreground sm:text-base">
                         {item.title || "প্রমাণপত্র সংযুক্তি"}
                       </p>
                       {item.detail && (
-                        <p className="mt-1 text-[13px] text-muted-foreground line-clamp-2 leading-relaxed">
+                        <MutedText className="mt-1 line-clamp-2">
                           {item.detail}
-                        </p>
+                        </MutedText>
                       )}
                     </div>
 
@@ -134,9 +129,8 @@ export function ReportEvidenceGallery({ report }: { report: PublicReport }) {
                       {item.publicPath ? (
                         <Button
                           asChild
+                          className="w-full hover:bg-primary hover:text-primary-foreground"
                           variant="outline"
-                          size="sm"
-                          className="w-full h-8 border border-foreground text-xs font-bold shadow-hard-sm hover:bg-primary hover:text-primary-foreground transition-all gap-1 cursor-pointer"
                         >
                           <a
                             href={item.publicPath}
@@ -144,11 +138,11 @@ export function ReportEvidenceGallery({ report }: { report: PublicReport }) {
                             rel="noopener noreferrer"
                           >
                             <span>নিরাপদ প্রিভিউ দেখুন</span>
-                            <ExternalLink className="size-3" />
+                            <ExternalLink aria-hidden="true" />
                           </a>
                         </Button>
                       ) : (
-                        <span className="text-xs text-muted-foreground font-medium block text-center py-1">
+                        <span className="block py-2 text-center text-sm font-medium text-muted-foreground">
                           সংরক্ষিত রিডাক্টেড রেকর্ড
                         </span>
                       )}
@@ -164,16 +158,16 @@ export function ReportEvidenceGallery({ report }: { report: PublicReport }) {
             <div className="mx-auto flex size-10 items-center justify-center border-2 border-foreground bg-background text-foreground">
               <FileQuestion className="size-5" />
             </div>
-            <h4 className="font-heading text-sm sm:text-base font-bold text-foreground">
+            <PanelHeading as="h4">
               এই নথিতে কোনো উন্মুক্ত পাবলিক প্রমাণ সংযুক্ত নেই
-            </h4>
-            <p className="text-xs text-muted-foreground max-w-md mx-auto leading-relaxed">
+            </PanelHeading>
+            <MutedText className="mx-auto max-w-md">
               নাগরিকের ব্যক্তিগত নিরাপত্তা ও গোপনীয়তা বজায় রাখতে অপরীক্ষিত বা ব্যক্তিগত তথ্যযুক্ত
               কোনো প্রমাণপত্র উন্মুক্ত করা হয় না। শুধুমাত্র আইনসম্মত রেড্যাক্টেড নথিই এখানে প্রকাশিত হয়।
-            </p>
+            </MutedText>
           </div>
         )}
       </CardContent>
-    </Card>
+    </SectionCard>
   );
 }

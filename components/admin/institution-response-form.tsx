@@ -5,7 +5,12 @@ import { Building2Icon, Loader2Icon, SendIcon } from "lucide-react";
 import { toast } from "sonner";
 
 import { addInstitutionResponseAction } from "@/app/(dashboard)/admin/reports/actions";
+import { FormField } from "@/components/admin/admin-controls";
+import { InstitutionResponseVisibility } from "@/components/admin/institution-response-visibility";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { formatBnDate } from "@/lib/format";
 import type { InstitutionResponse } from "@/services/_shared/types";
 
@@ -53,19 +58,49 @@ export function InstitutionResponseForm({
 
       {responses.length > 0 && (
         <ul className="mt-4 space-y-3">
-          {responses.map((response) => (
-            <li
-              className="border border-border bg-background p-3 text-xs leading-6"
-              key={response.id || response.respondedAt}
-            >
-              <p className="whitespace-pre-wrap text-foreground">{response.body}</p>
-              <p className="mt-2 text-[13px] text-muted-foreground">
-                {response.institutionName ?? institutionName ?? "প্রতিষ্ঠান"} ·{" "}
-                {formatBnDate(response.respondedAt)} ·{" "}
-                {response.verified ? "যাচাইকৃত প্রতিনিধি" : "যাচাই প্রক্রিয়াধীন"}
-              </p>
-            </li>
-          ))}
+          {responses.map((response) => {
+            // Absent `status` must not be read as hidden — only an
+            // explicit "hidden" is off the public pages.
+            const isHidden = response.status === "hidden";
+            return (
+              <li
+                className={
+                  isHidden
+                    ? "border border-dashed border-border bg-muted/40 p-3 text-xs leading-6"
+                    : "border border-border bg-background p-3 text-xs leading-6"
+                }
+                key={response.id || response.respondedAt}
+              >
+                <p
+                  className={
+                    isHidden
+                      ? "whitespace-pre-wrap text-muted-foreground"
+                      : "whitespace-pre-wrap text-foreground"
+                  }
+                >
+                  {response.body}
+                </p>
+                <p className="mt-2 text-[13px] text-muted-foreground">
+                  {response.institutionName ?? institutionName ?? "প্রতিষ্ঠান"} ·{" "}
+                  {formatBnDate(response.respondedAt)} ·{" "}
+                  {response.verified ? "যাচাইকৃত প্রতিনিধি" : "যাচাই প্রক্রিয়াধীন"}
+                  {isHidden && " · পাবলিক পাতায় দেখা যাচ্ছে না"}
+                </p>
+                {response.id && (
+                  <div className="mt-3">
+                    <InstitutionResponseVisibility
+                      institutionSlug={
+                        response.institutionSlug ?? institutionSlug
+                      }
+                      reportId={reportId}
+                      responseId={response.id}
+                      status={response.status}
+                    />
+                  </div>
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
 
@@ -94,10 +129,9 @@ export function InstitutionResponseForm({
           });
         }}
       >
-        <label className="grid gap-1 text-xs font-bold" htmlFor="institution-response-body">
-          জবাবের বিবরণ *
-          <textarea
-            className="min-h-28 w-full border-2 border-border bg-background px-3 py-2 text-sm font-normal outline-none focus:border-primary"
+        <FormField htmlFor="institution-response-body" label="জবাবের বিবরণ *">
+          <Textarea
+            className="min-h-28"
             id="institution-response-body"
             maxLength={5000}
             onChange={(event) => setBody(event.target.value)}
@@ -105,25 +139,23 @@ export function InstitutionResponseForm({
             required
             value={body}
           />
-        </label>
-        <label className="flex items-start gap-2 text-xs leading-5">
-          <input
+        </FormField>
+        <Label className="items-start text-xs leading-5">
+          <Checkbox
             checked={verified}
-            className="mt-0.5 size-4 accent-primary"
+            className="mt-0.5"
             onChange={(event) => setVerified(event.target.checked)}
-            type="checkbox"
           />
           <span>
             জবাবদাতার পরিচয় ও প্রতিষ্ঠানের পক্ষে বলার অধিকার যাচাই করা হয়েছে
           </span>
-        </label>
+        </Label>
         {error && (
           <p className="text-xs font-bold text-destructive" role="alert">
             {error}
           </p>
         )}
         <Button
-          className="border-2 border-foreground"
           disabled={pending || body.trim().length < 20}
           type="submit"
         >

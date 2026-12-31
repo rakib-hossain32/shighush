@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { CalendarRange } from "lucide-react";
 
-import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import type { StatisticsPeriod } from "@/services/statistics/statistics.service";
+import { RowTitle, SectionCard } from "@/components/sections/shared/section-primitives";
 
 const periods: Array<{ value: StatisticsPeriod; label: string }> = [
   { value: "today", label: "আজ" },
@@ -19,14 +20,14 @@ export function AnalyticsFilterBar({
   generatedAtLabel?: string;
 }) {
   return (
-    <div className="border-2 border-border bg-card p-4 shadow-hard sm:p-5">
+    <SectionCard className="px-4 sm:px-5 sm:py-5">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <CalendarRange aria-hidden="true" className="size-4 text-primary" />
-            <p className="font-heading text-sm font-bold text-foreground">
+            <RowTitle as="p">
               পর্যবেক্ষণের সময়সীমা বেছে নিন
-            </p>
+            </RowTitle>
           </div>
           <p className="text-xs text-muted-foreground">
             সব সংখ্যা শুধু প্রকাশিত রিপোর্ট থেকে হিসাব করা।
@@ -36,27 +37,28 @@ export function AnalyticsFilterBar({
           </p>
         </div>
 
-        <nav aria-label="সময়সীমা" className="flex flex-wrap items-center gap-2">
+        <nav aria-label="সময়সীমা" className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
           {periods.map(({ value, label }) => {
             const isActive = period === value;
             return (
-              <Link
-                aria-current={isActive ? "page" : undefined}
-                className={cn(
-                  "inline-flex items-center gap-1.5 border-2 px-3.5 py-1.5 text-xs font-bold transition-all",
-                  isActive
-                    ? "-translate-y-0.5 border-foreground bg-primary text-primary-foreground shadow-hard-sm"
-                    : "border-border bg-background text-muted-foreground hover:border-foreground hover:text-foreground",
-                )}
-                href={`/statistics?period=${value}`}
+              <Button
+                asChild
                 key={value}
+                className="w-full sm:w-auto"
+                size="sm"
+                variant={isActive ? "default" : "outline"}
               >
-                <span>{label}</span>
-              </Link>
+                <Link
+                  aria-current={isActive ? "page" : undefined}
+                  href={`/statistics?period=${value}`}
+                >
+                  {label}
+                </Link>
+              </Button>
             );
           })}
         </nav>
       </div>
-    </div>
+    </SectionCard>
   );
 }

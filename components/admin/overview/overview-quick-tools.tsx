@@ -82,7 +82,7 @@ export function OverviewQuickTools({ canManageUsers, canViewAudit }: { canManage
             <Link
               key={tool.href}
               href={tool.href}
-              className="group flex items-start gap-3.5 border-2 border-border bg-card p-4 shadow-hard-sm transition-all hover:border-foreground hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
+              className="group flex items-start gap-3.5 border-2 border-foreground bg-card p-4 shadow-hard-sm transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
             >
               <span className="grid size-9 shrink-0 place-items-center border border-foreground bg-muted text-foreground transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
                 <Icon className="size-4" />

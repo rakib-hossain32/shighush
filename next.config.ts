@@ -1,6 +1,15 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Smaller responses on slow mobile connections; Vercel also compresses at
+  // the edge, this keeps self-hosted `next start` equally light.
+  compress: true,
+  poweredByHeader: false,
+  images: {
+    // No raster images ship today; when evidence/hero photos arrive, serve
+    // modern formats first so mobile payloads stay small.
+    formats: ["image/avif", "image/webp"],
+  },
   experimental: {
     serverActions: {
       // Evidence uploads send one file (max 10 MB) per Server Action call;

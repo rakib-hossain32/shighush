@@ -1,11 +1,10 @@
 "use client";
 
-import Link from "next/link";
-import { FilterX, MapPin, Search, Shapes, X } from "lucide-react";
+import { FilterX, MapPin, Search, Shapes } from "lucide-react";
 import { useRouter } from "next/navigation";
 
-import { Badge } from "@/components/ui/badge";
 import { AREAS } from "@/lib/domain/geo";
+import { FilterChip } from "@/components/sections/reports/filter-chip";
 import { INSTITUTION_DIRECTORY_GROUPS } from "./institution-directory-groups";
 
 type Props = {
@@ -19,9 +18,9 @@ export function InstitutionActiveChips({ search, group, area }: Props) {
   const selectedArea = area?.[0];
 
   const groupLabel = INSTITUTION_DIRECTORY_GROUPS.find(
-    (g) => g.value === group,
+    (item) => item.value === group,
   )?.label;
-  const areaLabel = AREAS.find((a) => a.slug === selectedArea)?.nameBn;
+  const areaLabel = AREAS.find((item) => item.slug === selectedArea)?.nameBn;
 
   const hasActiveFilters = Boolean(search || group || selectedArea);
   if (!hasActiveFilters) return null;
@@ -34,72 +33,42 @@ export function InstitutionActiveChips({ search, group, area }: Props) {
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-2 pt-1">
-      <span className="text-[13px] font-bold text-muted-foreground">
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="text-sm font-bold text-muted-foreground">
         সক্রিয় ফিল্টার:
       </span>
 
       {search && (
-        <Badge
-          variant="outline"
-          className="border border-foreground bg-background px-2 py-1 text-xs font-bold text-foreground shadow-hard-sm"
-        >
-          <Search className="size-3 text-primary mr-1" />
-          <span>“{search}”</span>
-          <button
-            type="button"
-            onClick={() => removeFilter("search")}
-            className="ml-1.5 text-muted-foreground hover:text-foreground cursor-pointer"
-            aria-label="অনুসন্ধান ফিল্টার মুছুন"
-          >
-            <X className="size-3" />
-          </button>
-        </Badge>
+        <FilterChip
+          icon={<Search aria-hidden="true" className="text-primary" />}
+          label={`“${search}”`}
+          onRemove={() => removeFilter("search")}
+          removeLabel="অনুসন্ধান ফিল্টার মুছুন"
+        />
       )}
-
       {group && groupLabel && (
-        <Badge
-          variant="outline"
-          className="border border-foreground bg-background px-2 py-1 text-xs font-bold text-foreground shadow-hard-sm"
-        >
-          <Shapes className="size-3 text-primary mr-1" />
-          <span>ধরন: {groupLabel}</span>
-          <button
-            type="button"
-            onClick={() => removeFilter("group")}
-            className="ml-1.5 text-muted-foreground hover:text-foreground cursor-pointer"
-            aria-label="ধরন ফিল্টার মুছুন"
-          >
-            <X className="size-3" />
-          </button>
-        </Badge>
+        <FilterChip
+          icon={<Shapes aria-hidden="true" className="text-primary" />}
+          label={`ধরন: ${groupLabel}`}
+          onRemove={() => removeFilter("group")}
+          removeLabel="ধরন ফিল্টার মুছুন"
+        />
       )}
-
       {selectedArea && areaLabel && (
-        <Badge
-          variant="outline"
-          className="border border-foreground bg-background px-2 py-1 text-xs font-bold text-foreground shadow-hard-sm"
-        >
-          <MapPin className="size-3 text-primary mr-1" />
-          <span>এলাকা: {areaLabel}</span>
-          <button
-            type="button"
-            onClick={() => removeFilter("area")}
-            className="ml-1.5 text-muted-foreground hover:text-foreground cursor-pointer"
-            aria-label="এলাকা ফিল্টার মুছুন"
-          >
-            <X className="size-3" />
-          </button>
-        </Badge>
+        <FilterChip
+          icon={<MapPin aria-hidden="true" className="text-primary" />}
+          label={`এলাকা: ${areaLabel}`}
+          onRemove={() => removeFilter("area")}
+          removeLabel="এলাকা ফিল্টার মুছুন"
+        />
       )}
-
-      <Link
+      <FilterChip
+        clearAll
         href="/institutions"
-        className="inline-flex items-center gap-1 text-[13px] font-bold text-primary hover:underline ml-1"
-      >
-        <FilterX className="size-3" />
-        <span>সব মুছুন</span>
-      </Link>
+        icon={<FilterX aria-hidden="true" />}
+        label="সব মুছুন"
+        removeLabel="সব ফিল্টার মুছুন"
+      />
     </div>
   );
 }

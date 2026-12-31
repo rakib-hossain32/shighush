@@ -18,14 +18,8 @@ export function AppealCard({
 }) {
   const urgent = appeal.reason === "privacy_risk" && isAppealPending(appeal);
   return (
-    <Card
-      className={
-        urgent
-          ? "border-destructive/40 shadow-none"
-          : "shadow-none"
-      }
-    >
-      <CardContent className="space-y-3 p-4">
+    <Card className={urgent ? "border-destructive" : undefined}>
+      <CardContent className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="break-all font-mono text-xs font-semibold">
             {appeal.caseId}
@@ -62,7 +56,7 @@ export function AppealCard({
           <span className="text-xs text-muted-foreground">
             {formatBnRelative(appeal.receivedAt)}
           </span>
-          <Button variant="outline" onClick={() => onViewDetails(appeal)}>
+          <Button onClick={() => onViewDetails(appeal)} size="sm" variant="outline">
             পর্যালোচনা <ArrowRight />
           </Button>
         </div>

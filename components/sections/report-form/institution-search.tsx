@@ -15,6 +15,7 @@ import {
   searchInstitutionOptionsAction,
   type InstitutionOption,
 } from "@/app/(public)/report/new/actions";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { areaName, isAreaSlug } from "@/lib/domain/geo";
 import { formatBnNumber } from "@/lib/format";
@@ -22,6 +23,7 @@ import { cn } from "@/lib/utils";
 
 import { FIELD_INPUT, describedBy } from "./field";
 import { useReportForm } from "./form-context";
+import { MutedText } from "@/components/sections/shared/section-primitives";
 
 export function InstitutionSearch({
   group,
@@ -131,26 +133,27 @@ export function InstitutionSearch({
 
       {open && !disabled && options.length > 0 && (
         <ul
-          className="absolute z-20 mt-1 max-h-72 w-full overflow-y-auto border-2 border-foreground bg-popover shadow-hard"
+          className="absolute z-20 mt-1 max-h-[55dvh] w-full overflow-y-auto overscroll-contain border-2 border-foreground bg-popover shadow-hard sm:max-h-80"
           role="listbox"
         >
           {options.map((option) => (
             <li key={`${option.source}-${option.slug ?? option.name}`}>
-              <button
-                className="flex w-full items-start justify-between gap-3 px-3 py-2.5 text-left text-sm hover:bg-muted/60"
+              <Button
+                aria-selected={option.slug === selectedSlug}
+                className="h-auto min-h-14 w-full items-start justify-between gap-3 px-3.5 py-3 text-left font-normal whitespace-normal"
                 onMouseDown={(event) => {
                   event.preventDefault();
                   choose(option);
                 }}
                 role="option"
-                aria-selected={option.slug === selectedSlug}
                 type="button"
+                variant="ghost"
               >
                 <span className="min-w-0">
-                  <span className="block truncate font-bold text-foreground">
+                  <span className="block truncate text-sm font-bold text-foreground">
                     {option.name}
                   </span>
-                  <span className="block text-[13px] text-muted-foreground">
+                  <MutedText as="span" className="block">
                     {option.area ? `${areaName(option.area)} · ` : ""}
                     {option.source === "registry"
                       ? "যাচাইকৃত রেজিস্ট্রি"
@@ -158,7 +161,7 @@ export function InstitutionSearch({
                     {option.reportCount !== undefined &&
                       option.reportCount > 0 &&
                       ` · ${formatBnNumber(option.reportCount)}টি রিপোর্ট`}
-                  </span>
+                  </MutedText>
                 </span>
                 <span
                   className={cn(
@@ -170,7 +173,7 @@ export function InstitutionSearch({
                 >
                   {option.source === "registry" ? "রেজিস্ট্রি" : "উল্লিখিত"}
                 </span>
-              </button>
+              </Button>
             </li>
           ))}
         </ul>

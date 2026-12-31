@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { ChevronRight, Home, Shield, Sparkles } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
 export interface PageFrameProps {
@@ -45,7 +46,7 @@ export function PageFrame({
             <nav aria-label="ব্রেডক্রাম্ব" className="flex items-center gap-1.5 text-xs">
               <Link
                 href="/"
-                className="inline-flex items-center gap-1 font-bold text-muted-foreground transition-colors hover:text-primary"
+                className="inline-flex items-center gap-1 font-bold text-muted-foreground transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
                 <Home className="size-3.5" />
                 <span className="hidden xs:inline">হোম</span>
@@ -57,14 +58,17 @@ export function PageFrame({
                     {crumb.href ? (
                       <Link
                         href={crumb.href}
-                        className="font-medium text-muted-foreground transition-colors hover:text-primary"
+                        className="font-medium text-muted-foreground transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                       >
                         {crumb.label}
                       </Link>
                     ) : (
-                      <span className="font-bold text-foreground bg-muted px-1.5 py-0.5 text-[13px] sm:text-xs">
+                      <Badge
+                        variant="ghost"
+                        className="min-h-0 bg-muted px-1.5 py-0.5 text-[13px] text-foreground sm:text-xs"
+                      >
                         {crumb.label}
-                      </span>
+                      </Badge>
                     )}
                     {idx < breadcrumbs.length - 1 && (
                       <ChevronRight className="size-3 text-muted-foreground/60" />
@@ -80,15 +84,21 @@ export function PageFrame({
 
             <div className="flex items-center gap-2">
               {badgeText && (
-                <div className="inline-flex items-center gap-1.5 border border-primary/40 bg-primary/10 px-2 py-0.5 text-[13px] font-bold tracking-wider text-primary">
-                  <span className="size-1.5 bg-primary inline-block animate-pulse" />
+                <Badge
+                  variant="outline"
+                  className="border-primary/40 bg-primary/10 px-2 py-0.5 text-[13px] tracking-wider text-primary"
+                >
+                  <span className="size-1.5 animate-pulse bg-primary" />
                   <span>{badgeText}</span>
-                </div>
+                </Badge>
               )}
-              <div className="hidden sm:flex items-center gap-1.5 text-xs font-bold tracking-widest text-muted-foreground uppercase border border-border bg-background px-2 py-0.5">
+              <Badge
+                variant="outline"
+                className="hidden px-2 py-0.5 tracking-widest text-muted-foreground uppercase sm:inline-flex"
+              >
                 <Shield className="size-3 text-primary" />
                 <span>নাগরিক নথি</span>
-              </div>
+              </Badge>
             </div>
           </div>
 
@@ -102,10 +112,13 @@ export function PageFrame({
             )}
           >
             <div className="min-w-0">
-              <div className="inline-flex items-center gap-1.5 border border-primary/30 bg-primary/10 px-2 py-0.5 text-xs sm:text-[13px] font-bold text-primary">
+              <Badge
+                variant="outline"
+                className="border-primary/30 bg-primary/10 px-2 py-0.5 text-xs text-primary sm:text-[13px]"
+              >
                 <Sparkles className="size-2.5 sm:size-3" />
                 <span>{eyebrow}</span>
-              </div>
+              </Badge>
 
               <h1 className="mt-2 break-words text-2xl font-black tracking-tight text-foreground sm:text-3xl lg:text-4xl leading-tight">
                 {title}

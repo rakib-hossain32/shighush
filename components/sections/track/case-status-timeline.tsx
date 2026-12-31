@@ -11,19 +11,13 @@ import {
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { CardContent, CardDescription } from "@/components/ui/card";
 import {
   REPORT_STATUS_META,
   VERIFICATION_LEVEL_META,
 } from "@/lib/domain/enums";
 import type { CaseTrackResult } from "@/services/reports/reports.service";
+import { DashedEmpty, Eyebrow, MutedText, PanelFooter, PanelHeader, PanelTitle, SectionCard } from "@/components/sections/shared/section-primitives";
 
 function formatDateBn(dateString?: string | null): string {
   if (!dateString) return "অপেক্ষমাণ";
@@ -78,24 +72,24 @@ export function CaseStatusTimeline({ report }: { report: CaseTrackResult }) {
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1.8fr)_minmax(280px,1.2fr)]">
       {/* Timeline Section */}
-      <Card className="border-border/80 bg-card shadow-xs">
-        <CardHeader className="border-b border-border/60 pb-5">
+      <SectionCard>
+        <PanelHeader tone="card" density="none" className="pb-5">
           <div className="flex items-center justify-between gap-3">
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-mono text-xs font-bold uppercase tracking-wider text-primary">
+                <Eyebrow>
                   CASE PROGRESS TRACKER
-                </span>
-                <Badge variant="outline" className=" text-xs">
+                </Eyebrow>
+                <Badge variant="outline">
                   ID: {report.caseId}
                 </Badge>
-                <Badge variant="secondary" className="text-xs">
+                <Badge variant="secondary">
                   {verification.label}
                 </Badge>
               </div>
-              <CardTitle className="mt-1 font-heading text-xl font-bold">
+              <PanelTitle size="xl" className="mt-1">
                 {report.publicTitle || "আপনার অভিযোগের বর্তমান অগ্রগতি"}
-              </CardTitle>
+              </PanelTitle>
             </div>
             <span className="grid size-9 place-items-center bg-secondary text-primary">
               <Clock className="size-4.5" />
@@ -107,7 +101,7 @@ export function CaseStatusTimeline({ report }: { report: CaseTrackResult }) {
             <span>এলাকা: <strong className="text-foreground">{report.area}</strong></span>
             <span>বর্তমান অবস্থা: <strong className="text-primary">{statusMeta.label}</strong></span>
           </CardDescription>
-        </CardHeader>
+        </PanelHeader>
 
         <CardContent className="pt-6">
           {timelineEvents.length > 0 ? (
@@ -115,12 +109,12 @@ export function CaseStatusTimeline({ report }: { report: CaseTrackResult }) {
               {timelineEvents.map((event, index) => {
                 const isLatest = index === timelineEvents.length - 1;
                 return (
-                  <li className="relative flex items-start gap-4 pl-2"min-h-11 min-w-11  key={event.id || `${event.status}-${event.at}`}>
+                  <li className="relative flex min-h-11 items-start gap-4 pl-2" key={event.id || `${event.status}-${event.at}`}>
                     <span
                       className={`relative z-10 grid size-8 shrink-0 place-items-center rounded-full text-xs font-bold ${
                         isLatest
-                          ? "bg-primary text-primary-foreground shadow-xs"
-                          : "border border-border bg-muted text-muted-foreground"
+                          ? "border-2 border-foreground bg-primary text-primary-foreground shadow-hard-sm"
+                          : "border-2 border-foreground bg-muted text-muted-foreground"
                       }`}
                     >
                       <CheckCircle2 className="size-4" />
@@ -132,15 +126,15 @@ export function CaseStatusTimeline({ report }: { report: CaseTrackResult }) {
                         </h3>
                         <Badge
                           variant={isLatest ? "default" : "outline"}
-                          className="text-xs font-semibold"
+                          
                         >
                           {formatDateBn(event.at)}
                         </Badge>
                       </div>
                       {event.note && (
-                        <p className="text-xs leading-relaxed text-muted-foreground">
+                        <MutedText size="small">
                           {event.note}
-                        </p>
+                        </MutedText>
                       )}
                     </div>
                   </li>
@@ -148,7 +142,7 @@ export function CaseStatusTimeline({ report }: { report: CaseTrackResult }) {
               })}
             </ol>
           ) : (
-            <div className="border border-dashed border-border p-5 text-center">
+            <DashedEmpty>
               <Clock3 className="mx-auto size-6 text-muted-foreground" />
               <p className="mt-2 text-sm font-bold text-foreground">
                 বর্তমান অবস্থা: {statusMeta.label}
@@ -157,11 +151,11 @@ export function CaseStatusTimeline({ report }: { report: CaseTrackResult }) {
                 জমা: {formatDateBn(report.submittedAt)}। এখনো আলাদা
                 সময়রেখা-ঘটনা নথিভুক্ত হয়নি; অবস্থা বদলালে এখানে দেখা যাবে।
               </p>
-            </div>
+            </DashedEmpty>
           )}
         </CardContent>
 
-        <CardFooter className="flex items-center justify-between border-t border-border/60 pt-4">
+        <PanelFooter className="justify-between">
           <Button asChild variant="ghost" size="sm">
             <Link href="/track">
               <ArrowLeft className="mr-1.5 size-3.5" />
@@ -174,26 +168,24 @@ export function CaseStatusTimeline({ report }: { report: CaseTrackResult }) {
               প্রকাশিত অন্যান্য নথি দেখুন
             </Link>
           </Button>
-        </CardFooter>
-      </Card>
+        </PanelFooter>
+      </SectionCard>
 
       {/* Safe Message Space / Reporter Inbox */}
       <div className="space-y-5">
-        <Card className="border-border/80 bg-card">
-          <CardHeader className="border-b border-border/60 pb-3">
+        <SectionCard>
+          <PanelHeader tone="card" density="none" className="pb-3">
             <div className="flex items-center gap-2 text-primary">
               <MessageSquare className="size-4.5" />
-              <span className="font-mono text-xs font-bold uppercase tracking-wider">
-                SAFE INBOX
-              </span>
+              <Eyebrow>SAFE INBOX</Eyebrow>
             </div>
-            <CardTitle className="mt-1 font-heading text-base font-bold">
+            <PanelTitle className="mt-1">
               মডারেটরের বার্তা ও স্ট্যাটাস
-            </CardTitle>
-          </CardHeader>
+            </PanelTitle>
+          </PanelHeader>
           <CardContent className="space-y-3.5 pt-4 text-xs">
             {report.moderatorNote ? (
-              <div className="space-y-1.5 border border-primary/40 bg-secondary/40 p-3.5">
+              <div className="space-y-1.5 border-2 border-primary/40 bg-secondary/40 p-3.5">
                 <div className="flex items-center justify-between text-[13px] text-muted-foreground">
                   <span className="font-semibold text-foreground">মডারেশন নোট</span>
                   <span>{formatDateBn(report.updatedAt)}</span>
@@ -204,7 +196,7 @@ export function CaseStatusTimeline({ report }: { report: CaseTrackResult }) {
               </div>
             ) : null}
 
-            <div className="space-y-1.5 border border-border/60 bg-secondary/20 p-3.5">
+            <div className="space-y-1.5 border-2 border-border bg-secondary/20 p-3.5">
               <div className="flex items-center justify-between text-[13px] text-muted-foreground">
                 <span className="font-semibold text-foreground">মডারেশন ডেস্ক (স্বয়ংক্রিয়)</span>
                 <span>{formatDateBn(report.submittedAt)}</span>
@@ -218,10 +210,10 @@ export function CaseStatusTimeline({ report }: { report: CaseTrackResult }) {
               এই পাতা শুধু আপনার Case ID ও Secret Token দিয়েই খোলা যায়। টোকেনটি কারও সঙ্গে শেয়ার করবেন না।
             </p>
           </CardContent>
-        </Card>
+        </SectionCard>
 
         {/* Security & Action reminder */}
-        <Alert className="border-primary/30 bg-secondary/30">
+        <Alert variant="info">
           <ShieldAlert className="size-4 text-primary" />
           <AlertTitle className="text-xs font-bold">
             সংশোধনী প্রয়োজন?

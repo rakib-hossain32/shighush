@@ -5,7 +5,11 @@ import { REPORT_STATUS_META } from "@/lib/domain/enums";
 import type { PublicReport } from "@/services/_shared/types";
 import { formatCaseId, formatBnDate } from "@/lib/format";
 import { areaName } from "@/lib/domain/geo";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { CtaLink, HomeEmptyState, HomeSection, MutedChip } from "./home-shared";
 import { SectionHeader } from "./section-header";
+import { SectionContainer } from "@/components/sections/shared/section-primitives";
 
 export async function RecentReportsSection() {
   let reports: PublicReport[] = [];
@@ -22,8 +26,8 @@ export async function RecentReportsSection() {
   }
 
   return (
-    <section className="relative border-b-2 border-border bg-card/40 py-14 sm:py-20 lg:py-28">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <HomeSection tone="card">
+      <SectionContainer>
         {/* Reusable Section Header */}
         <SectionHeader
           badgeIcon={FileText}
@@ -59,12 +63,15 @@ export async function RecentReportsSection() {
                   {/* Left Column: ID & Core Details */}
                   <div className="flex flex-col gap-1.5 sm:gap-2 sm:max-w-2xl lg:max-w-3xl">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className=" text-[13px] sm:text-xs font-bold tracking-wider text-primary bg-primary/10 border border-primary/20 px-2 py-0.5">
+                      <Badge
+                        variant="outline"
+                        className="border-primary/20 bg-primary/10 px-2 py-0.5 text-[13px] tracking-wider text-primary sm:text-xs"
+                      >
                         {formattedId}
-                      </span>
-                      <span className="bg-muted px-2 py-0.5 text-xs sm:text-[13px] font-semibold text-foreground">
+                      </Badge>
+                      <MutedChip className="px-2 text-foreground sm:text-[13px]">
                         {statusLabel}
-                      </span>
+                      </MutedChip>
                       <div className="flex items-center gap-1 text-xs sm:text-[13px] text-muted-foreground">
                         <Calendar className="size-3" />
                         <span>{formattedDate}</span>
@@ -73,7 +80,7 @@ export async function RecentReportsSection() {
 
                     <Link
                       href={`/reports/${report.slug || report.id}`}
-                      className="text-base font-bold text-foreground transition-colors group-hover:text-primary sm:text-xl"
+                      className="text-base font-bold text-foreground transition-colors group-hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:text-xl"
                     >
                       {title}
                     </Link>
@@ -94,40 +101,39 @@ export async function RecentReportsSection() {
 
                   {/* Right Column: View Case CTA */}
                   <div className="shrink-0 self-start sm:self-center">
-                    <Link
-                      href={`/reports/${report.slug || report.id}`}
-                      className="inline-flex items-center gap-1.5 border border-border bg-background px-3 py-1.5 sm:px-3.5 sm:py-2 text-xs font-semibold text-foreground transition-all group-hover:border-foreground group-hover:shadow-hard-sm"
-                    >
-                      <span>নথি পড়ুন</span>
-                      <ArrowUpRight className="size-3.5" />
-                    </Link>
+                    <Button asChild variant="outline" size="sm" className="text-xs">
+                      <Link href={`/reports/${report.slug || report.id}`}>
+                        <span>নথি পড়ুন</span>
+                        <ArrowUpRight className="size-3.5" />
+                      </Link>
+                    </Button>
                   </div>
                 </article>
               );
             })}
           </div>
         ) : (
-          <div className="my-8 border-2 border-dashed border-border bg-background p-8 text-center">
-            <ShieldAlert className="mx-auto size-8 text-muted-foreground" />
-            <h3 className="mt-3 text-sm sm:text-base font-bold text-foreground">
-              {loadFailed
+          <HomeEmptyState
+            className="my-8"
+            icon={ShieldAlert}
+            role={loadFailed ? "alert" : undefined}
+            title={
+              loadFailed
                 ? "নথি এখন লোড করা যাচ্ছে না"
-                : "এখনো কোনো নথি প্রকাশিত হয়নি"}
-            </h3>
-            <p className="mt-1 text-xs sm:text-sm text-muted-foreground">
-              {loadFailed
+                : "এখনো কোনো নথি প্রকাশিত হয়নি"
+            }
+            message={
+              loadFailed
                 ? "সার্ভারের সঙ্গে সংযোগ করা যায়নি। কিছুক্ষণ পরে আবার দেখুন।"
-                : "আপনার অভিযোগ জমা দিয়ে শিবচরে প্রথম নাগরিক নথি তৈরি করতে পারেন।"}
-            </p>
-            <Link
-              href="/report/new"
-              className="mt-4 inline-flex items-center gap-2 bg-primary px-4 py-2 text-xs font-bold text-primary-foreground shadow-hard-sm"
-            >
+                : "আপনার অভিযোগ জমা দিয়ে শিবচরে প্রথম নাগরিক নথি তৈরি করতে পারেন।"
+            }
+          >
+            <CtaLink href="/report/new" size="sm" className="mt-4 text-xs">
               অভিযোগ জানান
-            </Link>
-          </div>
+            </CtaLink>
+          </HomeEmptyState>
         )}
-      </div>
-    </section>
+      </SectionContainer>
+    </HomeSection>
   );
 }

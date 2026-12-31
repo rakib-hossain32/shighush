@@ -2,7 +2,7 @@
 
 import { Moon, Sun } from "lucide-react";
 import { useSyncExternalStore } from "react";
-import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 
 export const THEME_STORAGE_KEY = "shighush-theme";
 
@@ -49,17 +49,16 @@ export function ThemeToggle({ className }: { className?: string }) {
   }
 
   return (
-    <button
+    <Button
       type="button"
+      variant="outline"
+      size="icon"
       aria-label={dark ? "লাইট মোড চালু করুন" : "ডার্ক মোড চালু করুন"}
       aria-pressed={dark}
       onClick={toggle}
-      className={cn(
-        "grid size-11 shrink-0 cursor-pointer place-items-center border-2 border-foreground bg-background shadow-hard-sm transition hover:translate-x-0.5 hover:translate-y-0.5 hover:bg-muted hover:shadow-none",
-        className,
-      )}
+      className={className}
     >
       {dark ? <Sun className="size-4" /> : <Moon className="size-4" />}
-    </button>
+    </Button>
   );
 }

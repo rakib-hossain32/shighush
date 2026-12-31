@@ -28,20 +28,29 @@ function SelectValue({ className, ...props }: SelectPrimitive.Value.Props) {
   );
 }
 
+/**
+ * Same control language as Input/Button: h-11 default (h-9 sm, h-12 lg),
+ * rounded-none, border-2 border-foreground, shadow-hard-sm, outline-2
+ * focus. Width (w-full/min-w-*) stays a layout className;
+ * `elevation="none"` flattens it inside shadowed panels.
+ */
 function SelectTrigger({
   className,
   size = "default",
+  elevation = "sm",
   children,
   ...props
 }: SelectPrimitive.Trigger.Props & {
   size?: "sm" | "default" | "lg";
+  elevation?: "sm" | "none";
 }) {
   return (
     <SelectPrimitive.Trigger
       data-slot="select-trigger"
       data-size={size}
       className={cn(
-        "flex w-fit items-center justify-between gap-1.5 rounded-none border-2 border-foreground bg-background py-2 pr-2 pl-2.5 text-sm font-medium whitespace-nowrap transition-all duration-200 select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-4 aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground data-[size=default]:h-11 data-[size=sm]:h-11 data-[size=lg]:h-12 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:bg-background dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "flex w-fit cursor-pointer items-center justify-between gap-1.5 rounded-none border-2 border-foreground bg-background py-2 pr-2 pl-2.5 text-sm font-medium shadow-hard-sm whitespace-nowrap transition-all duration-200 select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive data-placeholder:text-muted-foreground data-[size=default]:h-11 data-[size=sm]:h-9 data-[size=sm]:py-1 data-[size=lg]:h-12 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:bg-background [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        elevation === "none" && "shadow-none",
         className,
       )}
       {...props}

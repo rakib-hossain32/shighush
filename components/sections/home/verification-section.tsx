@@ -1,6 +1,8 @@
 import { BadgeCheck, FileText, Landmark, ShieldCheck, CheckCircle2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { CardIconTile, HomeSection, MutedChip, homeCardClassName } from "./home-shared";
 import { SectionHeader } from "./section-header";
+import { SectionContainer } from "@/components/sections/shared/section-primitives";
 
 const levels = [
   {
@@ -49,8 +51,8 @@ const levels = [
 
 export function VerificationSection() {
   return (
-    <section className="relative border-b-2 border-border bg-background py-14 sm:py-20 lg:py-28">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <HomeSection>
+      <SectionContainer>
         {/* Reusable Section Header */}
         <SectionHeader
           badgeIcon={ShieldCheck}
@@ -78,9 +80,8 @@ export function VerificationSection() {
               <article
                 key={item.tier}
                 className={cn(
-                  "group relative flex flex-col justify-between border-2 border-border bg-card transition-all duration-300",
+                  homeCardClassName,
                   "p-3 min-[400px]:p-4 sm:p-6 lg:p-8",
-                  "hover:-translate-y-1 hover:border-foreground hover:shadow-hard sm:hover:shadow-hard",
                   isLastOnMobile && "col-span-2 lg:col-span-1",
                 )}
               >
@@ -90,19 +91,10 @@ export function VerificationSection() {
                       <span className=" text-xs sm:text-xs font-bold text-primary">
                         {item.tier}
                       </span>
-                      <span className="bg-muted px-1.5 py-0.5 text-xs min-[400px]:text-xs font-semibold text-muted-foreground">
-                        {item.badge}
-                      </span>
+                      <MutedChip>{item.badge}</MutedChip>
                     </div>
 
-                    <div
-                      className={cn(
-                        "grid size-7 min-[400px]:size-8 sm:size-10 place-items-center border bg-background transition-colors group-hover:bg-primary/10 group-hover:border-primary group-hover:text-primary",
-                        item.accent,
-                      )}
-                    >
-                      <Icon className="size-3.5 min-[400px]:size-4 sm:size-5" />
-                    </div>
+                    <CardIconTile icon={Icon} className={item.accent} />
                   </div>
 
                   <h3 className="mt-3 min-[400px]:mt-4 sm:mt-6 text-xs min-[400px]:text-sm sm:text-lg lg:text-xl font-bold leading-snug text-foreground">
@@ -131,7 +123,7 @@ export function VerificationSection() {
             );
           })}
         </div>
-      </div>
-    </section>
+      </SectionContainer>
+    </HomeSection>
   );
 }

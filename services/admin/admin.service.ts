@@ -20,8 +20,28 @@ import type {
   StaffUser,
   ModerationReport,
   AuditLogEntry,
+  InstitutionResponseStatus,
   ModerationListParams,
 } from "@/services/_shared/types";
+
+/**
+ * `adaptStaffUser` (lib/api) predates the activate/deactivate route and
+ * drops `isActive`; overlay it here so every StaffUser leaving the
+ * service layer carries it. Backend semantics: only explicit `false`
+ * is inactive, so an absent field means active unless a caller that
+ * just changed the state supplies its own fallback.
+ */
+function adaptStaffUserWithActive(
+  value: unknown,
+  fallback = true,
+): StaffUser {
+  const record = asRecord(value);
+  return {
+    ...adaptStaffUser(value),
+    isActive:
+      typeof record?.isActive === "boolean" ? record.isActive : fallback,
+  };
+}
 
 /**
  * Admin dashboard stats. The backend has emitted both
@@ -115,14 +135,17 @@ export async function getCurrentStaffUser(): Promise<StaffUser> {
   });
   const record = parseDataRecord(payload);
   const userRecord = asRecord(record?.user) ?? record;
-  return adaptStaffUser(userRecord);
+  return adaptStaffUserWithActive(userRecord);
 }
 
 export type UserListParams = {
   page?: number;
   limit?: number;
   role?: UserRole;
+  /** Free-text match on name/email (backend `search` query param). */
   search?: string;
+  /** Active/disabled staff accounts (backend `isActive=true|false`). */
+  isActive?: boolean;
 };
 
 export async function getUsers(
@@ -137,7 +160,9 @@ export async function getUsers(
   const { items, meta } = parseListEnvelope(payload, ["users"]);
   return {
     success: true,
-    data: items.map(adaptStaffUser).filter((user) => user.id !== ""),
+    data: items
+      .map((item) => adaptStaffUserWithActive(item))
+      .filter((user) => user.id !== ""),
     meta,
   };
 }
@@ -154,7 +179,10 @@ export async function createUser(payload: {
     revalidate: false,
     includeSession: true,
   });
-  return { success: true, data: adaptStaffUser(parseDataRecord(response)) };
+  return {
+    success: true,
+    data: adaptStaffUserWithActive(parseDataRecord(response)),
+  };
 }
 
 export async function updateUserRole(
@@ -170,22 +198,84 @@ export async function updateUserRole(
       includeSession: true,
     },
   );
-  return { success: true, data: adaptStaffUser(parseDataRecord(response)) };
+  return {
+    success: true,
+    data: adaptStaffUserWithActive(parseDataRecord(response)),
+  };
+}
+
+/**
+ * Activate/deactivate a staff account (Admin only, backend
+ * `PATCH admin/users/:id/active`, body `{ isActive }`). Deactivation
+ * revokes the account's live tokens server-side; the backend refuses
+ * self-deactivation and deactivating the last active Admin with a
+ * Bengali `ApiError` the caller surfaces via `userFacingError`.
+ */
+export async function updateUserActive(
+  userId: string,
+  isActive: boolean,
+): Promise<ApiSuccessResponse<StaffUser>> {
+  const response = await apiRequest<unknown>(
+    `admin/users/${encodeURIComponent(userId)}/active`,
+    {
+      method: "PATCH",
+      body: { isActive },
+      revalidate: false,
+      includeSession: true,
+    },
+  );
+  return {
+    success: true,
+    // Fall back to the requested state, not "active", if a payload
+    // ever omits the field after a deactivation.
+    data: adaptStaffUserWithActive(parseDataRecord(response), isActive),
+  };
 }
 
 export type AuditLogListParams = {
   page?: number;
   limit?: number;
+  /** Actor's staff user id (backend `userId`; `actorId` is an alias). */
   userId?: string;
+  actorId?: string;
+  /** Free-text actor match (name/email), when the backend supports it. */
+  actor?: string;
   action?: string;
   targetType?: string;
+  targetId?: string;
+  /** Free-text match over action/summary/actor (backend `search`). */
+  search?: string;
+  /** ISO date/datetime bounds; `from`/`to` are aliases of dateFrom/dateTo. */
+  dateFrom?: string;
+  dateTo?: string;
+  from?: string;
+  to?: string;
 };
 
 export async function getAuditLogs(
   params: AuditLogListParams = {},
 ): Promise<ApiListResponse<AuditLogEntry>> {
+  const dateFrom = params.dateFrom ?? params.from;
+  const dateTo = params.dateTo ?? params.to;
   const payload = await apiRequest<unknown>("admin/audit-logs", {
-    query: params,
+    // Alias keys are sent alongside the canonical ones (only when set):
+    // the backend reads the query params it knows and ignores the rest,
+    // so either naming convention filters correctly.
+    query: {
+      page: params.page,
+      limit: params.limit,
+      userId: params.userId ?? params.actorId,
+      actorId: params.actorId ?? params.userId,
+      actor: params.actor,
+      action: params.action,
+      targetType: params.targetType,
+      targetId: params.targetId,
+      search: params.search,
+      dateFrom,
+      from: dateFrom,
+      dateTo,
+      to: dateTo,
+    },
     revalidate: false,
     cache: "no-store",
     includeSession: true,
@@ -231,7 +321,36 @@ export async function getModerationReport(
   const record = parseDataRecord(payload);
   if (!record) return null;
   const report = adaptModerationReport(record);
-  return report.id ? { success: true, data: report } : null;
+  if (!report.id) return null;
+  // The staff detail payload carries each institution response's
+  // hide/publish `status`, but adaptInstitutionResponse (lib/api)
+  // drops it — merge it back by id so the admin UI can offer
+  // hide/publish against the real state. `verified` is likewise
+  // taken from the raw boolean when present.
+  const rawById = new Map(
+    asArray(record.responses)
+      .map((entry) => asRecord(entry))
+      .filter((entry): entry is NonNullable<typeof entry> => entry !== null)
+      .map((entry) => [pickString(entry, "id", "_id") ?? "", entry]),
+  );
+  if (report.responses && rawById.size > 0) {
+    report.responses = report.responses.map((response) => {
+      const raw = rawById.get(response.id);
+      if (!raw) return response;
+      const status: InstitutionResponseStatus | undefined =
+        raw.status === "published" || raw.status === "hidden"
+          ? raw.status
+          : undefined;
+      return {
+        ...response,
+        ...(status ? { status } : {}),
+        ...(typeof raw.verified === "boolean"
+          ? { verified: raw.verified }
+          : {}),
+      };
+    });
+  }
+  return { success: true, data: report };
 }
 
 export function updateReportStatus<TPayload>(

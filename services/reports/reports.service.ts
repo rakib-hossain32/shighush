@@ -18,6 +18,7 @@ import type {
   ApiListResponse,
   ApiSuccessResponse,
   InstitutionResponse,
+  InstitutionResponseStatus,
   PublicReport,
   ReportListParams,
   ReportStatus,
@@ -192,18 +193,83 @@ export async function createInstitutionResponse(
       includeSession: true,
     },
   );
-  const adapted = adaptInstitutionResponse(parseDataRecord(response));
+  const record = parseDataRecord(response);
+  const adapted = adaptInstitutionResponse(record);
   return {
     success: true,
-    data: adapted ?? {
-      id: "",
-      institutionId: payload.institutionId ?? "",
-      institutionSlug: payload.institutionSlug,
-      institutionName: payload.institutionName,
-      reportId,
-      body: payload.body,
-      respondedAt: new Date().toISOString(),
-      verified: payload.verified,
+    data: adapted
+      ? withResponseStatus(adapted, record)
+      : {
+          id: "",
+          institutionId: payload.institutionId ?? "",
+          institutionSlug: payload.institutionSlug,
+          institutionName: payload.institutionName,
+          reportId,
+          body: payload.body,
+          respondedAt: new Date().toISOString(),
+          verified: payload.verified,
+          // The backend always creates responses as published.
+          status: "published" as const,
+        },
+  };
+}
+
+/**
+ * `adaptInstitutionResponse` (lib/api) drops the staff-only
+ * hide/publish `status` (and infers `verified` from it); overlay both
+ * from the raw staff payload so callers see the real state.
+ */
+function withResponseStatus(
+  adapted: InstitutionResponse,
+  record: ReturnType<typeof parseDataRecord>,
+  fallbackStatus?: InstitutionResponseStatus,
+): InstitutionResponse {
+  const status: InstitutionResponseStatus | undefined =
+    record?.status === "published" || record?.status === "hidden"
+      ? record.status
+      : fallbackStatus;
+  return {
+    ...adapted,
+    ...(status ? { status } : {}),
+    ...(typeof record?.verified === "boolean"
+      ? { verified: record.verified }
+      : {}),
+  };
+}
+
+/**
+ * Hide or re-publish an institution response (staff, backend
+ * `PATCH institution-responses/:id`, body `{ status }`). Hidden
+ * responses disappear from every public payload but stay visible to
+ * staff on the moderation detail. Backend scope errors (another
+ * moderator's report) arrive as Bengali `ApiError`s for
+ * `userFacingError`.
+ */
+export async function setInstitutionResponseVisibility(
+  responseId: string,
+  status: InstitutionResponseStatus,
+): Promise<ApiSuccessResponse<InstitutionResponse>> {
+  const response = await apiRequest<unknown>(
+    `institution-responses/${encodeURIComponent(responseId)}`,
+    {
+      method: "PATCH",
+      body: { status },
+      revalidate: false,
+      includeSession: true,
     },
+  );
+  const record = parseDataRecord(response);
+  const adapted = adaptInstitutionResponse(record);
+  if (!adapted || !adapted.id) {
+    throw new ApiError({
+      status: 502,
+      message:
+        "সার্ভার থেকে সঠিক উত্তর পাওয়া যায়নি। পাতাটি নতুন করে লোড করে আবার চেষ্টা করুন।",
+      code: "INSTITUTION_RESPONSE_INVALID",
+    });
+  }
+  return {
+    success: true,
+    data: withResponseStatus(adapted, record, status),
   };
 }

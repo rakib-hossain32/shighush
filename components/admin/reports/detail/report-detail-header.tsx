@@ -46,11 +46,7 @@ export function ReportDetailHeader({ report, isPublished }: ReportDetailHeaderPr
     <div className="border-2 border-foreground bg-card p-5 shadow-hard sm:p-6">
       {/* Top Bar: Navigation & Quick Actions */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
-        <Button
-          asChild
-          className="h-8 gap-1.5 border-2 border-border bg-background px-3 text-xs font-bold text-foreground hover:border-foreground hover:bg-muted"
-          variant="outline"
-        >
+        <Button asChild size="sm" variant="outline">
           <Link href="/admin/reports">
             <ArrowLeft className="size-3.5" />
             কিউতে ফিরুন
@@ -60,8 +56,8 @@ export function ReportDetailHeader({ report, isPublished }: ReportDetailHeaderPr
         <div className="flex items-center gap-2">
           {/* Copy Case ID */}
           <Button
-            className="h-8 gap-1.5 border-2 border-border bg-background px-2.5 text-xs font-bold text-foreground hover:border-foreground"
             onClick={handleCopy}
+            size="sm"
             type="button"
             variant="outline"
           >
@@ -80,10 +76,7 @@ export function ReportDetailHeader({ report, isPublished }: ReportDetailHeaderPr
 
           {/* Public Page Link if published */}
           {isPublished && (
-            <Button
-              asChild
-              className="h-8 gap-1.5 border-2 border-foreground bg-primary px-3 text-xs font-bold text-primary-foreground shadow-hard-sm hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
-            >
+            <Button asChild size="sm">
               <Link href={`/reports/${report.slug}`} rel="noreferrer" target="_blank">
                 <span>পাবলিক পেজ</span>
                 <ExternalLink className="size-3" />

@@ -13,7 +13,9 @@ import { Pagination } from "@/components/pagination";
 import { guard } from "@/lib/auth/dal";
 import type { ReportCategory, ReportStatus } from "@/lib/domain/enums";
 import { moderationQueueSchema, parseFilters } from "@/lib/domain/schemas";
-import { getModerationQueue } from "@/services";
+import { getModerationQueue, getUsers } from "@/services";
+import { Button } from "@/components/ui/button";
+import { can } from "@/lib/auth/permissions";
 import { DataError } from "@/components/data-state";
 import { userFacingError } from "@/services/_shared/api-error";
 import type { ModerationReport } from "@/services/_shared/types";
@@ -79,6 +81,21 @@ export default async function AdminReportsPage({ searchParams }: QueuePageProps)
     );
   }
 
+  // Bulk assignment is Admin-only (same user:write gate as single assign);
+  // a failing staff list only hides the bulk bar, never the queue.
+  const canBulkAssign = can(access.session.role, "user:write");
+  let moderators: Array<{ id: string; name: string }> = [];
+  if (canBulkAssign) {
+    try {
+      const users = await getUsers({ page: 1, limit: 100 });
+      moderators = users.data
+        .filter((user) => user.role === "Moderator")
+        .map((user) => ({ id: user.id, name: user.name }));
+    } catch {
+      moderators = [];
+    }
+  }
+
   const hasActiveFilters =
     Boolean(filters.search) ||
     filters.view !== "all" ||
@@ -93,14 +110,12 @@ export default async function AdminReportsPage({ searchParams }: QueuePageProps)
       {/* Page Header */}
       <AdminPageHeader
         actions={
-          <Link
-            className="inline-flex items-center gap-1.5 border-2 border-border bg-card px-3.5 py-1.5 text-xs font-bold text-foreground shadow-hard-sm transition-all hover:border-foreground hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
-            href="/reports"
-            target="_blank"
-          >
-            <span>পাবলিক আর্কাইভ</span>
-            <ExternalLink className="size-3.5" />
-          </Link>
+          <Button asChild size="sm" variant="outline">
+            <Link href="/reports" target="_blank">
+              পাবলিক আর্কাইভ
+              <ExternalLink />
+            </Link>
+          </Button>
         }
         description="নাগরিকদের জমা দেওয়া অভিযোগের পর্যালোচনা, যাচাইকরণ ও প্রকাশের নিয়ন্ত্রণ কেন্দ্র। প্রকাশের পূর্বে সব ব্যক্তিগত তথ্য (PII) অপসারণ বাধ্যতামূলক।"
         title="নথি ব্যবস্থাপনা"
@@ -147,7 +162,9 @@ export default async function AdminReportsPage({ searchParams }: QueuePageProps)
         <DataError message={loadError} title="মডারেশন কিউ লোড হয়নি" />
       ) : (
         <AdminReportsTable
+          canBulkAssign={canBulkAssign}
           hasActiveFilters={hasActiveFilters}
+          moderators={moderators}
           reports={reports}
         />
       )}

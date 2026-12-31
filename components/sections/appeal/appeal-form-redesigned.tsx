@@ -6,13 +6,27 @@ import {
   CheckCircle2,
   Copy,
   FileText,
+  Landmark,
   Loader2,
   Lock,
+  MessageSquare,
   Send,
   Shield,
+  SquarePen,
+  type LucideIcon,
 } from "lucide-react";
 import { submitAppealAction, type AppealFormInput } from "@/app/(public)/appeal/actions";
 import { toast } from "sonner";
+
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
+import { Eyebrow, FieldLabel, StrongText } from "@/components/sections/shared/section-primitives";
 
 const APPEAL_REASONS = [
   {
@@ -20,7 +34,7 @@ const APPEAL_REASONS = [
     label: "ভুল তথ্য সংশোধন",
     badge: "তথ্যগত ত্রুটি",
     description: "নথিতে প্রকাশিত তথ্য ভুল বা অসম্পূর্ণ",
-    icon: "📝",
+    icon: SquarePen,
     priority: false,
   },
   {
@@ -28,7 +42,7 @@ const APPEAL_REASONS = [
     label: "ব্যক্তিগত তথ্য ফাঁস",
     badge: "জরুরি পর্যালোচনা",
     description: "নথিতে ব্যক্তিগত পরিচয় বা সংবেদনশীল তথ্য প্রকাশিত",
-    icon: "🔒",
+    icon: Lock,
     priority: true,
   },
   {
@@ -36,7 +50,7 @@ const APPEAL_REASONS = [
     label: "প্রতিষ্ঠানের আনুষ্ঠানিক জবাব",
     badge: "দাপ্তরিক প্রতিক্রিয়া",
     description: "প্রতিষ্ঠানের পক্ষ থেকে সরকারী বিবৃতি বা প্রমাণ যুক্ত করা",
-    icon: "🏛️",
+    icon: Landmark,
     priority: false,
   },
   {
@@ -44,16 +58,43 @@ const APPEAL_REASONS = [
     label: "অন্যান্য আপত্তি",
     badge: "সাধারণ",
     description: "অন্য কোনো কারণে পর্যালোচনা প্রয়োজন",
-    icon: "💬",
+    icon: MessageSquare,
     priority: false,
   },
-] as const;
+] as const satisfies ReadonlyArray<{
+  id: AppealFormInput["reason"];
+  label: string;
+  badge: string;
+  description: string;
+  icon: LucideIcon;
+  priority: boolean;
+}>;
 
 interface SubmittedAppeal {
   appealId: string;
   caseId: string;
   status: string;
   submittedAt: Date;
+}
+
+/** One field-error line for the appeal form (icon + destructive text). */
+function AppealFieldError({
+  message,
+  className,
+}: {
+  message?: string;
+  className?: string;
+}) {
+  if (!message) return null;
+  return (
+    <p
+      className={`flex items-center gap-1.5 text-[13px] text-destructive ${className ?? ""}`}
+      role="alert"
+    >
+      <AlertCircle aria-hidden="true" className="size-3 shrink-0" />
+      {message}
+    </p>
+  );
 }
 
 export function AppealFormRedesigned({ initialCaseId = "" }: { initialCaseId?: string }) {
@@ -154,7 +195,7 @@ export function AppealFormRedesigned({ initialCaseId = "" }: { initialCaseId?: s
       <div className="border-2 border-success bg-success dark:bg-success/30 p-6 sm:p-8 shadow-hard">
         <div className="text-center space-y-5">
           {/* Success Icon */}
-          <div className="mx-auto grid size-16 place-items-center border-2 border-success bg-success dark:bg-success/50 text-success-foreground dark:text-success-foreground shadow-[3px_3px_0_rgba(0,0,0,0.1)]">
+          <div className="mx-auto grid size-16 place-items-center border-2 border-success bg-success dark:bg-success/50 text-success-foreground dark:text-success-foreground shadow-hard">
             <CheckCircle2 className="size-9" />
           </div>
 
@@ -179,9 +220,12 @@ export function AppealFormRedesigned({ initialCaseId = "" }: { initialCaseId?: s
               <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
                 Appeal ID
               </span>
-              <button
+              <Button
+                className="h-auto px-0 text-xs"
                 onClick={copyAppealId}
-                className="inline-flex items-center gap-1.5 text-xs text-primary hover:text-primary/80 transition-colors"
+                size="xs"
+                type="button"
+                variant="link"
               >
                 {copiedId ? (
                   <>
@@ -194,7 +238,7 @@ export function AppealFormRedesigned({ initialCaseId = "" }: { initialCaseId?: s
                     <span>কপি করুন</span>
                   </>
                 )}
-              </button>
+              </Button>
             </div>
             <p className="font-mono text-sm font-bold text-foreground break-all">
               {submitted.appealId}
@@ -215,7 +259,7 @@ export function AppealFormRedesigned({ initialCaseId = "" }: { initialCaseId?: s
           </div>
 
           {/* Additional Info */}
-          <div className="flex items-start gap-2 border border-border/60 bg-muted/30 p-3 text-xs text-left">
+          <div className="flex items-start gap-2 border-2 border-border bg-muted/30 p-3 text-xs text-left">
             <Shield className="size-4 text-primary shrink-0 mt-0.5" />
             <p className="text-muted-foreground leading-relaxed">
               এই আপিলটি ওয়েবসাইটে প্রকাশ্যে দেখানো হবে না। আপিলের Case ID
@@ -225,12 +269,9 @@ export function AppealFormRedesigned({ initialCaseId = "" }: { initialCaseId?: s
 
           {/* Actions */}
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-            <button
-              onClick={handleReset}
-              className="inline-flex items-center gap-2 border-2 border-foreground bg-background px-5 py-2.5 text-xs font-bold text-foreground shadow-hard transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
-            >
+            <Button onClick={handleReset} type="button" variant="outline">
               আরেকটি আপিল জমা দিন
-            </button>
+            </Button>
           </div>
         </div>
       </div>
@@ -239,26 +280,26 @@ export function AppealFormRedesigned({ initialCaseId = "" }: { initialCaseId?: s
 
   // Form state
   return (
-    <form onSubmit={handleSubmit} className="border-2 border-border bg-card shadow-hard">
+    <form onSubmit={handleSubmit} className="border-2 border-foreground bg-card shadow-hard">
       {/* Form Header */}
-      <div className="border-b-2 border-border bg-muted/30 p-5 sm:p-6">
+      <div className="border-b-2 border-foreground bg-muted/30 p-5 sm:p-6">
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-center gap-3">
-            <span className="grid size-11 shrink-0 place-items-center border-2 border-border bg-background text-primary shadow-[2px_2px_0_rgba(0,0,0,0.1)]">
+            <span className="grid size-11 shrink-0 place-items-center border-2 border-foreground bg-background text-primary shadow-hard-sm">
               <FileText className="size-5" />
             </span>
             <div>
-              <span className="font-mono text-xs font-bold tracking-wider uppercase text-primary">
+              <Eyebrow>
                 APPEAL & CORRECTION REQUEST
-              </span>
+              </Eyebrow>
               <h2 className="text-xl sm:text-2xl font-black font-heading mt-0.5 text-foreground">
                 আপিল ও সংশোধনী আবেদনপত্র
               </h2>
             </div>
           </div>
-          <span className="shrink-0 border border-primary/40 bg-primary/10 px-2.5 py-1 text-xs font-bold text-primary whitespace-nowrap">
+          <Badge variant="outline" className="shrink-0 border-primary bg-primary/10 px-2.5 py-1 text-primary whitespace-nowrap">
             গোপন পর্যালোচনা
-          </span>
+          </Badge>
         </div>
         <p className="text-xs text-muted-foreground mt-3 leading-relaxed">
           যথাযথ তথ্য ও নিরপেক্ষ ভাষায় লিখুন। ব্যক্তিগত আক্রমণ বা অবান্তর তথ্য এড়িয়ে চলুন।
@@ -271,27 +312,22 @@ export function AppealFormRedesigned({ initialCaseId = "" }: { initialCaseId?: s
         <div className="grid gap-5 sm:grid-cols-2">
           {/* Case ID */}
           <div className="space-y-2">
-            <label htmlFor="caseId" className="block text-xs font-bold uppercase tracking-wider text-foreground">
+            <FieldLabel htmlFor="caseId" className="block">
               নথির Case ID <span className="text-destructive">*</span>
-            </label>
-            <input
+            </FieldLabel>
+            <Input
+              aria-invalid={!!errors.caseId}
+              disabled={isPending}
               id="caseId"
-              type="text"
-              value={caseId}
               onChange={(e) => {
                 setCaseId(e.target.value);
                 setErrors((prev) => ({ ...prev, caseId: "" }));
               }}
               placeholder="যেমন: শি-০০৪২ / SG-2026-0042"
-              className="h-11 w-full border-2 border-border bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none transition-colors"
-              disabled={isPending}
+              type="text"
+              value={caseId}
             />
-            {errors.caseId && (
-              <p className="flex items-center gap-1.5 text-[13px] text-destructive">
-                <AlertCircle className="size-3" />
-                {errors.caseId}
-              </p>
-            )}
+            <AppealFieldError message={errors.caseId} />
             <p className="text-[13px] text-muted-foreground">
               রিপোর্টের শিরোনামের উপরে প্রদর্শিত শনাক্তকারী নম্বর।
             </p>
@@ -299,27 +335,22 @@ export function AppealFormRedesigned({ initialCaseId = "" }: { initialCaseId?: s
 
           {/* Contact Email */}
           <div className="space-y-2">
-            <label htmlFor="contactEmail" className="block text-xs font-bold uppercase tracking-wider text-foreground">
+            <FieldLabel htmlFor="contactEmail" className="block">
               যোগাযোগের ইমেইল (ঐচ্ছিক)
-            </label>
-            <input
+            </FieldLabel>
+            <Input
+              aria-invalid={!!errors.contactEmail}
+              disabled={isPending}
               id="contactEmail"
-              type="email"
-              value={contactEmail}
               onChange={(e) => {
                 setContactEmail(e.target.value);
                 setErrors((prev) => ({ ...prev, contactEmail: "" }));
               }}
               placeholder="আপিলের সিদ্ধান্ত জানতে চাইলে..."
-              className="h-11 w-full border-2 border-border bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none transition-colors"
-              disabled={isPending}
+              type="email"
+              value={contactEmail}
             />
-            {errors.contactEmail && (
-              <p className="flex items-center gap-1.5 text-[13px] text-destructive">
-                <AlertCircle className="size-3" />
-                {errors.contactEmail}
-              </p>
-            )}
+            <AppealFieldError message={errors.contactEmail} />
             <p className="text-[13px] text-muted-foreground">
               ইমেইল সংরক্ষিত থাকবে এবং প্রকাশ্যে দেখানো হবে না। ইমেইল সেবা চালু থাকলে সিদ্ধান্তের খবর এই ঠিকানায় পাঠানো হবে; না থাকলে Case ID দিয়ে খোঁজ নিতে হবে।
             </p>
@@ -328,91 +359,106 @@ export function AppealFormRedesigned({ initialCaseId = "" }: { initialCaseId?: s
 
         {/* Reason Selection */}
         <div className="space-y-3">
-          <label className="block text-xs font-bold uppercase tracking-wider text-foreground">
+          <span
+            className="block text-xs font-bold uppercase tracking-wider text-foreground"
+            id="appeal-reason-label"
+          >
             আপিল বা পর্যালোচনার কারণ <span className="text-destructive">*</span>
-          </label>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {APPEAL_REASONS.map((reason) => (
-              <button
-                type="button"
-                key={reason.id}
-                onClick={() => setSelectedReason(reason.id)}
-                className={`group relative flex flex-col items-start p-4 border-2 text-left transition-all ${
-                  selectedReason === reason.id
-                    ? "border-primary bg-primary/5 shadow-[3px_3px_0_var(--primary)]"
-                    : "border-border bg-background hover:border-foreground/50"
-                } ${isPending ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}`}
-                disabled={isPending}
-              >
-                {/* Priority Badge */}
-                {reason.priority && (
-                  <span className="absolute -top-2 -right-2 border-2 border-destructive bg-destructive text-destructive-foreground px-2 py-0.5 text-xs font-bold shadow-[2px_2px_0_rgba(0,0,0,0.2)]">
-                    জরুরি
-                  </span>
-                )}
-
-                <div className="flex items-start justify-between w-full gap-3">
-                  <div className="flex items-start gap-2">
-                    <span className="text-2xl mt-0.5">{reason.icon}</span>
-                    <div>
-                      <span className="block text-sm font-bold text-foreground">{reason.label}</span>
-                      <span className="block text-[13px] text-muted-foreground mt-0.5 leading-relaxed">
-                        {reason.description}
-                      </span>
-                    </div>
-                  </div>
-                  <span
-                    className={`shrink-0 border px-2 py-0.5 text-xs font-bold transition-colors ${
-                      selectedReason === reason.id
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : "border-border bg-card text-muted-foreground"
-                    }`}
+          </span>
+          <RadioGroup
+            aria-labelledby="appeal-reason-label"
+            className="grid gap-3 sm:grid-cols-2"
+            disabled={isPending}
+            onValueChange={(value) =>
+              setSelectedReason(value as AppealFormInput["reason"])
+            }
+            value={selectedReason}
+          >
+            {APPEAL_REASONS.map((reason) => {
+              const selected = selectedReason === reason.id;
+              const inputId = `appeal-reason-${reason.id}`;
+              const ReasonIcon = reason.icon;
+              return (
+                <div className="relative" key={reason.id}>
+                  {/* Priority Badge */}
+                  {reason.priority && (
+                    <span className="absolute -top-2 -right-2 z-20 border-2 border-destructive bg-destructive px-2 py-0.5 text-xs font-bold text-destructive-foreground shadow-hard-sm">
+                      জরুরি
+                    </span>
+                  )}
+                  <RadioGroupItem
+                    aria-label={reason.label}
+                    className="peer absolute right-3 bottom-3 z-10"
+                    id={inputId}
+                    value={reason.id}
+                  />
+                  <Label
+                    className={cn(
+                      "flex h-full cursor-pointer flex-col items-stretch justify-start gap-0 border-2 p-4 pr-10 transition-all select-none",
+                      "peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring",
+                      selected
+                        ? "border-foreground bg-primary/10 shadow-hard-sm"
+                        : "border-border bg-background hover:border-foreground",
+                      isPending && "cursor-not-allowed opacity-50",
+                    )}
+                    htmlFor={inputId}
                   >
-                    {reason.badge}
-                  </span>
+                    <span className="flex w-full items-start justify-between gap-3">
+                      <span className="flex items-start gap-2.5">
+                        <span className="grid size-9 shrink-0 place-items-center border-2 border-border bg-background text-primary">
+                          <ReasonIcon aria-hidden="true" className="size-4" />
+                        </span>
+                        <span>
+                          <StrongText className="block">
+                            {reason.label}
+                          </StrongText>
+                          <span className="mt-0.5 block text-[13px] leading-relaxed font-normal text-muted-foreground">
+                            {reason.description}
+                          </span>
+                        </span>
+                      </span>
+                      <span
+                        className={cn(
+                          "shrink-0 border-2 px-2 py-0.5 text-xs font-bold transition-colors",
+                          selected
+                            ? "border-foreground bg-primary text-primary-foreground"
+                            : "border-border bg-card text-muted-foreground",
+                        )}
+                      >
+                        {reason.badge}
+                      </span>
+                    </span>
+                  </Label>
                 </div>
-
-                {/* Checkmark */}
-                {selectedReason === reason.id && (
-                  <div className="absolute bottom-3 right-3">
-                    <div className="grid size-5 place-items-center border border-primary bg-primary text-primary-foreground">
-                      <CheckCircle2 className="size-3.5" />
-                    </div>
-                  </div>
-                )}
-              </button>
-            ))}
-          </div>
+              );
+            })}
+          </RadioGroup>
         </div>
 
         {/* Description */}
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <label htmlFor="description" className="text-xs font-bold uppercase tracking-wider text-foreground">
+            <FieldLabel htmlFor="description">
               বিস্তারিত বিবরণ ও সংশোধন প্রস্তাব <span className="text-destructive">*</span>
-            </label>
+            </FieldLabel>
             <span className={`text-[13px] tabular-nums ${description.length > 2000 ? "text-destructive font-bold" : "text-muted-foreground"}`}>
               {description.length} / 2000
             </span>
           </div>
-          <textarea
+          <Textarea
+            aria-invalid={!!errors.description}
+            className="resize-none leading-relaxed"
+            disabled={isPending}
             id="description"
-            rows={6}
-            value={description}
             onChange={(e) => {
               setDescription(e.target.value);
               setErrors((prev) => ({ ...prev, description: "" }));
             }}
             placeholder="কোন তথ্যটি সংশোধন করা দরকার, তার রেফারেন্স ও প্রয়োজনীয় ব্যাখ্যা পরিষ্কার ভাষায় উল্লেখ করুন..."
-            className="w-full border-2 border-border bg-background p-3 leading-relaxed text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none transition-colors resize-none"
-            disabled={isPending}
+            rows={6}
+            value={description}
           />
-          {errors.description && (
-            <p className="flex items-center gap-1.5 text-[13px] text-destructive">
-              <AlertCircle className="size-3" />
-              {errors.description}
-            </p>
-          )}
+          <AppealFieldError message={errors.description} />
           <p className="text-[13px] text-muted-foreground">
             প্রমাণপত্র বা দাপ্তরিক আদেশের কোনো লিংক থাকলে বিবরণের ভেতরে উল্লেখ করতে পারেন।
           </p>
@@ -420,42 +466,33 @@ export function AppealFormRedesigned({ initialCaseId = "" }: { initialCaseId?: s
 
         {/* Agreement Checkbox */}
         <div className="flex items-start gap-3 border-2 border-border bg-secondary/30 p-4">
-          <input
-            type="checkbox"
-            id="agreed"
+          <Checkbox
+            aria-invalid={!!errors.agreed}
             checked={agreed}
+            className="mt-0.5"
+            disabled={isPending}
+            id="agreed"
             onChange={(e) => {
               setAgreed(e.target.checked);
               setErrors((prev) => ({ ...prev, agreed: "" }));
             }}
-            className="mt-1 size-4 border-2 border-border cursor-pointer accent-primary"
-            disabled={isPending}
           />
-          <label htmlFor="agreed" className="text-xs leading-relaxed text-foreground cursor-pointer font-medium flex-1">
+          <Label htmlFor="agreed" className="block flex-1 cursor-pointer text-xs leading-relaxed font-medium text-foreground">
             আমি নিশ্চিত করছি যে প্রদত্ত তথ্য সত্য এবং কোনো বিভ্রান্তিকর বা উদ্দেশ্যপ্রণোদিত অসত্য তথ্য উপস্থাপন করিনি। আবেদনটি
             মডারেশন দলের পর্যালোচনার জন্য পাঠানো হবে।
-          </label>
+          </Label>
         </div>
-        {errors.agreed && (
-          <p className="flex items-center gap-1.5 text-[13px] text-destructive -mt-3">
-            <AlertCircle className="size-3" />
-            {errors.agreed}
-          </p>
-        )}
+        <AppealFieldError className="-mt-3" message={errors.agreed} />
       </div>
 
       {/* Form Footer */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-t-2 border-border bg-muted/30 p-5">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-t-2 border-foreground bg-muted/30 p-5">
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <Lock className="size-4 text-primary shrink-0" />
           <span>এই আবেদনটি ওয়েবসাইটে প্রকাশ্যে দেখানো হবে না</span>
         </div>
 
-        <button
-          type="submit"
-          disabled={isPending || !agreed}
-          className="inline-flex items-center gap-2 border-2 border-foreground bg-primary px-6 py-2.5 text-xs font-bold text-primary-foreground shadow-hard transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-x-0 disabled:hover:translate-y-0 disabled:hover:shadow-hard"
-        >
+        <Button disabled={isPending || !agreed} type="submit">
           {isPending ? (
             <>
               <Loader2 className="size-4 animate-spin" />
@@ -467,7 +504,7 @@ export function AppealFormRedesigned({ initialCaseId = "" }: { initialCaseId?: s
               <span>আপিল জমা দিন</span>
             </>
           )}
-        </button>
+        </Button>
       </div>
     </form>
   );

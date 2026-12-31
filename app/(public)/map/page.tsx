@@ -6,10 +6,9 @@ import { AreaMapBoard } from "@/components/sections/map/area-map-board";
 import { MapReadingNotes } from "@/components/sections/map/map-reading-notes";
 import { Button } from "@/components/ui/button";
 import { createPageMetadata } from "@/lib/seo";
-import { getReports } from "@/services";
+import { getAreaStatistics, type AreaStatistics } from "@/services";
 import { DataError } from "@/components/data-state";
 import { userFacingError } from "@/services/_shared/api-error";
-import type { PublicReport } from "@/services/_shared/types";
 
 export const metadata = createPageMetadata({
   title: "নাগরিক টেরিটরি ও এলাকাভিত্তিক ম্যাপ ভিউ",
@@ -19,11 +18,14 @@ export const metadata = createPageMetadata({
 });
 
 export default async function MapPage() {
-  let reports: PublicReport[] = [];
+  let statistics: AreaStatistics | null = null;
   let loadError: string | null = null;
   try {
-    const response = await getReports({ limit: 100 });
-    reports = response?.data ?? [];
+    // Server-side aggregate over all published reports — the old
+    // getReports({ limit: 100 }) client count capped every area at the
+    // latest 100 reports and silently undercounted as volume grew.
+    const response = await getAreaStatistics();
+    statistics = response.data;
   } catch (error) {
     // An outage is not "zero reports in every area".
     loadError = userFacingError(
@@ -41,33 +43,32 @@ export default async function MapPage() {
       title="নাগরিক অভিযোগের এলাকাভিত্তিক ম্যাপ"
       action={
         <div className="flex flex-wrap items-center gap-2.5">
-          <Button
-            asChild
-            variant="outline"
-            className="border-2 border-foreground bg-background px-3.5 py-2 text-xs font-bold text-foreground shadow-hard-sm transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none cursor-pointer"
-          >
+          <Button asChild size="sm" variant="outline">
             <Link href="/statistics">
               <span>পরিসংখ্যান ড্যাশবোর্ড</span>
-              <ArrowRight className="size-3.5 ml-1" />
+              <ArrowRight aria-hidden="true" />
             </Link>
           </Button>
-          <Button
-            asChild
-            className="border-2 border-foreground bg-primary px-3.5 py-2 text-xs font-bold text-primary-foreground shadow-hard-sm transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none cursor-pointer"
-          >
+          <Button asChild size="sm">
             <Link href="/report/new">
-              <Plus className="size-3.5 mr-1" />
+              <Plus aria-hidden="true" />
               <span>অভিযোগ দাখিল করুন</span>
             </Link>
           </Button>
         </div>
       }
     >
-      <div className="space-y-10">
-        {loadError ? (
-          <DataError message={loadError} title="ম্যাপের তথ্য লোড হয়নি" />
+      <div className="space-y-8 sm:space-y-10">
+        {loadError || !statistics ? (
+          <DataError
+            message={
+              loadError ??
+              "এলাকাভিত্তিক তথ্য এখন লোড করা যাচ্ছে না। কিছুক্ষণ পরে আবার চেষ্টা করুন।"
+            }
+            title="ম্যাপের তথ্য লোড হয়নি"
+          />
         ) : (
-          <AreaMapBoard initialReports={reports} />
+          <AreaMapBoard statistics={statistics} />
         )}
         <MapReadingNotes />
       </div>

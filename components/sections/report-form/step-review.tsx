@@ -14,6 +14,8 @@ import { Controller } from "react-hook-form";
 import { CheckCircle2Icon, ShieldCheckIcon, SquarePenIcon } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import {
@@ -30,6 +32,7 @@ import { formatEvidenceSize } from "@/lib/evidence/evidence-file";
 
 import { FieldError } from "./field";
 import { useReportForm } from "./form-context";
+import { MetaLabel, MutedText, StrongText } from "@/components/sections/shared/section-primitives";
 
 const NOT_PROVIDED = "দেওয়া হয়নি";
 
@@ -44,7 +47,7 @@ function SummaryRow({
 }) {
   return (
     <div className="border-b border-border/60 pb-2">
-      <span className="text-[13px] font-bold uppercase tracking-wider text-muted-foreground">
+      <span className="text-xs font-bold tracking-wide text-muted-foreground">
         {label}
       </span>
       <p
@@ -73,20 +76,22 @@ function SummaryGroup({
   return (
     <section className="space-y-2.5">
       <div className="flex items-center justify-between gap-2 border-b-2 border-border pb-1.5">
-        <h5 className="text-[13px] font-bold uppercase tracking-wider text-foreground">
+        <StrongText as="h5" className="tracking-wide">
           {title}
-        </h5>
-        <button
-          className="inline-flex shrink-0 cursor-pointer items-center gap-1 border border-border bg-background px-1.5 py-0.5 text-xs font-bold text-muted-foreground transition-colors hover:border-foreground hover:text-foreground"
+        </StrongText>
+        <Button
+          className="shrink-0"
           onClick={() => goToStep(step)}
+          size="sm"
           type="button"
+          variant="outline"
         >
           <SquarePenIcon aria-hidden="true" className="size-3" />
           সম্পাদনা
           <span className="sr-only"> — {title}</span>
-        </button>
+        </Button>
       </div>
-      <div className="grid gap-3 text-xs sm:grid-cols-2">{children}</div>
+      <div className="grid gap-3.5 text-sm sm:grid-cols-2">{children}</div>
     </section>
   );
 }
@@ -126,21 +131,21 @@ export function StepReview() {
             <span className="grid size-7 shrink-0 place-items-center border-2 border-foreground bg-primary text-primary-foreground">
               <ShieldCheckIcon aria-hidden="true" className="size-4" />
             </span>
-            <h4 className="text-xs font-bold uppercase tracking-wider text-foreground">
+            <StrongText as="h4" className="tracking-wide">
               রিপোর্টের সারসংক্ষেপ
-            </h4>
+            </StrongText>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {scenario && (
               <Badge
-                className="border-primary/40 bg-primary/10 px-2 py-0.5 text-xs font-bold text-primary"
+                
                 variant="outline"
               >
                 {scenario.badge}
               </Badge>
             )}
             <Badge
-              className="border-foreground bg-background px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-foreground"
+              className="uppercase tracking-wider"
               variant="outline"
             >
               চূড়ান্ত যাচাই
@@ -246,15 +251,15 @@ export function StepReview() {
             সংযুক্ত প্রমাণ ({evidenceFiles.length.toLocaleString("bn-BD")}টি)
           </span>
           {evidenceFiles.length === 0 ? (
-            <p className="mt-1 text-xs text-muted-foreground">
+            <MutedText className="mt-1">
               কোনো প্রমাণ ফাইল বেছে নেওয়া হয়নি। প্রমাণ ছাড়াও অভিযোগ জমা
               দেওয়া যায়।
-            </p>
+            </MutedText>
           ) : (
             <ul className="mt-2 space-y-1.5">
               {evidenceFiles.map((file) => (
                 <li
-                  className="flex items-center justify-between gap-3 border border-border bg-muted/20 px-2.5 py-1.5 text-xs"
+                  className="flex min-h-11 items-center justify-between gap-3 border border-border bg-muted/20 px-3 py-2 text-sm"
                   key={`${file.name}-${file.size}`}
                 >
                   <span className="min-w-0 truncate font-medium text-foreground">
@@ -267,24 +272,24 @@ export function StepReview() {
               ))}
             </ul>
           )}
-          <p className="mt-1.5 text-[13px] text-muted-foreground">
+          <MutedText className="mt-1.5">
             জমা দেওয়ার পর ফাইলগুলো আপলোড হবে; প্রতিটি ফাইলের অবস্থা
             সফলতার পাতায় দেখা যাবে।
-          </p>
+          </MutedText>
         </div>
 
         {/* Narrative preview */}
         {narrative && (
           <div className="mt-5 border-t-2 border-border pt-3">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[13px] font-bold uppercase tracking-wider text-muted-foreground">
+              <MetaLabel>
                 বিবরণ পূর্বরূপ
-              </span>
-              <span className="text-xs text-muted-foreground">
+              </MetaLabel>
+              <span className="text-sm text-muted-foreground">
                 {narrative.length.toLocaleString("bn-BD")} অক্ষর
               </span>
             </div>
-            <p className="mt-1 line-clamp-4 border border-border bg-muted/20 p-2.5 text-xs leading-relaxed text-foreground/90">
+            <p className="mt-1 line-clamp-4 border-2 border-border bg-muted/20 p-3 text-sm leading-relaxed text-foreground/90">
               {narrative}
             </p>
           </div>
@@ -293,17 +298,14 @@ export function StepReview() {
 
       {/* Anonymous inbox */}
       <div className="border-2 border-border bg-background p-4 shadow-hard-sm">
-        <label
-          className="flex cursor-pointer items-start gap-3"
-          htmlFor="enableAnonymousInbox"
-        >
+        <div className="flex items-start gap-3">
           <Controller
             control={control}
             name="enableAnonymousInbox"
             render={({ field }) => (
               <Checkbox
                 checked={!!field.value}
-                className="mt-0.5 border-2 border-foreground"
+                className="mt-0.5"
                 id="enableAnonymousInbox"
                 onChange={(e) =>
                   field.onChange((e.target as HTMLInputElement).checked)
@@ -313,32 +315,29 @@ export function StepReview() {
           />
           <span className="space-y-1">
             <Label
-              className="cursor-pointer text-xs font-bold uppercase tracking-wider text-foreground"
+              className="cursor-pointer py-0.5 text-sm font-bold tracking-wide text-foreground"
               htmlFor="enableAnonymousInbox"
             >
               গোপন Inbox চালু রাখুন
             </Label>
-            <span className="block text-[13px] leading-relaxed text-muted-foreground">
+            <MutedText as="span" className="block">
               মডারেটর আপনার পরিচয় না জেনেই অতিরিক্ত তথ্য বা প্রমাণের জন্য যোগাযোগ করতে পারবেন।
-            </span>
+            </MutedText>
           </span>
-        </label>
+        </div>
       </div>
 
       {/* Mandatory consents */}
       <div className="space-y-4 border-2 border-foreground bg-background p-4 shadow-hard-sm sm:p-5">
         <div className="flex items-center gap-2 border-b-2 border-border pb-2.5">
           <CheckCircle2Icon aria-hidden="true" className="size-4 shrink-0 text-primary" />
-          <p className="text-xs font-bold uppercase tracking-wider text-foreground">
+          <StrongText as="p" className="tracking-wide">
             সম্মতি ও নাগরিক দায়বদ্ধতা
-          </p>
+          </StrongText>
         </div>
 
         <div className="space-y-1.5" id="truthAcknowledged">
-          <label
-            className="flex cursor-pointer items-start gap-3"
-            htmlFor="truthAcknowledgedInput"
-          >
+          <div className="flex items-start gap-3">
             <Controller
               control={control}
               name="truthAcknowledged"
@@ -346,7 +345,7 @@ export function StepReview() {
                 <Checkbox
                   aria-invalid={!!errors.truthAcknowledged}
                   checked={!!field.value}
-                  className="mt-0.5 border-2 border-foreground"
+                  className="mt-0.5"
                   id="truthAcknowledgedInput"
                   onChange={(e) =>
                     field.onChange((e.target as HTMLInputElement).checked)
@@ -354,24 +353,21 @@ export function StepReview() {
                 />
               )}
             />
-            <span className="select-none text-xs leading-relaxed text-foreground">
+            <Label className="block flex-1 cursor-pointer py-0.5 text-sm leading-relaxed font-normal text-foreground select-none" htmlFor="truthAcknowledgedInput">
               আমার জানা অনুযায়ী এই তথ্য সত্য ও বস্তুনিষ্ঠ এবং আমি কোনো ব্যক্তিগত গোপন তথ্য
               (যেমন ফোন নম্বর, NID বা ব্যক্তিগত ঠিকানা) উল্লেখ করিনি।{" "}
               <span aria-hidden="true" className="font-bold text-primary">
                 *
               </span>
-            </span>
-          </label>
+            </Label>
+          </div>
           <FieldError className="pl-7">
             {errors.truthAcknowledged?.message}
           </FieldError>
         </div>
 
         <div className="space-y-1.5" id="policyAcknowledged">
-          <label
-            className="flex cursor-pointer items-start gap-3"
-            htmlFor="policyAcknowledgedInput"
-          >
+          <div className="flex items-start gap-3">
             <Controller
               control={control}
               name="policyAcknowledged"
@@ -379,7 +375,7 @@ export function StepReview() {
                 <Checkbox
                   aria-invalid={!!errors.policyAcknowledged}
                   checked={!!field.value}
-                  className="mt-0.5 border-2 border-foreground"
+                  className="mt-0.5"
                   id="policyAcknowledgedInput"
                   onChange={(e) =>
                     field.onChange((e.target as HTMLInputElement).checked)
@@ -387,13 +383,13 @@ export function StepReview() {
                 />
               )}
             />
-            <span className="select-none text-xs leading-relaxed text-foreground">
+            <Label className="block flex-1 cursor-pointer py-0.5 text-sm leading-relaxed font-normal text-foreground select-none" htmlFor="policyAcknowledgedInput">
               আমি শিঘুষ প্ল্যাটফর্মের প্রকাশ ও গোপনীয়তা নীতি পড়েছি এবং মেনে নিচ্ছি।{" "}
               <span aria-hidden="true" className="font-bold text-primary">
                 *
               </span>
-            </span>
-          </label>
+            </Label>
+          </div>
           <FieldError className="pl-7">
             {errors.policyAcknowledged?.message}
           </FieldError>
@@ -401,7 +397,7 @@ export function StepReview() {
       </div>
 
       {/* §13 — hidden honeypot. A real browser leaves this empty. */}
-      <input
+      <Input
         aria-hidden="true"
         autoComplete="off"
         className="hidden"

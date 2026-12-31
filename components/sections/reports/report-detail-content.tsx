@@ -1,14 +1,9 @@
 import { FileText, ShieldCheck } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { CardContent, CardDescription } from "@/components/ui/card";
 import type { PublicReport } from "@/services/_shared/types";
+import { PanelHeader, PanelTitle, SectionCard } from "@/components/sections/shared/section-primitives";
 
 export function ReportDetailContent({ report }: { report: PublicReport }) {
   // If narrative exists, parse it into paragraphs; otherwise fall back to summary
@@ -21,19 +16,19 @@ export function ReportDetailContent({ report }: { report: PublicReport }) {
   const contentBlocks = hasNarrative ? narrativeBlocks : report.summary ? [report.summary] : [];
 
   return (
-    <Card className="border-2 border-foreground bg-card shadow-hard">
+    <SectionCard>
       {/* Dossier Section Header */}
-      <CardHeader className="border-b-2 border-foreground bg-muted/30 p-3.5 sm:p-5">
+      <PanelHeader tone="soft" density="roomy">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className="grid size-6 place-items-center border border-foreground bg-primary/20 text-primary">
+            <span className="grid size-9 shrink-0 place-items-center border border-foreground bg-primary/20 text-primary">
               <FileText className="size-3.5" />
             </span>
             <div>
-              <CardTitle className="font-heading text-base sm:text-lg font-black text-foreground">
+              <PanelTitle className="sm:text-lg">
                 ঘটনার বিবরণ ও নাগরিক পর্যবেক্ষণ
-              </CardTitle>
-              <CardDescription className="text-xs text-muted-foreground">
+              </PanelTitle>
+              <CardDescription className="leading-relaxed">
                 সর্বসাধারণের জন্য যাচাইকৃত ও সংবেদনশীল তথ্যমুক্ত রেকর্ড (Public-Safe Narrative)
               </CardDescription>
             </div>
@@ -41,19 +36,19 @@ export function ReportDetailContent({ report }: { report: PublicReport }) {
 
           <Badge
             variant="outline"
-            className="border-foreground/40 bg-background text-xs font-bold text-muted-foreground"
+            className="text-[13px] whitespace-normal text-muted-foreground"
           >
             <ShieldCheck className="size-3 text-success mr-1" />
             <span>আইনগত ও নাগরিক সংরক্ষণাধীন</span>
           </Badge>
         </div>
-      </CardHeader>
+      </PanelHeader>
 
       <CardContent className="p-4 sm:p-6 space-y-6">
         {/* Unified Clean Story / Narrative (No duplicate summary box) */}
         <div className="space-y-4">
           {contentBlocks.length > 0 ? (
-            <div className="space-y-3.5 text-sm sm:text-base text-foreground/90 leading-relaxed sm:leading-8 font-sans">
+            <div className="space-y-3.5 font-sans text-base leading-8 text-foreground/90">
               {contentBlocks.map((block, index) => (
                 <p
                   key={`content-block-${index}`}
@@ -64,20 +59,20 @@ export function ReportDetailContent({ report }: { report: PublicReport }) {
               ))}
             </div>
           ) : (
-            <div className="text-sm text-muted-foreground italic border-l-2 border-border pl-3.5 py-2">
+            <div className="border-l-2 border-border py-2 pl-3.5 text-sm text-muted-foreground italic">
               এই নথিতে কোনো লিখিত বিবরণ সংরক্ষিত নেই।
             </div>
           )}
         </div>
 
         {/* Compact Industry-Standard Privacy & Civic Notice (Zero wasted space) */}
-        <div className="flex items-center gap-2 pt-2.5 border-t border-border/70 text-[13px] text-muted-foreground leading-snug">
+        <div className="flex items-start gap-2 border-t border-border/70 pt-3 text-sm leading-relaxed text-muted-foreground">
           <ShieldCheck className="size-3.5 text-primary shrink-0" />
           <span>
             ব্যক্তিগত গোপনীয়তা সুরক্ষায় এই নথিটি রিডাক্টেড (Redacted)। এটি নাগরিক অভিজ্ঞতার ডিজিটাল পর্যবেক্ষণ রেকর্ড; চূড়ান্ত আইনি রায় নয়।
           </span>
         </div>
       </CardContent>
-    </Card>
+    </SectionCard>
   );
 }

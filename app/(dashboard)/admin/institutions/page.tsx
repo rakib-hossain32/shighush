@@ -1,6 +1,11 @@
 import Link from "next/link";
 import { ExternalLinkIcon, PlusIcon } from "lucide-react";
 
+import {
+  FilterActions,
+  FilterBar,
+  FilterSearch,
+} from "@/components/admin/admin-controls";
 import { AccessDenied } from "@/components/admin/access-denied";
 import {
   CreateInstitutionForm,
@@ -180,25 +185,17 @@ export default async function AdminInstitutionsPage({ searchParams }: PageProps)
         }
         title="প্রতিষ্ঠান রেজিস্ট্রি"
       >
-        <form
-          action="/admin/institutions"
-          className="flex flex-wrap items-center gap-3 border border-border bg-card p-4"
-          method="GET"
-        >
-          <label className="flex min-w-0 flex-1 items-center gap-2 border border-border bg-background px-3 py-2">
-            <span className="sr-only">প্রতিষ্ঠান খুঁজুন</span>
-            <input
-              className="w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
-              defaultValue={filters.search ?? ""}
-              name="search"
-              placeholder="প্রতিষ্ঠান বা এলাকার নাম"
-              type="search"
-            />
-          </label>
-          <Button size="sm" type="submit">
-            খুঁজুন
-          </Button>
-        </form>
+        <FilterBar action="/admin/institutions">
+          <FilterSearch
+            defaultValue={filters.search ?? undefined}
+            label="প্রতিষ্ঠান খুঁজুন"
+            placeholder="প্রতিষ্ঠান বা এলাকার নাম দিয়ে খুঁজুন..."
+          />
+          <FilterActions
+            resetHref={filters.search ? "/admin/institutions" : undefined}
+            submitLabel="খুঁজুন"
+          />
+        </FilterBar>
       </AdminPageHeader>
 
       {institutionsError && (

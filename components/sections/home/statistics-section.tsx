@@ -12,7 +12,11 @@ import {
 } from "lucide-react";
 import { formatBnPercent, toBnDigits } from "@/lib/format";
 import type { Statistics } from "@/services/_shared/types";
+import { DataError } from "@/components/data-state";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { CardIconTile, CtaLink, HomeEmptyState, HomeSection, SectionHeading, homeCardClassName } from "./home-shared";
+import { SectionContainer } from "@/components/sections/shared/section-primitives";
 
 // Animated counter component with smooth easing and Bengali numeral translation
 function CountUp({
@@ -164,58 +168,41 @@ export function StatisticsSection({
 }) {
   const statsData = statistics ? buildStats(statistics) : [];
   return (
-    <section
-      id="statistics"
-      className="relative border-b-2 border-border bg-card/60 py-14 sm:py-20 lg:py-24"
-    >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <HomeSection id="statistics" tone="card-strong" className="lg:py-24">
+      <SectionContainer>
         {/* Section Header */}
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-2xl">
-            <div className="inline-flex items-center gap-2 border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-bold tracking-wider text-primary">
-              <Sparkles className="size-3.5" />
-              <span>০২ — শিবচরের নাগরিক ডেটা ড্যাশবোর্ড</span>
-            </div>
-            <h2 className="mt-4 text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl lg:text-5xl">
-              সংখ্যায় তুলে ধরা বাস্তব চিত্র।
-            </h2>
-            <p className="mt-3 text-sm leading-relaxed text-muted-foreground sm:text-base">
-              শিবচরের বিভিন্ন ইউনিয়ন থেকে জমা হওয়া নাগরিক অভিযোগ, সেবা ভোগান্তি ও
-              দাপ্তরিক অনিয়মের তথ্যভিত্তিক পরিসংখ্যান।
-            </p>
+            <SectionHeading
+              icon={Sparkles}
+              eyebrow="০২ — শিবচরের নাগরিক ডেটা ড্যাশবোর্ড"
+              title="সংখ্যায় তুলে ধরা বাস্তব চিত্র।"
+              description="শিবচরের বিভিন্ন ইউনিয়ন থেকে জমা হওয়া নাগরিক অভিযোগ, সেবা ভোগান্তি ও দাপ্তরিক অনিয়মের তথ্যভিত্তিক পরিসংখ্যান।"
+            />
           </div>
 
           <div className="shrink-0">
-            <Link
-              href="/statistics"
-              className="inline-flex items-center gap-2 border border-border bg-background px-4 py-2.5 text-sm font-semibold text-foreground transition-all hover:border-primary hover:bg-muted hover:text-primary shadow-xs cursor-pointer"
-            >
-              <span>পূর্ণাঙ্গ তুলনামূলক বিশ্লেষণ</span>
-              <ArrowUpRight className="size-4" />
-            </Link>
+            <Button asChild variant="outline">
+              <Link href="/statistics">
+                <span>পূর্ণাঙ্গ তুলনামূলক বিশ্লেষণ</span>
+                <ArrowUpRight className="size-4" />
+              </Link>
+            </Button>
           </div>
         </div>
 
         {statistics === null ? (
-          <div
-            className="mt-8 border-2 border-destructive/50 bg-background p-6 text-center shadow-hard sm:mt-10 sm:p-8"
-            role="alert"
-          >
-            <p className="font-heading text-base font-extrabold text-foreground">
-              পরিসংখ্যান এখন লোড করা যাচ্ছে না
-            </p>
-            <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-muted-foreground sm:text-sm">
-              সার্ভারের সঙ্গে সংযোগ করা যায়নি, তাই কোনো সংখ্যা দেখানো হচ্ছে
-              না। অনুমানভিত্তিক সংখ্যা প্রকাশ করা হয় না — কিছুক্ষণ পরে আবার
-              দেখুন।
-            </p>
-            <Link
-              className="mt-4 inline-flex items-center gap-1.5 border-2 border-foreground bg-primary px-4 py-2 text-xs font-bold text-primary-foreground shadow-hard-sm transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
-              href="/statistics"
-            >
-              পরিসংখ্যান পাতায় যান
-              <ArrowUpRight aria-hidden="true" className="size-3.5" />
-            </Link>
+          <div className="mt-8 sm:mt-10">
+            <DataError
+              title="পরিসংখ্যান এখন লোড করা যাচ্ছে না"
+              message="সার্ভারের সঙ্গে সংযোগ করা যায়নি, তাই কোনো সংখ্যা দেখানো হচ্ছে না। অনুমানভিত্তিক সংখ্যা প্রকাশ করা হয় না।"
+              action={
+                <CtaLink href="/statistics" size="sm" className="text-xs">
+                  পরিসংখ্যান পাতায় যান
+                  <ArrowUpRight aria-hidden="true" className="size-3.5" />
+                </CtaLink>
+              }
+            />
           </div>
         ) : (
         <div className="mt-8 sm:mt-10 grid grid-cols-2 gap-2.5 sm:gap-4 md:grid-cols-4 lg:gap-6">
@@ -226,8 +213,8 @@ export function StatisticsSection({
               <div
                 key={stat.label}
                 className={cn(
-                  "group relative flex flex-col justify-between border-2 border-border bg-background p-3.5 sm:p-4.5 md:p-5 lg:p-6 transition-all duration-300",
-                  "hover:-translate-y-1 hover:border-foreground/60 hover:shadow-hard sm:hover:shadow-hard",
+                  homeCardClassName,
+                  "bg-background p-3.5 hover:border-foreground/60 sm:p-4.5 md:p-5 lg:p-6",
                 )}
               >
                 {/* Top Accent Strip */}
@@ -236,14 +223,14 @@ export function StatisticsSection({
                 <div>
                   {/* Card Header: Icon & Category Badge */}
                   <div className="flex items-center justify-between gap-1.5">
-                    <div
+                    <CardIconTile
+                      icon={Icon}
                       className={cn(
-                        "grid size-8 place-items-center border bg-muted/50 transition-colors group-hover:border-primary group-hover:bg-primary/10 group-hover:text-primary sm:size-9 md:size-10",
+                        "size-8 bg-muted/50 min-[400px]:size-8 sm:size-9 md:size-10",
                         stat.accent,
                       )}
-                    >
-                      <Icon className="size-4 sm:size-4.5 md:size-5" />
-                    </div>
+                      iconClassName="size-4 min-[400px]:size-4 sm:size-4.5 md:size-5"
+                    />
                     <span className=" text-xs font-bold uppercase tracking-wider text-muted-foreground sm:text-xs">
                       {toBnDigits(`0${index + 1}`)}
                     </span>
@@ -285,10 +272,10 @@ export function StatisticsSection({
 
         )}
         {statistics !== null && statistics.totals.reports === 0 ? (
-          <p className="mt-6 border border-dashed border-border bg-background p-4 text-center text-xs text-muted-foreground sm:text-sm">
-            এখনো কোনো রিপোর্ট প্রকাশিত হয়নি — প্রকাশিত রিপোর্ট জমা হলেই
-            সংখ্যাগুলো হালনাগাদ হবে।
-          </p>
+          <HomeEmptyState
+            className="mt-6 p-4"
+            message="এখনো কোনো রিপোর্ট প্রকাশিত হয়নি — প্রকাশিত রিপোর্ট জমা হলেই সংখ্যাগুলো হালনাগাদ হবে।"
+          />
         ) : null}
 
         {/* Section Bottom Assurance Banner */}
@@ -303,14 +290,16 @@ export function StatisticsSection({
               আদালতের চূড়ান্ত আইনি রায় নয়।
             </p>
           </div>
-          <Link
-            href="/methodology"
-            className="text-xs font-semibold text-primary underline-offset-4 hover:underline whitespace-nowrap"
+          <Button
+            asChild
+            variant="link"
+            size="xs"
+            className="h-auto shrink-0 px-0 whitespace-nowrap"
           >
-            যাচাই পদ্ধতি পড়ুন →
-          </Link>
+            <Link href="/methodology">যাচাই পদ্ধতি পড়ুন →</Link>
+          </Button>
         </div>
-      </div>
-    </section>
+      </SectionContainer>
+    </HomeSection>
   );
 }

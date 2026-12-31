@@ -28,6 +28,7 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import { Input } from "@/components/ui/input";
+import { RadioGroup } from "@/components/ui/radio-group";
 import {
   MONEY_TYPES,
   MONEY_TYPE_META,
@@ -42,9 +43,11 @@ import {
   FormSection,
   OptionalBadge,
   FIELD_INPUT,
+  RadioTile,
   describedBy,
 } from "./field";
 import { useReportForm } from "./form-context";
+import { MetaLabel, MutedText } from "@/components/sections/shared/section-primitives";
 
 /** Empty strings and unparseable input become `undefined`, not `NaN`. */
 const parseOptionalNumber = (val: unknown) => {
@@ -76,49 +79,33 @@ function MoneyTypeChoice({
       control={form.control}
       name="moneyType"
       render={({ field }) => (
-        <div
+        <RadioGroup
           aria-invalid={invalid || undefined}
           aria-label="টাকা চাওয়া হয়েছে না দেওয়া হয়েছে"
           className={cn(
             "grid gap-2",
-            options.length > 2 ? "grid-cols-3" : "grid-cols-2",
+            options.length > 2
+              ? "grid-cols-1 min-[440px]:grid-cols-3"
+              : "grid-cols-2",
           )}
           id="moneyType"
-          role="radiogroup"
+          name="moneyType"
+          onBlur={field.onBlur}
+          onValueChange={(value) => field.onChange(value)}
+          ref={field.ref}
+          value={field.value ?? ""}
         >
-          {options.map((type, idx) => {
-            const selected = field.value === type;
-            const inputId = `moneyType-${type}`;
-
-            return (
-              <label className="relative block cursor-pointer" key={type} htmlFor={inputId}>
-                <input
-                  checked={selected}
-                  className="peer sr-only"
-                  id={inputId}
-                  name="moneyType"
-                  onBlur={field.onBlur}
-                  onChange={() => field.onChange(type)}
-                  ref={idx === 0 ? field.ref : undefined}
-                  type="radio"
-                  value={type}
-                />
-                <span
-                  className={cn(
-                    "flex h-11 items-center justify-center border-2 px-2 text-center text-xs font-bold transition-all",
-                    "peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring",
-                    selected
-                      ? "border-foreground bg-primary text-primary-foreground shadow-hard-sm"
-                      : "border-border bg-background text-foreground hover:border-foreground",
-                    invalid && !selected && "border-destructive/50",
-                  )}
-                >
-                  {MONEY_TYPE_META[type as MoneyType].label}
-                </span>
-              </label>
-            );
-          })}
-        </div>
+          {options.map((type) => (
+            <RadioTile
+              id={`moneyType-${type}`}
+              invalid={invalid}
+              key={type}
+              label={MONEY_TYPE_META[type as MoneyType].label}
+              selected={field.value === type}
+              value={type}
+            />
+          ))}
+        </RadioGroup>
       )}
     />
   );
@@ -153,7 +140,7 @@ function MoneyFields({ required }: { required: boolean }) {
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2">
         <Field
           error={errors.moneyAmount?.message}
           id="moneyAmount"
@@ -181,7 +168,7 @@ function MoneyFields({ required }: { required: boolean }) {
         </Field>
 
         <div className="space-y-2">
-          <span className="block text-xs font-bold uppercase tracking-wider text-foreground">
+          <span className="block text-[13px] leading-snug font-bold tracking-wide text-foreground sm:text-sm">
             টাকা চাওয়া হয়েছে না দেওয়া হয়েছে?
             {required && (
               <>
@@ -242,9 +229,9 @@ function MoneyFields({ required }: { required: boolean }) {
           className="flex flex-wrap items-center gap-x-2 gap-y-1 border-2 border-foreground bg-primary/10 px-3 py-2"
         >
           <ReceiptIcon aria-hidden="true" className="size-3.5 shrink-0 text-primary" />
-          <span className="text-[13px] font-bold uppercase tracking-wider text-muted-foreground">
+          <MetaLabel>
             সরকারি ফির অতিরিক্ত
-          </span>
+          </MetaLabel>
           <span className="text-sm font-extrabold tabular-nums text-foreground">
             {bdt(overcharge)}
           </span>
@@ -270,19 +257,19 @@ function DisclosureHeader({
   open: boolean;
 }) {
   return (
-    <CollapsibleTrigger className="flex w-full cursor-pointer items-start justify-between gap-3 p-3.5 text-left transition-colors hover:bg-muted/40">
+    <CollapsibleTrigger className="flex min-h-14 w-full cursor-pointer items-start justify-between gap-3 p-4 text-left transition-colors hover:bg-muted/40">
       <span className="flex min-w-0 items-start gap-2.5">
         <span className="grid size-7 shrink-0 place-items-center border-2 border-border bg-background text-primary">
           <Icon aria-hidden="true" className="size-3.5" />
         </span>
         <span className="min-w-0">
-          <span className="block text-xs font-bold uppercase tracking-wider text-foreground">
+          <span className="block text-[13px] leading-snug font-bold tracking-wide text-foreground sm:text-sm">
             {title}
           </span>
           {note && (
-            <span className="mt-0.5 block text-[13px] leading-relaxed text-muted-foreground">
+            <MutedText as="span" className="mt-0.5 block">
               {note}
-            </span>
+            </MutedText>
           )}
         </span>
       </span>
@@ -348,19 +335,19 @@ export function StepDetails() {
         <span className="grid size-8 shrink-0 place-items-center border-2 border-foreground bg-background text-primary">
           <InfoIcon aria-hidden="true" className="size-4" />
         </span>
-        <div className="min-w-0 space-y-1 text-xs">
+        <div className="min-w-0 space-y-1 text-sm">
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-bold text-foreground">
               {scenario ? scenario.title : "অতিরিক্ত তথ্য"}
             </span>
             <Badge
-              className="border-foreground bg-background px-1.5 py-0 text-xs font-bold"
+              
               variant="outline"
             >
               {needsMoney ? "আর্থিক অভিযোগ" : "প্রশাসনিক / আচরণগত অভিযোগ"}
             </Badge>
           </div>
-          <p className="leading-relaxed text-muted-foreground">
+          <MutedText>
             {needsMoney
               ? "এই ধরনের অভিযোগে অর্থের সুনির্দিষ্ট অঙ্ক ও লেনদেনের মাধ্যম উল্লেখ করা তদন্তের জন্য অত্যন্ত গুরুত্বপূর্ণ।"
               : isHarassment
@@ -368,7 +355,7 @@ export function StepDetails() {
                 : isServiceDenial
                   ? "সেবা-বঞ্চনার ক্ষেত্রে কোন সেবাটি কত দিন ধরে আটকে রাখা হয়েছে এবং আবেদন নম্বর জানা থাকলে তা উল্লেখ করুন।"
                   : "এই ধাপের তথ্যগুলো ঐচ্ছিক। যত বেশি তথ্য দেবেন, অভিযোগের সত্যতা যাচাই তত সহজ হবে।"}
-          </p>
+          </MutedText>
         </div>
       </div>
 
@@ -377,7 +364,7 @@ export function StepDetails() {
         <FormSection
           badge={
             <Badge
-              className="border-primary/40 bg-primary/10 px-2 py-0.5 text-xs font-bold text-primary"
+              
               variant="outline"
             >
               প্রয়োজনীয় তথ্য
@@ -412,7 +399,7 @@ export function StepDetails() {
         <FormSection
           badge={
             <Badge
-              className="border-foreground bg-background px-2 py-0.5 text-xs font-bold"
+              
               variant="outline"
             >
               সেবা-বঞ্চনা ট্র্যাক করতে সহায়ক
@@ -462,7 +449,7 @@ export function StepDetails() {
       <FormSection
         badge={
           <Badge
-            className="border-border px-1.5 py-0 text-xs font-normal"
+            
             variant="outline"
           >
             পদবি যথেষ্ট (নাম ঐচ্ছিক)

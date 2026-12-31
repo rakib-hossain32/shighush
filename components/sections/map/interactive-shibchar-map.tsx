@@ -1,21 +1,41 @@
 "use client";
 
 import * as React from "react";
-import { Compass, Layers, MapPin, ZoomIn, ZoomOut, RotateCcw } from "lucide-react";
+import { Minus, Plus, RotateCcw } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import { toBnDigits } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import type { AreaStats } from "@/services/map/map.service";
+import type { MapAreaStats } from "./area-stats";
+import { mapCanvasClass } from "./map-styles";
 
 interface InteractiveShibcharMapProps {
-  areas: AreaStats[];
-  selectedArea: AreaStats | null;
-  onSelectArea: (area: AreaStats) => void;
-  hoveredArea: AreaStats | null;
-  onHoverArea: (area: AreaStats | null) => void;
+  areas: MapAreaStats[];
+  selectedArea: MapAreaStats | null;
+  onSelectArea: (area: MapAreaStats) => void;
+  hoveredArea: MapAreaStats | null;
+  onHoverArea: (area: MapAreaStats | null) => void;
   filterType: "all" | "পৌরসভা" | "ইউনিয়ন";
 }
 
+const ZOOM_STEPS = [0.85, 1, 1.25, 1.5] as const;
+
+const LEGEND = [
+  { label: "পৌরসভা", swatch: "bg-primary" },
+  { label: "অভিযোগ আছে", swatch: "bg-foreground" },
+  { label: "০ অভিযোগ", swatch: "bg-background" },
+] as const;
+
+/**
+ * Stylised territory map: one tappable node per union/municipality.
+ * Declutter rules (mobile-first):
+ * - name labels show only for the municipality, the selected/hovered node,
+ *   and — from `sm` up — every node; on phones the count badge + the
+ *   selected-area bar carry the meaning instead of 19 overlapping labels.
+ * - every node is a ≥44px touch target even though the visible pin is small.
+ * - the pulse animation runs on the single selected node only
+ *   (motion-safe), not on every hotspot at once.
+ */
 export function InteractiveShibcharMap({
   areas,
   selectedArea,
@@ -24,212 +44,167 @@ export function InteractiveShibcharMap({
   onHoverArea,
   filterType,
 }: InteractiveShibcharMapProps) {
-  const [zoomLevel, setZoomLevel] = React.useState(1);
-
-  const handleZoomIn = () => setZoomLevel((prev) => Math.min(prev + 0.25, 2));
-  const handleZoomOut = () => setZoomLevel((prev) => Math.max(prev - 0.25, 0.75));
-  const handleResetZoom = () => setZoomLevel(1);
-
-  // Maximum report count for relative sizing
-  const maxReports = Math.max(...areas.map((a) => a.reportCount), 1);
+  const [zoomIndex, setZoomIndex] = React.useState(1);
+  const zoom = ZOOM_STEPS[zoomIndex];
 
   return (
-    <div className="relative w-full h-[460px] sm:h-[580px] lg:h-[620px] border-2 border-foreground bg-[#FBF9F4] dark:bg-[#121417] overflow-hidden select-none shadow-hard">
-      {/* Map Backdrop Grid & River Geography Indicator */}
+    <div
+      className={cn(
+        "relative w-full overflow-hidden border-2 border-foreground bg-card select-none",
+        mapCanvasClass,
+      )}
+    >
+      {/* Paper dot grid + river/highway geography, kept faint */}
       <div
-        className="absolute inset-0 opacity-20 pointer-events-none"
-        style={{
-          backgroundImage: `radial-gradient(var(--foreground) 1px, transparent 1px)`,
-          backgroundSize: "24px 24px",
-        }}
+        aria-hidden
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(var(--foreground)_1px,transparent_1px)] bg-[size:22px_22px] opacity-[0.14]"
       />
-
-      {/* Stylized River Corridor (Padma River on North-East) */}
       <svg
-        className="absolute inset-0 w-full h-full pointer-events-none opacity-40 dark:opacity-20"
-        viewBox="0 0 100 100"
+        aria-hidden
+        className="pointer-events-none absolute inset-0 h-full w-full opacity-35"
         preserveAspectRatio="none"
+        viewBox="0 0 100 100"
       >
         <path
+          className="text-info/40"
           d="M 10,0 Q 30,10 60,8 T 100,2 L 100,0 Z"
           fill="currentColor"
-          className="text-info/30"
         />
         <path
-          d="M 0,15 Q 40,8 85,2"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          strokeDasharray="2,2"
-          className="text-info/40"
-        />
-        {/* Express Highway Corridor Line */}
-        <path
+          className="text-primary/60"
           d="M 20,100 L 50,45 L 75,0"
           fill="none"
           stroke="currentColor"
-          strokeWidth="1.2"
           strokeDasharray="3,3"
-          className="text-primary/70"
+          strokeWidth="1"
         />
       </svg>
 
-      {/* Floating Map Controls & Badges */}
-      <div className="absolute top-3 left-3 z-20 flex flex-col gap-2">
-        <div className="flex items-center gap-1.5 border border-foreground bg-background/95 px-2.5 py-1 text-[13px] font-bold text-foreground shadow-hard-sm">
-          <Layers className="size-3 text-primary" />
-          <span>টেরিটরি ভিউ (১৯টি প্রশাসনিক অঞ্চল)</span>
-        </div>
-        <div className="hidden sm:inline-flex items-center gap-1 border border-border bg-muted/90 px-2 py-0.5 text-xs text-muted-foreground">
-          <Compass className="size-3 text-primary" />
-          <span>উত্তর-পূর্বে পদ্মা নদী ও এক্সপ্রেসওয়ে</span>
-        </div>
-      </div>
-
-      {/* Zoom / Pan Action Bar */}
-      <div className="absolute top-3 right-3 z-20 flex items-center gap-1 bg-background border-2 border-foreground p-1 shadow-hard-sm">
+      {/* Zoom controls — one compact toolbar, top-right */}
+      <div className="absolute top-3 right-3 z-20 flex items-center gap-0.5 border-2 border-foreground bg-background p-0.5 shadow-hard-sm">
         <Button
+          aria-label="ম্যাপ ছোট করুন"
+          disabled={zoomIndex === 0}
+          onClick={() => setZoomIndex((i) => Math.max(0, i - 1))}
+          size="icon-sm"
+          type="button"
           variant="ghost"
-          size="icon"
-          onClick={handleZoomIn}
-          className="size-7 hover:bg-muted text-foreground cursor-pointer"
-          title="Zoom In"
         >
-          <ZoomIn className="size-3.5" />
+          <Minus aria-hidden />
         </Button>
         <Button
+          aria-label="জুম আগের অবস্থায় ফেরান"
+          disabled={zoomIndex === 1}
+          onClick={() => setZoomIndex(1)}
+          size="icon-sm"
+          type="button"
           variant="ghost"
-          size="icon"
-          onClick={handleZoomOut}
-          className="size-7 hover:bg-muted text-foreground cursor-pointer"
-          title="Zoom Out"
         >
-          <ZoomOut className="size-3.5" />
+          <RotateCcw aria-hidden />
         </Button>
         <Button
+          aria-label="ম্যাপ বড় করুন"
+          disabled={zoomIndex === ZOOM_STEPS.length - 1}
+          onClick={() =>
+            setZoomIndex((i) => Math.min(ZOOM_STEPS.length - 1, i + 1))
+          }
+          size="icon-sm"
+          type="button"
           variant="ghost"
-          size="icon"
-          onClick={handleResetZoom}
-          className="size-7 hover:bg-muted text-foreground cursor-pointer"
-          title="Reset"
         >
-          <RotateCcw className="size-3.5" />
+          <Plus aria-hidden />
         </Button>
       </div>
 
-      {/* Legend Ribbon at Bottom Left */}
-      <div className="absolute bottom-3 left-3 z-20 bg-background/95 border-2 border-foreground p-2 text-xs font-bold shadow-hard-sm space-y-1">
-        <div className="text-muted-foreground text-xs uppercase tracking-wider">ঘনত্ব নির্দেশক:</div>
-        <div className="flex items-center gap-3">
-          <span className="flex items-center gap-1">
-            <span className="size-2.5 border border-foreground bg-primary" />
-            <span>পৌরসভা</span>
-          </span>
-          <span className="flex items-center gap-1">
-            <span className="size-2.5 border border-foreground bg-foreground text-background" />
-            <span>সক্রিয় অভিযোগ</span>
-          </span>
-          <span className="flex items-center gap-1">
-            <span className="size-2.5 border border-foreground/50 bg-muted" />
-            <span>০ অভিযোগ</span>
-          </span>
-        </div>
-      </div>
-
-      {/* Main Vector / Node Territory Map Container with Zoom Transform */}
-      <div
-        className="w-full h-full transition-transform duration-300 ease-out origin-center"
-        style={{ transform: `scale(${zoomLevel})` }}
+      {/* Legend — single quiet strip, bottom-left */}
+      <ul
+        aria-label="ম্যাপের চিহ্নের অর্থ"
+        className="absolute bottom-3 left-3 z-20 flex items-center gap-3 border-2 border-foreground bg-background/95 px-2.5 py-1.5 text-xs font-bold shadow-hard-sm"
       >
-        <div className="relative w-full h-full">
-          {/* Territory Hotspot Nodes */}
+        {LEGEND.map((item) => (
+          <li className="flex items-center gap-1.5" key={item.label}>
+            <span
+              aria-hidden
+              className={cn("size-2.5 border border-foreground", item.swatch)}
+            />
+            {item.label}
+          </li>
+        ))}
+      </ul>
+
+      {/* Nodes */}
+      <div
+        className="h-full w-full origin-center transition-transform duration-300 ease-out motion-reduce:transition-none"
+        style={{ transform: `scale(${zoom})` }}
+      >
+        <div className="relative h-full w-full">
           {areas.map((area) => {
             const isSelected = selectedArea?.slug === area.slug;
             const isHovered = hoveredArea?.slug === area.slug;
             const isMunicipality = area.type === "পৌরসভা";
-            const isFilteredOut = filterType !== "all" && area.type !== filterType;
-
+            const isFilteredOut =
+              filterType !== "all" && area.type !== filterType;
             const hasReports = area.reportCount > 0;
-            const intensityRatio = maxReports > 0 ? area.reportCount / maxReports : 0;
+            const showLabel = isSelected || isHovered || isMunicipality;
 
             return (
-              <button
+              <Button
                 aria-label={`${area.nameBn}: ${toBnDigits(area.reportCount)}টি অভিযোগ${isSelected ? " (নির্বাচিত)" : ""}`}
                 aria-pressed={isSelected}
+                className={cn(
+                  // ≥44px touch target; the visible pin inside is smaller.
+                  "group absolute z-10 size-11 flex-col gap-0 border-transparent bg-transparent px-0 py-0 shadow-none transition-opacity duration-200 hover:translate-x-0 hover:translate-y-0 hover:bg-transparent hover:shadow-none active:translate-x-0 active:translate-y-0",
+                  isSelected && "z-30",
+                  isFilteredOut && "pointer-events-none opacity-20",
+                )}
                 key={area.slug}
                 onBlur={() => onHoverArea(null)}
                 onClick={() => onSelectArea(area)}
                 onFocus={() => onHoverArea(area)}
                 onMouseEnter={() => onHoverArea(area)}
                 onMouseLeave={() => onHoverArea(null)}
-                tabIndex={isFilteredOut ? -1 : 0}
-                type="button"
                 style={{
                   left: `${area.coordinates.x}%`,
                   top: `${area.coordinates.y}%`,
                   transform: "translate(-50%, -50%)",
                 }}
-                className={cn(
-                  "absolute z-10 cursor-pointer transition-all duration-200 group flex flex-col items-center",
-                  isFilteredOut && "pointer-events-none scale-75 opacity-25"
-                )}
+                tabIndex={isFilteredOut ? -1 : 0}
+                type="button"
+                variant="ghost"
               >
-                {/* Hotspot Pulse Ring for High-Density Hotspots */}
-                {hasReports && (
+                {isSelected && (
                   <span
-                    className={cn(
-                      "absolute rounded-full pointer-events-none animate-ping opacity-30",
-                      isMunicipality ? "bg-primary" : "bg-destructive"
-                    )}
-                    style={{
-                      width: `${24 + intensityRatio * 20}px`,
-                      height: `${24 + intensityRatio * 20}px`,
-                      animationDuration: "3s",
-                    }}
+                    aria-hidden
+                    className="absolute size-9 rounded-full bg-primary/40 motion-safe:animate-ping"
                   />
                 )}
-
-                {/* Main Node Pin/Button */}
-                <div
+                <span
                   className={cn(
-                    "relative flex items-center justify-center border-2 transition-all",
+                    "relative grid place-items-center border-2 font-mono font-black transition-transform duration-200",
                     isMunicipality
-                      ? "size-8 sm:size-9 border-foreground bg-primary text-primary-foreground shadow-hard-sm"
+                      ? "size-9 border-foreground bg-primary text-xs text-primary-foreground shadow-hard-sm"
                       : hasReports
-                        ? "size-6 sm:size-7 border-foreground bg-foreground text-background shadow-hard-sm"
-                        : "size-5 sm:size-6 border-foreground/60 bg-background text-foreground/80 shadow-hard-sm",
-                    isSelected && "ring-2 ring-primary ring-offset-2 scale-110 z-30 shadow-hard bg-primary text-primary-foreground",
-                    isHovered && !isSelected && "scale-110 z-20"
+                        ? "size-7 border-foreground bg-foreground text-xs text-background shadow-hard-sm"
+                        : "size-6 border-foreground/50 bg-background text-[10px] text-muted-foreground",
+                    (isSelected || isHovered) && "scale-110",
+                    isSelected &&
+                      "border-foreground bg-primary text-primary-foreground shadow-hard",
                   )}
                 >
-                  {isMunicipality ? (
-                    <MapPin className="size-4" />
-                  ) : (
-                    <span className="text-xs font-black font-mono">
-                      {hasReports ? toBnDigits(area.reportCount) : "•"}
-                    </span>
-                  )}
-                </div>
-
-                {/* Area Title Tag */}
-                <div
+                  {hasReports ? toBnDigits(area.reportCount) : "০"}
+                </span>
+                <span
                   className={cn(
-                    "mt-1 px-1.5 py-0.5 text-xs sm:text-[13px] font-bold border whitespace-nowrap transition-all shadow-sm",
+                    "pointer-events-none absolute top-full left-1/2 mt-0.5 -translate-x-1/2 border px-1.5 py-px text-xs font-bold whitespace-nowrap",
+                    showLabel ? "block" : "hidden sm:block",
                     isSelected
-                      ? "border-foreground bg-foreground text-background font-black shadow-hard-sm"
-                      : isMunicipality
-                        ? "border-foreground bg-primary text-primary-foreground font-black"
-                        : "border-border bg-background/95 text-foreground group-hover:border-foreground group-hover:bg-primary/20"
+                      ? "border-foreground bg-foreground text-background shadow-hard-sm"
+                      : "border-border bg-background/95 text-foreground",
                   )}
                 >
-                  <span>{area.nameBn}</span>
-                  {hasReports && (
-                    <span className="ml-1 text-xs opacity-75 font-mono">
-                      ({toBnDigits(area.reportCount)})
-                    </span>
-                  )}
-                </div>
-              </button>
+                  {area.nameBn}
+                </span>
+              </Button>
             );
           })}
         </div>

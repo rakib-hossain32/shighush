@@ -1,19 +1,21 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { AlertCircle, ArrowLeft, KeyRound, LockKeyhole, Trash2 } from "lucide-react";
+import { AlertCircle, ArrowLeft, LockKeyhole, Trash2 } from "lucide-react";
 import type { Metadata } from "next";
 
 import { PageFrame } from "@/components/page-frame";
 import { CaseStatusTimeline } from "@/components/sections/track/case-status-timeline";
+import { TrackTokenForm } from "@/components/sections/track/track-token-form";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { createPageMetadata } from "@/lib/seo";
 import { readTrackToken } from "@/lib/track/track-session";
 import { getReportByCase } from "@/services";
 import { userFacingError } from "@/services/_shared/api-error";
 import type { CaseTrackResult } from "@/services/reports/reports.service";
 
-import { beginTrackingFormAction, clearTrackingAction } from "../actions";
+import { clearTrackingAction } from "../actions";
 
 type CaseStatusPageProps = {
   params: Promise<{ caseId: string }>;
@@ -60,65 +62,38 @@ export default async function CaseStatusPage({ params, searchParams }: CaseStatu
         title={`টোকেন আবশ্যক: ${caseId}`}
       >
         <div className="mx-auto max-w-lg space-y-6">
-          <div className="border-2 border-border bg-card p-6 shadow-hard">
-            <div className="flex items-center gap-3 border-b-2 border-border pb-4">
-              <span className="grid size-10 place-items-center border border-border bg-background text-primary">
-                <LockKeyhole aria-hidden="true" className="size-5" />
-              </span>
-              <div>
-                <span className="font-mono text-xs font-bold tracking-wider text-primary uppercase">
-                  Authentication required
+          <Card>
+            <CardContent>
+              <div className="flex items-center gap-3 border-b-2 border-border pb-4">
+                <span className="grid size-10 place-items-center border-2 border-foreground bg-background text-primary shadow-hard-sm">
+                  <LockKeyhole aria-hidden="true" className="size-5" />
                 </span>
-                <h2 className="mt-0.5 font-heading text-lg font-bold text-foreground">
-                  Secret Token প্রদান করুন
-                </h2>
+                <div>
+                  <span className="font-mono text-xs font-bold tracking-wider text-primary uppercase">
+                    Authentication required
+                  </span>
+                  <h2 className="mt-0.5 font-heading text-lg font-bold text-foreground">
+                    Secret Token প্রদান করুন
+                  </h2>
+                </div>
               </div>
-            </div>
 
-            <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
-              অভিযোগ দাখিলের সময় আপনাকে একটি গোপন{" "}
-              <strong className="text-foreground">Secret Token</strong>{" "}
-              দেওয়া হয়েছিল। সুরক্ষার স্বার্থে টোকেন ছাড়া কোনো কেসের
-              অগ্রগতি দেখা সম্ভব নয়। টোকেনটি কারও সঙ্গে শেয়ার করবেন না।
-            </p>
+              <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
+                অভিযোগ দাখিলের সময় আপনাকে একটি গোপন{" "}
+                <strong className="text-foreground">Secret Token</strong>{" "}
+                দেওয়া হয়েছিল। সুরক্ষার স্বার্থে টোকেন ছাড়া কোনো কেসের
+                অগ্রগতি দেখা সম্ভব নয়। টোকেনটি কারও সঙ্গে শেয়ার করবেন না।
+              </p>
 
-            <form action={beginTrackingFormAction} className="mt-5 space-y-4">
-              <input name="caseId" type="hidden" value={caseId} />
-              <div className="space-y-1.5">
-                <label
-                  className="text-xs font-bold tracking-wider text-foreground uppercase"
-                  htmlFor="tokenInput"
-                >
-                  Secret Token লিখুন
-                </label>
-                <input
-                  autoComplete="current-password"
-                  className="h-10 w-full border-2 border-border bg-background px-3 font-mono text-sm text-foreground placeholder:text-muted-foreground focus:border-foreground focus:outline-none"
-                  id="tokenInput"
-                  name="token"
-                  placeholder="••••••••••••••••••••••••"
-                  required
-                  type="password"
+              <div className="mt-5">
+                <TrackTokenForm
+                  backHref="/track"
+                  fixedCaseId={caseId}
+                  submitLabel="যাচাই করুন"
                 />
               </div>
-
-              <div className="flex items-center justify-between pt-2">
-                <Button asChild size="sm" variant="ghost">
-                  <Link href="/track">
-                    <ArrowLeft aria-hidden="true" className="mr-1.5 size-3.5" />
-                    পেছনে যান
-                  </Link>
-                </Button>
-                <Button
-                  className="cursor-pointer border-2 border-foreground bg-primary px-5 py-2 text-xs font-bold text-primary-foreground shadow-hard-sm hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
-                  type="submit"
-                >
-                  <KeyRound aria-hidden="true" className="mr-1.5 size-3.5" />
-                  যাচাই করুন
-                </Button>
-              </div>
-            </form>
-          </div>
+            </CardContent>
+          </Card>
         </div>
       </PageFrame>
     );
@@ -152,12 +127,12 @@ export default async function CaseStatusPage({ params, searchParams }: CaseStatu
         title="নথি যাচাই ব্যর্থ হয়েছে"
       >
         <div className="mx-auto max-w-lg space-y-6">
-          <Alert className="border-destructive/40 bg-destructive/10">
-            <AlertCircle aria-hidden="true" className="size-4 text-destructive" />
-            <AlertTitle className="text-sm font-bold text-destructive">
+          <Alert variant="destructive">
+            <AlertCircle aria-hidden="true" />
+            <AlertTitle>
               অনুমতি প্রত্যাখ্যাত বা নথি অনুপস্থিত
             </AlertTitle>
-            <AlertDescription className="mt-1 text-xs leading-relaxed text-muted-foreground">
+            <AlertDescription>
               {errorMessage} অনুগ্রহ করে নিশ্চিত হন যে Case ID এবং Secret
               Token উভয়ই নির্ভুলভাবে প্রবেশ করানো হয়েছে।
             </AlertDescription>
@@ -165,22 +140,14 @@ export default async function CaseStatusPage({ params, searchParams }: CaseStatu
 
           <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">
             <form action={clearTrackingAction.bind(null, caseId)}>
-              <Button
-                className="w-full cursor-pointer border-2 border-foreground sm:w-auto"
-                type="submit"
-                variant="outline"
-              >
-                <Trash2 aria-hidden="true" className="mr-1.5 size-3.5" />
+              <Button className="w-full sm:w-auto" type="submit" variant="outline">
+                <Trash2 aria-hidden="true" />
                 সংরক্ষিত টোকেন মুছে আবার চেষ্টা করুন
               </Button>
             </form>
-            <Button
-              asChild
-              className="border-2 border-foreground"
-              variant="outline"
-            >
+            <Button asChild variant="outline">
               <Link href="/track">
-                <ArrowLeft aria-hidden="true" className="mr-1.5 size-3.5" />
+                <ArrowLeft aria-hidden="true" />
                 ট্র্যাকিং পেজে ফিরে যান
               </Link>
             </Button>
@@ -206,12 +173,8 @@ export default async function CaseStatusPage({ params, searchParams }: CaseStatu
         action={clearTrackingAction.bind(null, caseId)}
         className="mt-8 flex justify-center"
       >
-        <Button
-          className="cursor-pointer border-2 border-border text-xs font-bold"
-          type="submit"
-          variant="outline"
-        >
-          <Trash2 aria-hidden="true" className="mr-1.5 size-3.5" />
+        <Button type="submit" variant="outline">
+          <Trash2 aria-hidden="true" />
           এই ডিভাইস থেকে সংরক্ষিত টোকেন মুছুন
         </Button>
       </form>

@@ -19,6 +19,7 @@ import {
   DialogFooter,
   DialogClose,
 } from "@/components/ui/dialog";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
 /* ------------------------------------------------------------------ */
@@ -201,12 +202,15 @@ export function InfoDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[88vh] overflow-x-hidden overflow-y-auto! border-2 border-foreground bg-card p-0 shadow-hard-lg sm:max-w-lg">
+      <DialogContent className="max-h-[88vh] overflow-x-hidden overflow-y-auto! p-0 sm:max-w-lg">
         {/* Modal Header */}
         <DialogHeader className="border-b-2 border-foreground bg-muted/40 px-5 py-4 text-left sm:px-6">
-          <span className="inline-block border border-foreground bg-background px-2 py-0.5  text-xs font-black tracking-wider text-muted-foreground uppercase shadow-hard-sm w-fit">
+          <Badge
+            variant="outline"
+            className="w-fit px-2 py-0.5 tracking-wider text-muted-foreground uppercase shadow-hard-sm"
+          >
             {kicker}
-          </span>
+          </Badge>
           <DialogTitle className="font-heading text-lg sm:text-xl font-black text-foreground leading-snug mt-1.5">
             {title}
           </DialogTitle>
@@ -250,7 +254,7 @@ export function InfoDialog({
               variant="ghost"
               size="sm"
               onClick={onBackToRecord}
-              className="cursor-pointer gap-1 text-xs text-foreground hover:bg-muted font-bold"
+              className="text-xs"
             >
               <ArrowLeft className="size-3.5" />
               <span>নথিতে ফিরুন</span>
@@ -261,11 +265,7 @@ export function InfoDialog({
 
           <DialogClose
             render={
-              <Button
-                variant="default"
-                size="sm"
-                className="cursor-pointer gap-1.5 font-black border-2 border-foreground shadow-hard bg-primary text-primary-foreground hover:opacity-95"
-              />
+              <Button variant="default" size="sm" />
             }
           >
             <span>বুঝেছি</span>

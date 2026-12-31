@@ -1,7 +1,12 @@
 import { ImageResponse } from "next/og";
 
-export const alt = "শিঘুষ (shighush) — শিবচরের নাগরিক নথি ও জবাবদিহিতা";
-export const size = { width: 1200, height: 630 };
+import { OG_IMAGE } from "@/lib/seo";
+
+// Alt/size come from `lib/seo.ts` so page metadata and this image never
+// drift apart. The artwork itself stays in Latin type: the OG renderer has
+// no Bengali font loaded, so Bengali glyphs would render as tofu.
+export const alt = OG_IMAGE.alt;
+export const size = { width: OG_IMAGE.width, height: OG_IMAGE.height };
 export const contentType = "image/png";
 
 export default function OpenGraphImage() {

@@ -21,6 +21,7 @@ import {
   DialogFooter,
   DialogClose,
 } from "@/components/ui/dialog";
+import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
@@ -129,18 +130,16 @@ function QuickCategoryChips({
         {quickCategories.map((item) => {
           const isSelected = selectedCategory === item.key;
           return (
-            <button
+            <Button
               key={item.key}
               type="button"
-              className={`cursor-pointer px-2.5 py-1 text-xs font-bold border-2 transition-all ${
-                isSelected
-                  ? "border-foreground bg-primary text-primary-foreground shadow-hard-sm"
-                  : "border-border bg-card text-foreground hover:border-foreground hover:bg-muted/40 shadow-hard-sm"
-              }`}
+              size="xs"
+              variant={isSelected ? "default" : "outline"}
+              aria-pressed={isSelected}
               onClick={() => onSelect(isSelected ? "all" : item.key)}
             >
               {item.label}
-            </button>
+            </Button>
           );
         })}
       </div>
@@ -159,37 +158,36 @@ function ReportResultCard({
   onClick: () => void;
 }) {
   return (
-    <div
+    <article
       onClick={onClick}
-      className="group cursor-pointer border-2 border-foreground bg-card p-0 shadow-hard transition-all hover:-translate-y-0.5 hover:shadow-hard-lg"
-      role="button"
-      tabIndex={0}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          onClick();
-        }
-      }}
+      className="group cursor-pointer border-2 border-foreground bg-card shadow-hard transition-all hover:-translate-y-0.5 hover:shadow-hard-lg"
     >
       {/* Top Banner Header */}
       <div className="flex items-center justify-between gap-1 flex-nowrap w-full overflow-hidden border-b-2 border-foreground bg-muted/40 px-2 py-1.5 sm:px-3 sm:py-2">
         <div className="flex items-center gap-1 sm:gap-1.5 shrink-0 min-w-0">
-          <span
-            className="inline-flex items-center gap-0.5 sm:gap-1 border border-foreground sm:border-2 bg-background px-1 py-0.5 sm:px-1.5 text-xs min-[360px]:text-xs sm:text-xs font-black tracking-wider text-foreground shadow-hard-sm shrink-0"
+          <Badge
+            variant="outline"
+            className="shrink-0 px-1 py-0.5 tracking-wider shadow-hard-sm sm:px-1.5"
             lang="en"
           >
-            <FileText className="size-2 min-[360px]:size-2.5 sm:size-3 text-primary shrink-0" />
+            <FileText className="size-3 shrink-0 text-primary" />
             <span>{record.id}</span>
-          </span>
-          <span className="inline-flex items-center gap-1 border border-foreground bg-primary/10 px-1 py-0.5 sm:px-1.5 text-xs min-[360px]:text-xs sm:text-xs font-bold text-foreground shrink-0">
-            <span className="truncate max-w-[60px] sm:max-w-none">{CATEGORY_LABELS[record.category] || record.category}</span>
-          </span>
+          </Badge>
+          <Badge
+            variant="outline"
+            className="shrink-0 bg-primary/10 px-1 py-0.5 sm:px-1.5"
+          >
+            <span className="max-w-[60px] truncate sm:max-w-none">{CATEGORY_LABELS[record.category] || record.category}</span>
+          </Badge>
         </div>
 
         <div className="flex items-center gap-1 sm:gap-1.5 shrink-0 min-w-0">
-          <span className="border border-foreground bg-background px-1 py-0.5 sm:px-1.5 text-xs min-[360px]:text-xs sm:text-xs font-bold text-foreground shadow-hard-sm shrink-0">
+          <Badge
+            variant="outline"
+            className="shrink-0 px-1 py-0.5 shadow-hard-sm sm:px-1.5"
+          >
             {STATUS_LABELS[record.status]}
-          </span>
+          </Badge>
           <span className="text-xs min-[360px]:text-xs sm:text-xs font-medium text-muted-foreground whitespace-nowrap shrink-0">
             {record.date}
           </span>
@@ -207,13 +205,22 @@ function ReportResultCard({
           </span>
           <span>·</span>
           <span>{record.area}</span>
-          <span className="ml-auto flex items-center gap-1 text-[13px] font-bold text-primary group-hover:underline">
+          <Button
+            type="button"
+            variant="link"
+            size="xs"
+            className="ml-auto h-auto px-0 text-[13px]"
+            onClick={(e) => {
+              e.stopPropagation();
+              onClick();
+            }}
+          >
             <span>বিস্তারিত দেখুন</span>
             <ArrowUpRight className="size-3" />
-          </span>
+          </Button>
         </div>
       </div>
-    </div>
+    </article>
   );
 }
 
@@ -292,7 +299,7 @@ export function SearchDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex flex-col max-h-[88vh] overflow-hidden! border-2 border-foreground bg-card p-0 shadow-hard-lg sm:max-w-2xl">
+      <DialogContent className="flex max-h-[88vh] flex-col overflow-hidden! p-0 sm:max-w-2xl">
         {/* Header with Neo-brutalist theme bar */}
         <DialogHeader className="shrink-0 border-b-2 border-foreground bg-muted/40 px-5 py-4 text-left sm:px-6">
           <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-primary font-mono">
@@ -314,7 +321,7 @@ export function SearchDialog({
             <Search className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground pointer-events-none" />
             <Input
               type="search"
-              className="h-11 border-2 border-foreground bg-background py-2.5 pl-10 pr-16 text-sm font-bold shadow-hard-sm outline-none transition-all placeholder:text-muted-foreground/70 focus-visible:ring-0 focus-visible:border-primary"
+              className="pl-10 pr-16 font-bold shadow-hard-sm placeholder:text-muted-foreground/70"
               placeholder="কেস আইডি (যেমন: 0042), বিষয়, প্রতিষ্ঠান বা এলাকা..."
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -325,7 +332,7 @@ export function SearchDialog({
                 type="button"
                 variant="ghost"
                 size="xs"
-                className="absolute right-2 top-1/2 -translate-y-1/2 h-7 px-2 text-xs font-bold text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                 onClick={() => setQuery("")}
               >
                 মুছুন
@@ -346,11 +353,8 @@ export function SearchDialog({
                   type="button"
                   size="sm"
                   variant={statusFilter === f ? "default" : "outline"}
-                  className={`h-8 border-2 border-foreground px-3 text-xs font-bold cursor-pointer transition-all ${
-                    statusFilter === f
-                      ? "bg-primary text-primary-foreground shadow-hard-sm"
-                      : "bg-background text-foreground hover:bg-muted shadow-hard-sm"
-                  }`}
+                  aria-pressed={statusFilter === f}
+                  className="text-xs"
                   onClick={() => setStatusFilter(f)}
                 >
                   {f === "all" ? "সব স্ট্যাটাস" : STATUS_LABELS[f]}
@@ -363,25 +367,15 @@ export function SearchDialog({
               value={categoryFilter}
               onValueChange={(val) => setCategoryFilter(val ?? "all")}
             >
-              <SelectTrigger
-                size="default"
-                className="h-8 w-40! border-2 border-foreground bg-background text-xs font-bold text-foreground shadow-hard-sm cursor-pointer"
-              >
+              <SelectTrigger size="sm" className="w-40 text-xs font-bold shadow-hard-sm">
                 <span className="truncate">{selectedCategoryLabel}</span>
               </SelectTrigger>
-              <SelectContent className="rounded-none! border-2 border-foreground bg-card shadow-hard">
-                <SelectItem
-                  value="all"
-                  className="font-bold text-xs"
-                >
+              <SelectContent>
+                <SelectItem value="all" className="text-xs font-bold">
                   সব ধরনের অভিযোগ
                 </SelectItem>
                 {Object.entries(CATEGORY_LABELS).map(([val, label]) => (
-                  <SelectItem
-                    key={val}
-                    value={val}
-                    className="font-bold text-xs"
-                  >
+                  <SelectItem key={val} value={val} className="text-xs font-bold">
                     {label}
                   </SelectItem>
                 ))}
@@ -420,7 +414,7 @@ export function SearchDialog({
               <Button
                 variant="ghost"
                 size="xs"
-                className="h-6 gap-1 text-xs font-bold text-muted-foreground hover:text-foreground cursor-pointer"
+                className="text-muted-foreground hover:text-foreground"
                 onClick={handleResetFilters}
               >
                 <RotateCcw className="size-3" />
@@ -453,7 +447,7 @@ export function SearchDialog({
                   variant="outline"
                   size="sm"
                   onClick={handleResetFilters}
-                  className="cursor-pointer border-2 border-foreground shadow-hard-sm font-bold mt-1"
+                  className="mt-1"
                 >
                   সব ফিল্টার সরিয়ে দিন
                 </Button>
@@ -463,21 +457,22 @@ export function SearchDialog({
             {/* View More Link if more than 3 records exist */}
             {remainingCount > 0 && (
               <div className="pt-2 text-center">
-                <Link
-                  href={
-                    query.trim()
-                      ? `/reports?q=${encodeURIComponent(query.trim())}`
-                      : "/reports"
-                  }
-                  onClick={() => onOpenChange(false)}
-                  className="inline-flex items-center gap-2 border-2 border-foreground bg-background px-4 py-2 text-xs font-black text-foreground shadow-hard-sm hover:bg-muted transition-colors"
-                >
-                  <span>
-                    আরও {toBnDigits(remainingCount)}টি নথি দেখতে সম্পূর্ণ পাতায়
-                    যান
-                  </span>
-                  <ArrowRight className="size-3.5 text-primary" />
-                </Link>
+                <Button asChild variant="outline" size="sm" className="text-xs">
+                  <Link
+                    href={
+                      query.trim()
+                        ? `/reports?q=${encodeURIComponent(query.trim())}`
+                        : "/reports"
+                    }
+                    onClick={() => onOpenChange(false)}
+                  >
+                    <span>
+                      আরও {toBnDigits(remainingCount)}টি নথি দেখতে সম্পূর্ণ পাতায়
+                      যান
+                    </span>
+                    <ArrowRight className="size-3.5 text-primary" />
+                  </Link>
+                </Button>
               </div>
             )}
           </div>
@@ -491,12 +486,7 @@ export function SearchDialog({
 
           <DialogClose
             render={
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="cursor-pointer font-bold border-2 border-foreground shadow-hard-sm bg-background hover:bg-muted"
-              />
+              <Button type="button" variant="outline" size="sm" />
             }
           >
             বন্ধ করুন

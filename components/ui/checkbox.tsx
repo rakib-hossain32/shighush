@@ -31,7 +31,7 @@ const Checkbox = React.forwardRef<
       "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
       "disabled:cursor-not-allowed disabled:opacity-50",
       "checked:border-primary checked:bg-primary",
-      "aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20",
+      "aria-invalid:border-destructive",
       // Checkmark using background-image
       "checked:bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTIiIGhlaWdodD0iMTIiIHZpZXdCb3g9IjAgMCAxMiAxMiIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cGF0aCBkPSJNMTAgM0w0LjUgOC41TDIgNiIgc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L3N2Zz4=')] checked:bg-center checked:bg-no-repeat",
       className

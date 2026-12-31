@@ -1,7 +1,9 @@
 import React from "react";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, LucideIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { SectionEyebrow } from "./home-shared";
 
 export interface SectionHeaderAction {
   href: string;
@@ -43,10 +45,9 @@ export function SectionHeader({
     >
       {/* Left Column: Badge & Title */}
       <div className="max-w-2xl">
-        <div className="inline-flex items-center gap-1.5 sm:gap-2 border border-primary/30 bg-primary/10 px-2.5 py-0.5 sm:px-3 sm:py-1 text-[13px] sm:text-xs font-bold tracking-wider text-primary">
-          {BadgeIcon && <BadgeIcon className="size-3 sm:size-3.5" />}
-          <span>{badgeText}</span>
-        </div>
+        <SectionEyebrow icon={BadgeIcon} className="px-2.5 text-[13px] sm:px-3 sm:text-xs">
+          {badgeText}
+        </SectionEyebrow>
 
         <h2 className="mt-3 text-2xl font-extrabold tracking-tight text-foreground sm:mt-4 sm:text-3xl md:text-4xl lg:text-5xl leading-tight">
           {title}
@@ -64,21 +65,23 @@ export function SectionHeader({
         <div className="shrink-0 flex flex-col justify-end lg:pl-6">
           {action && (
             action.variant === "button" ? (
-              <Link
-                href={action.href}
-                className="inline-flex items-center gap-2 border-2 border-foreground bg-primary px-4 py-2.5 sm:px-5 sm:py-3 text-xs sm:text-sm font-bold text-primary-foreground shadow-hard transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none whitespace-nowrap cursor-pointer"
-              >
-                <span>{action.label}</span>
-                <ActionIcon className="size-3.5 sm:size-4" />
-              </Link>
+              <Button asChild>
+                <Link href={action.href}>
+                  <span>{action.label}</span>
+                  <ActionIcon className="size-4" />
+                </Link>
+              </Button>
             ) : (
-              <Link
-                href={action.href}
-                className="group inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-foreground transition-colors hover:text-primary whitespace-nowrap cursor-pointer"
+              <Button
+                asChild
+                variant="link"
+                className="h-auto px-0 text-xs text-foreground hover:text-primary sm:text-sm"
               >
-                <span>{action.label}</span>
-                <ActionIcon className="size-3.5 sm:size-4 text-primary transition-transform group-hover:translate-x-0.5" />
-              </Link>
+                <Link href={action.href}>
+                  <span>{action.label}</span>
+                  <ActionIcon className="size-3.5 text-primary transition-transform group-hover/button:translate-x-0.5 sm:size-4" />
+                </Link>
+              </Button>
             )
           )}
           {children}

@@ -1,17 +1,23 @@
 import Link from "next/link";
 import { ArrowUpRight, LockKeyhole, ShieldCheck, CheckCircle2, FileText } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { SectionContainer } from "@/components/sections/shared/section-primitives";
 
 export function FinalCtaSection() {
   return (
     <section className="relative border-b-2 border-foreground bg-foreground text-background py-20 sm:py-24 lg:py-28 overflow-hidden">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <SectionContainer>
         <div className="flex flex-col items-start justify-between gap-10 lg:flex-row lg:items-end">
           <div className="max-w-3xl">
             {/* Privacy Badge */}
-            <div className="inline-flex items-center gap-2 border border-background/20 bg-background/10 px-3.5 py-1.5 text-xs font-bold text-background backdrop-blur-xs">
+            <Badge
+              variant="outline"
+              className="border-background/20 bg-background/10 px-3.5 py-1.5 text-background backdrop-blur-xs"
+            >
               <LockKeyhole className="size-3.5 text-primary" />
               <span>নাম, ফোন বা অ্যাকাউন্ট ছাড়াই অভিযোগ জানানো যায়</span>
-            </div>
+            </Badge>
 
             {/* Main Headline */}
             <h2 className="mt-6 text-3xl font-extrabold leading-tight sm:text-4xl lg:text-5xl tracking-tight text-background">
@@ -44,23 +50,28 @@ export function FinalCtaSection() {
 
           {/* Action Buttons */}
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 shrink-0 w-full sm:w-auto">
-            <Link
-              href="/report/new"
-              className="group inline-flex items-center justify-center gap-3 border-2 border-primary bg-primary px-7 py-4 text-base font-bold text-primary-foreground shadow-[4px_4px_0_var(--background)] transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none cursor-pointer"
+            <Button
+              asChild
+              size="lg"
+              className="shadow-[4px_4px_0_var(--background)]"
             >
-              <span>অভিযোগ নথিভুক্ত করুন</span>
-              <ArrowUpRight className="size-5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-            </Link>
+              <Link href="/report/new">
+                <span>অভিযোগ নথিভুক্ত করুন</span>
+                <ArrowUpRight className="size-5 transition-transform group-hover/button:translate-x-0.5 group-hover/button:-translate-y-0.5" />
+              </Link>
+            </Button>
 
-            <Link
-              href="/safety"
-              className="inline-flex items-center justify-center gap-2 border border-background/40 bg-transparent px-5 py-4 text-sm font-semibold text-background transition-colors hover:bg-background/10 hover:border-background cursor-pointer"
+            <Button
+              asChild
+              variant="outline"
+              size="lg"
+              className="border-background/40 bg-transparent text-sm text-background shadow-none hover:border-background hover:bg-background/10 hover:text-background"
             >
-              নিরাপত্তা নীতি জানুন
-            </Link>
+              <Link href="/safety">নিরাপত্তা নীতি জানুন</Link>
+            </Button>
           </div>
         </div>
-      </div>
+      </SectionContainer>
     </section>
   );
 }

@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import type React from "react";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FileText, Scale, ShieldCheck, UserRound } from "lucide-react";
 
@@ -6,6 +8,7 @@ import { PageFrame } from "@/components/page-frame";
 import { InstitutionReportList } from "@/components/sections/institution-detail/institution-report-list";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatBnNumber } from "@/lib/format";
 import { createPageMetadata } from "@/lib/seo";
@@ -14,6 +17,21 @@ import { DataError } from "@/components/data-state";
 import { isApiError, userFacingError } from "@/services/_shared/api-error";
 
 type PageProps = { params: Promise<{ slug: string }> };
+
+function InfoTile({
+  icon,
+  children,
+}: {
+  icon: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="bg-muted/60 p-4">
+      {icon}
+      {children}
+    </div>
+  );
+}
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
@@ -81,8 +99,8 @@ export default async function PersonDetailPage({ params }: PageProps) {
     <PageFrame
       badgeText="অনুমোদিত সীমিত রেকর্ড"
       breadcrumbs={[
-        { label: "রিপোর্টসমূহ", href: "/reports" },
-        { label: "রিপোর্টে উল্লিখিত ব্যক্তি" },
+        { label: "উল্লিখিত ব্যক্তি", href: "/people" },
+        { label: person.fullName || "ব্যক্তি-রেকর্ড" },
       ]}
       copy="এই পৃষ্ঠায় কেবল নীতিগত threshold পূরণ করা, মডারেটর-অনুমোদিত এবং প্রকাশযোগ্য তথ্য দেখানো হয়। এটি কোনো আদালতের সিদ্ধান্ত বা অপরাধের চূড়ান্ত প্রমাণ নয়।"
       eyebrow="Report details থেকে সংযুক্ত ব্যক্তি-রেকর্ড"
@@ -90,29 +108,31 @@ export default async function PersonDetailPage({ params }: PageProps) {
     >
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-6">
-          <Card className="py-0">
-            <CardHeader className="border-b border-border/70 px-5 py-5 sm:px-6">
+          <Card>
+            <CardHeader className="border-b border-border/70">
               <div className="flex items-start gap-4">
-                <span className="grid size-11 shrink-0 place-items-center bg-primary/10 text-primary"><UserRound /></span>
+                <span className="grid size-11 shrink-0 place-items-center border-2 border-foreground bg-primary/10 text-primary shadow-hard-sm"><UserRound aria-hidden="true" className="size-5" /></span>
                 <div>
-                  <Badge className="rounded-full" variant="secondary"><ShieldCheck /> যাচাইকৃত প্রকাশ</Badge>
+                  <Badge variant="secondary"><ShieldCheck /> যাচাইকৃত প্রকাশ</Badge>
                   <CardTitle className="mt-3 text-2xl font-bold">{person.fullName}</CardTitle>
                   {person.designation && <p className="mt-1 text-sm text-muted-foreground">{person.designation}</p>}
                   {person.institution && <p className="mt-2 text-xs text-muted-foreground">{person.institution.nameBn}</p>}
                 </div>
               </div>
             </CardHeader>
-            <CardContent className="grid gap-4 p-5 sm:grid-cols-2 sm:p-6">
-              <div className="bg-muted/60 p-4">
-                <FileText className="size-4 text-primary" />
+            <CardContent className="grid gap-4 sm:grid-cols-2">
+              <InfoTile
+                icon={<FileText aria-hidden="true" className="size-4 text-primary" />}
+              >
                 <p className="mt-3 text-2xl font-bold">{formatBnNumber(person.reportCount || reports.length)}</p>
                 <p className="text-xs text-muted-foreground">সংশ্লিষ্ট প্রকাশিত রিপোর্ট</p>
-              </div>
-              <div className="bg-muted/60 p-4">
-                <Scale className="size-4 text-primary" />
+              </InfoTile>
+              <InfoTile
+                icon={<Scale aria-hidden="true" className="size-4 text-primary" />}
+              >
                 <p className="mt-3 text-sm font-bold">আপিল ও সংশোধনের অধিকার</p>
                 <p className="mt-1 text-xs leading-5 text-muted-foreground">তথ্যে ভুল থাকলে সংশোধনী বা আপিল চাওয়া যাবে।</p>
-              </div>
+              </InfoTile>
             </CardContent>
           </Card>
 
@@ -124,9 +144,15 @@ export default async function PersonDetailPage({ params }: PageProps) {
             <AlertTitle>নাম দেখানো মানেই দোষ প্রমাণ নয়</AlertTitle>
             <AlertDescription>প্রতিটি রিপোর্ট আলাদা নাগরিক নথি। যাচাইয়ের স্তর, সংযুক্ত প্রমাণ, প্রতিষ্ঠানের জবাব এবং পরবর্তী সংশোধনী একসঙ্গে বিবেচনা করুন।</AlertDescription>
           </Alert>
-          <Card className="py-0">
-            <CardContent className="p-5 text-sm leading-6 text-muted-foreground">
-              এই রেকর্ড কোনো People directory-র অংশ নয়। ব্যবহারকারী কেবল সংশ্লিষ্ট Report Details পৃষ্ঠা থেকে এখানে আসতে পারবেন।
+          <Card>
+            <CardContent className="space-y-3 text-sm leading-6 text-muted-foreground">
+              <p>
+                এই রেকর্ড অনুমোদিত ব্যক্তি-রেকর্ডের তালিকায়ও আছে। সেখানে কেবল
+                নীতিগত শর্ত পূরণ করা প্রকাশযোগ্য রেকর্ডই দেখানো হয়।
+              </p>
+              <Button asChild size="sm" variant="outline">
+                <Link href="/people">সব অনুমোদিত রেকর্ড দেখুন</Link>
+              </Button>
             </CardContent>
           </Card>
         </div>

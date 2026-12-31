@@ -7,8 +7,11 @@ import {
   ArrowRight,
   Sparkles,
 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { CardIconTile, HomeSection, MutedChip, homeCardClassName } from "./home-shared";
 import { SectionHeader } from "./section-header";
+import { SectionContainer } from "@/components/sections/shared/section-primitives";
 
 const categories = [
   {
@@ -55,8 +58,8 @@ const categories = [
 
 export function CategoryOverviewSection() {
   return (
-    <section className="relative border-b-2 border-border bg-background py-14 sm:py-20 lg:py-28">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <HomeSection>
+      <SectionContainer>
         {/* Reusable Section Header */}
         <SectionHeader
           badgeIcon={Sparkles}
@@ -78,23 +81,15 @@ export function CategoryOverviewSection() {
             return (
               <article
                 key={cat.number}
-                className={cn(
-                  "group relative flex flex-col justify-between border-2 border-border bg-card transition-all duration-300",
-                  "p-3 min-[400px]:p-4 sm:p-6 lg:p-7",
-                  "hover:-translate-y-1 hover:border-foreground hover:shadow-hard sm:hover:shadow-hard",
-                )}
+                className={cn(homeCardClassName, "p-3 min-[400px]:p-4 sm:p-6 lg:p-7")}
               >
                 <div>
                   {/* Card Header: Number & Icon */}
                   <div className="flex items-center justify-between">
-                    <div
-                      className={cn(
-                        "grid size-7 min-[400px]:size-8 sm:size-10 place-items-center border bg-muted/40 transition-colors group-hover:bg-primary/10 group-hover:border-primary group-hover:text-primary",
-                        cat.accent,
-                      )}
-                    >
-                      <Icon className="size-3.5 min-[400px]:size-4 sm:size-5" />
-                    </div>
+                    <CardIconTile
+                      icon={Icon}
+                      className={cn("bg-muted/40", cat.accent)}
+                    />
                     <span className=" text-xs sm:text-xs font-bold tracking-wider text-muted-foreground">
                       {cat.number}
                     </span>
@@ -112,31 +107,35 @@ export function CategoryOverviewSection() {
                   {/* Examples Pills */}
                   <div className="mt-3 min-[400px]:mt-4 sm:mt-5 flex flex-wrap items-center gap-1 border-t border-border/70 pt-2 sm:pt-3">
                     {cat.examples.map((ex) => (
-                      <span
+                      <MutedChip
                         key={ex}
-                        className="bg-muted px-1.5 py-0.5 text-xs min-[400px]:text-xs sm:text-[13px] font-medium text-foreground/85"
+                        className="font-medium text-foreground/85 sm:text-[13px]"
                       >
                         {ex}
-                      </span>
+                      </MutedChip>
                     ))}
                   </div>
                 </div>
 
                 {/* Card Action Link */}
                 <div className="mt-4 border-t border-border/70 pt-2.5 sm:mt-6 sm:pt-3">
-                  <Link
-                    href={cat.href}
-                    className="inline-flex items-center gap-1 text-xs min-[400px]:text-[13px] sm:text-xs font-bold text-foreground transition-colors group-hover:text-primary"
+                  <Button
+                    asChild
+                    variant="link"
+                    size="xs"
+                    className="h-auto px-0 text-foreground group-hover:text-primary min-[400px]:text-[13px] sm:text-xs"
                   >
-                    <span>রিপোর্ট দেখুন</span>
-                    <ArrowRight className="size-3 transition-transform group-hover:translate-x-0.5" />
-                  </Link>
+                    <Link href={cat.href}>
+                      <span>রিপোর্ট দেখুন</span>
+                      <ArrowRight className="size-3 transition-transform group-hover/button:translate-x-0.5" />
+                    </Link>
+                  </Button>
                 </div>
               </article>
             );
           })}
         </div>
-      </div>
-    </section>
+      </SectionContainer>
+    </HomeSection>
   );
 }

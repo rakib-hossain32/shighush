@@ -43,6 +43,7 @@ import { StepContext } from "./step-context";
 import { StepNarrative } from "./step-narrative";
 import { StepDetails } from "./step-details";
 import { StepReview } from "./step-review";
+import { Eyebrow, MetaLabel, MutedText } from "@/components/sections/shared/section-primitives";
 
 /**
  * `scrollIntoView` is a script API — the `scroll-behavior: auto` that `globals.css`
@@ -144,7 +145,7 @@ export function ReportSubmissionForm() {
    * Move the viewport and the keyboard to the first thing that needs attention.
    *
    * Resolves the field by id. Every control is given an id matching its schema key —
-   * including the two `role="radiogroup"` wrappers, which have no single input to point
+   * including the two RadioGroup wrappers, which have no single input to point
    * at. That is deliberate rather than going through RHF's `setFocus`: several controls
    * here are Base UI popups or `<Controller>`-driven radio groups, none of which reliably
    * carry a focusable RHF ref.
@@ -512,31 +513,30 @@ export function ReportSubmissionForm() {
         </div>
 
         <div className="space-y-2">
-          <span className="font-mono text-xs font-bold uppercase tracking-wider text-primary">
+          <Eyebrow>
             SUBMISSION CONFIRMED
-          </span>
+          </Eyebrow>
           <h2 className="font-heading text-2xl font-bold text-foreground sm:text-3xl">
             আপনার অভিযোগ সফলভাবে গৃহীত হয়েছে
           </h2>
-          <p className="mx-auto max-w-md text-xs leading-relaxed text-muted-foreground sm:text-sm">
+          <MutedText className="mx-auto max-w-md">
             তথ্যটি মডারেশন কিউতে পাঠানো হয়েছে। একজন মডারেটর ব্যক্তিগত তথ্য
             যাচাই করে এটি পর্যালোচনা করবেন।
-          </p>
+          </MutedText>
         </div>
 
         {/* Tracking Codes Vault Card */}
         <div className="mx-auto max-w-md space-y-4 border-2 border-foreground bg-muted/30 p-4 text-left shadow-hard sm:p-5">
           {/* Case ID */}
           <div>
-            <p className="text-[13px] font-bold uppercase tracking-wider text-muted-foreground">
+            <MetaLabel as="p">
               ১. আপনার Case ID (ট্র্যাকিং কোড)
-            </p>
+            </MetaLabel>
             <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 border-2 border-foreground bg-background p-2.5">
               <span className="select-all  text-lg font-extrabold tracking-wider text-foreground">
                 {trackingId}
               </span>
               <Button
-                className="h-8 cursor-pointer gap-1.5 border-2 border-foreground bg-background text-xs font-bold text-foreground shadow-hard-sm hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
                 onClick={handleCopyTrackingId}
                 size="sm"
                 type="button"
@@ -568,8 +568,7 @@ export function ReportSubmissionForm() {
                   {secretToken}
                 </span>
                 <Button
-                  className="h-8 cursor-pointer gap-1.5 border-2 border-foreground bg-background text-xs font-bold text-foreground shadow-hard-sm hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
-                  onClick={handleCopySecretToken}
+                    onClick={handleCopySecretToken}
                   size="sm"
                   type="button"
                   variant="outline"
@@ -590,9 +589,9 @@ export function ReportSubmissionForm() {
             </div>
           )}
 
-          <p className="text-[13px] leading-relaxed text-muted-foreground">
+          <MutedText>
             ⚠️ এই দুটি তথ্য কোথাও নিরাপদ স্থানে সংরক্ষণ করুন। ট্র্যাকিং পেজে স্ট্যাটাস দেখতে এই দুটি তথ্যই প্রয়োজন হবে।
-          </p>
+          </MutedText>
         </div>
 
         {/* Evidence upload status */}
@@ -639,7 +638,6 @@ export function ReportSubmissionForm() {
             </ul>
             {evidenceUploads.some((item) => item.status === "failed") && (
               <Button
-                className="cursor-pointer border-2 border-foreground bg-background text-xs font-bold text-foreground shadow-hard-sm hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
                 disabled={isUploadingEvidence}
                 onClick={retryFailedEvidence}
                 size="sm"
@@ -651,18 +649,18 @@ export function ReportSubmissionForm() {
                   : "ব্যর্থ ফাইল আবার আপলোড করুন"}
               </Button>
             )}
-            <p className="text-[13px] leading-relaxed text-muted-foreground">
+            <MutedText>
               আপলোড ব্যর্থ হলেও অভিযোগটি জমা হয়েছে। Case ID ও Secret Token
               সংরক্ষণ করে রাখুন।
-            </p>
+            </MutedText>
           </div>
         )}
 
         {/* What happens next */}
         <ol className="mx-auto max-w-md space-y-2 border-2 border-border bg-background p-4 text-left">
-          <li className="text-[13px] font-bold uppercase tracking-wider text-muted-foreground">
+          <MetaLabel as="li">
             এরপর কী হবে
-          </li>
+          </MetaLabel>
           {[
             "একজন স্বাধীন মডারেটর তথ্যগুলো পর্যালোচনা করবেন।",
             "অনিচ্ছাকৃত ব্যক্তিগত তথ্য থাকলে তা মুছে দেওয়া হবে।",
@@ -680,7 +678,6 @@ export function ReportSubmissionForm() {
         <div className="flex flex-col items-stretch justify-center gap-3 pt-2 min-[420px]:flex-row min-[420px]:items-center">
           {secretToken ? (
             <Button
-              className="cursor-pointer border-2 border-foreground bg-primary px-4 py-2 text-xs font-bold text-primary-foreground shadow-hard-sm hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
               onClick={async () => {
                 // Token goes into an httpOnly cookie via Server Action —
                 // never into the tracking URL.
@@ -697,7 +694,6 @@ export function ReportSubmissionForm() {
           ) : null}
 
           <Button
-            className="cursor-pointer border-2 border-foreground bg-background px-4 py-2 text-xs font-bold text-foreground shadow-hard-sm hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
             onClick={() => {
               reset();
               setCurrentStep(0);
@@ -718,7 +714,6 @@ export function ReportSubmissionForm() {
 
           <Button
             asChild
-            className="cursor-pointer border-2 border-foreground bg-background px-4 py-2 text-xs font-bold text-foreground shadow-hard-sm hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
             variant="outline"
           >
             <Link href="/reports">সকল রিপোর্ট দেখুন</Link>
@@ -767,7 +762,7 @@ export function ReportSubmissionForm() {
         <StepProgress currentStep={currentStep} onStepSelect={goToStep} />
 
         {/* Step Body */}
-        <div className="p-4 sm:min-h-104 sm:p-7">
+        <div className="px-4 py-5 sm:min-h-104 sm:p-7">
           {serverError && (
             <div
               className="mb-5 border-2 border-destructive bg-destructive/10 p-3.5 shadow-hard-sm"
@@ -812,14 +807,18 @@ export function ReportSubmissionForm() {
                     )}
                     {stepErrors.map((item) => (
                       <li key={item.name}>
-                        <button
-                          className="cursor-pointer text-left text-[13px] leading-relaxed text-destructive/90 underline underline-offset-2 hover:text-destructive"
+                        <Button
+                          className="h-auto px-0 text-left text-[13px] leading-relaxed whitespace-normal text-destructive underline"
                           onClick={() => focusFirstError([item.name])}
+                          size="xs"
                           type="button"
+                          variant="link"
                         >
-                          <span className="font-bold">{item.label}:</span>{" "}
-                          {item.message}
-                        </button>
+                          <span>
+                            <span className="font-bold">{item.label}:</span>{" "}
+                            {item.message}
+                          </span>
+                        </Button>
                       </li>
                     ))}
                   </ul>
@@ -836,11 +835,12 @@ export function ReportSubmissionForm() {
 
         {/* Navigation — sticks to the bottom of the viewport on a phone so Back/Next
             stay reachable part-way through a long step. Static from `sm` up. */}
-        <div className="sticky bottom-0 z-10 flex items-center justify-between gap-3 border-t-2 border-foreground bg-card p-4 sm:static sm:bg-muted/20 sm:p-6">
+        <div className="sticky bottom-0 z-10 flex items-center justify-between gap-3 border-t-2 border-foreground bg-card p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:static sm:bg-muted/20 sm:p-6 sm:pb-6">
           {currentStep > 0 ? (
             <Button
-              className="cursor-pointer gap-2 border-2 border-foreground bg-background text-xs font-bold text-foreground shadow-hard-sm hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
+              className="flex-1 sm:flex-none"
               onClick={goBack}
+              size="lg"
               type="button"
               variant="outline"
             >
@@ -854,8 +854,9 @@ export function ReportSubmissionForm() {
 
           {currentStep < FORM_STEPS.length - 1 ? (
             <Button
-              className="cursor-pointer gap-2 border-2 border-foreground bg-primary text-xs font-bold text-primary-foreground shadow-hard-sm hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
+              className="flex-1 sm:flex-none"
               onClick={goNext}
+              size="lg"
               type="button"
             >
               পরবর্তী ধাপ
@@ -863,8 +864,9 @@ export function ReportSubmissionForm() {
             </Button>
           ) : (
             <Button
-              className="cursor-pointer gap-2 border-2 border-foreground bg-primary text-xs font-bold text-primary-foreground shadow-hard-sm hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
+              className="flex-1 sm:flex-none"
               disabled={isSubmitting || formSubmitting || hasPii}
+              size="lg"
               type="submit"
             >
               {isSubmitting || formSubmitting ? (
@@ -893,13 +895,15 @@ export function ReportSubmissionForm() {
           >
             <p className="text-xs font-bold text-destructive">
               ⚠ বিবরণে ব্যক্তিগত তথ্য চিহ্নিত হয়েছে। অনুগ্রহ করে{" "}
-              <button
-                className="cursor-pointer underline underline-offset-2"
+              <Button
+                className="h-auto px-0 text-xs underline"
                 onClick={() => goToStep(1)}
+                size="xs"
                 type="button"
+                variant="link"
               >
                 ধাপ ২-এ ফিরে গিয়ে
-              </button>{" "}
+              </Button>{" "}
               ব্যক্তিগত তথ্য মুছে দিন।
             </p>
           </div>

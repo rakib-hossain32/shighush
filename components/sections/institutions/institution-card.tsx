@@ -14,18 +14,15 @@ import {
   ShieldCheck,
 } from "lucide-react";
 
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
+import { CardContent } from "@/components/ui/card";
 import { areaName } from "@/lib/domain/geo";
 import { organizationKindLabel } from "@/lib/domain/institution-groups";
 import { formatBnNumber} from "@/lib/format";
 import type { Institution } from "@/services/_shared/types";
+import { MetricTile, PanelFooter, PanelHeader, PanelTitle, SectionCard } from "@/components/sections/shared/section-primitives";
 
 function InstitutionIcon({
   kind,
@@ -69,43 +66,43 @@ export function InstitutionCard({ institution }: { institution: Institution }) {
     : 0;
 
   return (
-    <Card className="group relative flex flex-col justify-between overflow-hidden border-2 border-foreground bg-card p-0 shadow-hard-sm sm:shadow-hard transition-all duration-200 hover:-translate-y-0.5 hover:border-foreground hover:shadow-hard sm:hover:shadow-hard-lg ring-0">
+    <SectionCard flush interactive className="group relative justify-between">
       {/* Top Banner: Dossier Stamp & Official Seal */}
-      <CardHeader className="flex flex-row items-center justify-between gap-1.5 border-b-2 border-foreground bg-muted/60 p-1.5 min-[400px]:p-2 sm:px-4 sm:py-2.5">
+      <PanelHeader layout="row" tone="strong" density="chip" className="gap-2">
         {/* Left Stamp: Official Tag */}
         <div className="flex items-center min-w-0">
-          <span className="inline-flex items-center gap-1 border border-foreground sm:border-2 bg-background px-1.5 py-0.5 text-xs min-[400px]:text-xs sm:text-[13px] font-black tracking-wider text-foreground shadow-hard-sm sm:shadow-hard-sm truncate">
-            <span className="size-1 sm:size-1.5 bg-primary shrink-0 inline-block" />
-            <span className="truncate">{organizationKindLabel(institution.organizationKind)}</span>
-          </span>
+          <Badge className="max-w-full text-[13px] whitespace-normal" variant="outline">
+            <span className="size-1.5 shrink-0 bg-primary" />
+            <span className="leading-snug">{organizationKindLabel(institution.organizationKind)}</span>
+          </Badge>
         </div>
 
         {/* Right Stamp: Verification / Registry Status */}
         <div className="shrink-0">
           {isReportedName ? (
-            <span className="inline-flex items-center gap-0.5 sm:gap-1 border border-warning bg-warning/20 px-1 min-[400px]:px-1.5 py-0.5 text-xs min-[400px]:text-xs sm:text-xs font-black text-warning dark:text-warning">
-              <ShieldAlert className="size-2.5 sm:size-3 shrink-0 text-warning dark:text-warning" />
-              <span className="hidden min-[360px]:inline">রিপোর্টে নাম</span>
-            </span>
+            <Badge className="border-warning bg-warning/20 text-[13px] text-warning" variant="outline">
+              <ShieldAlert aria-hidden="true" />
+              <span>রিপোর্টে নাম</span>
+            </Badge>
           ) : (
-            <span className="inline-flex items-center gap-0.5 sm:gap-1 border sm:border-2 border-foreground bg-accent px-1 min-[400px]:px-1.5 py-0.5 text-xs min-[400px]:text-xs sm:text-xs font-black text-accent-foreground shadow-hard-sm sm:shadow-hard-sm">
-              <ShieldCheck className="size-2.5 sm:size-3 shrink-0" />
+            <Badge className="bg-accent text-[13px] text-accent-foreground" variant="outline">
+              <ShieldCheck aria-hidden="true" />
               <span>রেজিস্ট্রি</span>
-            </span>
+            </Badge>
           )}
         </div>
-      </CardHeader>
+      </PanelHeader>
 
       {/* Main Identity & Content Body */}
-      <CardContent className="flex flex-1 flex-col justify-between space-y-2.5 min-[400px]:space-y-3 sm:space-y-4 p-2.5 min-[400px]:p-3 sm:p-5">
+      <CardContent className="flex flex-1 flex-col justify-between gap-4 p-4 sm:p-5">
         {/* Monogram + Title + Area */}
-        <div className="flex items-start gap-2 min-[400px]:gap-2.5 sm:gap-3.5">
+        <div className="flex items-start gap-3">
           {/* Tactile Civic Emblem Box */}
-          <div className="grid size-8 min-[400px]:size-9 sm:size-11 shrink-0 place-items-center border-2 border-foreground bg-primary/10 text-primary shadow-hard-sm sm:shadow-hard-sm transition-all group-hover:bg-primary group-hover:text-primary-foreground">
+          <div className="grid size-11 shrink-0 place-items-center border-2 border-foreground bg-primary/10 text-primary shadow-hard-sm transition-all group-hover:bg-primary group-hover:text-primary-foreground">
             <InstitutionIcon
               kind={institution.organizationKind}
               category={institution.category}
-              className="size-4 min-[400px]:size-5 sm:size-6 transition-transform group-hover:scale-110"
+              className="size-5 transition-transform group-hover:scale-110 sm:size-6"
             />
           </div>
 
@@ -114,14 +111,14 @@ export function InstitutionCard({ institution }: { institution: Institution }) {
               href={targetHref}
               className="block group-hover:text-primary transition-colors"
             >
-              <CardTitle className="font-heading text-xs min-[400px]:text-sm sm:text-base font-black leading-snug text-foreground group-hover:text-primary line-clamp-2 transition-colors">
+              <PanelTitle className="line-clamp-2 leading-snug transition-colors group-hover:text-primary sm:text-lg">
                 {institution.nameBn}
-              </CardTitle>
+              </PanelTitle>
             </Link>
 
-            <div className="flex items-center gap-1 text-xs min-[400px]:text-[13px] text-muted-foreground pt-0.5 truncate">
-              <MapPin className="size-2.5 min-[400px]:size-3 text-primary shrink-0" />
-              <span className="truncate font-semibold text-foreground">
+            <div className="flex items-center gap-1.5 pt-1 text-sm text-muted-foreground">
+              <MapPin aria-hidden="true" className="size-4 shrink-0 text-primary" />
+              <span className="font-semibold break-words text-foreground">
                 {areaName(institution.location?.area)}
               </span>
             </div>
@@ -129,80 +126,75 @@ export function InstitutionCard({ institution }: { institution: Institution }) {
         </div>
 
         {/* Forensic Intelligence Bento Stats */}
-        <div className="space-y-1.5 sm:space-y-2 border-t border-border/80 pt-2 sm:pt-3">
+        <div className="space-y-2 border-t-2 border-border pt-3">
           {/* 2-Column Micro Stats Blocks */}
-          <div className="grid grid-cols-2 gap-1.5 sm:gap-2">
+          <div className="grid grid-cols-2 gap-2">
             {/* Reports Stat Tile */}
-            <div className="border border-border sm:border-2 bg-background p-1.5 min-[400px]:p-2 sm:p-2.5 transition-colors group-hover:border-foreground/60">
+            <MetricTile>
               <div className="flex items-center justify-between">
-                <span className="text-xs min-[400px]:text-xs font-bold text-muted-foreground flex items-center gap-1 truncate">
-                  <FileText className="size-2.5 sm:size-3 text-primary shrink-0" />
-                  <span className="truncate">মোট রিপোর্ট</span>
+                <span className="flex items-center gap-1.5 text-[13px] font-bold text-muted-foreground">
+                  <FileText aria-hidden="true" className="size-3.5 shrink-0 text-primary" />
+                  <span className="leading-snug">মোট রিপোর্ট</span>
                 </span>
-                <span className="size-1 sm:size-1.5 rounded-full bg-primary shrink-0" />
+                <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-primary" />
               </div>
-              <p className="mt-1 font-heading text-base min-[400px]:text-lg sm:text-2xl font-black text-foreground leading-none">
+              <p className="mt-1.5 font-heading text-2xl leading-none font-black text-foreground">
                 {formatBnNumber(totalReports)}
               </p>
-            </div>
+            </MetricTile>
 
             {/* Recent 90 Days Tile */}
-            <div className="border border-border sm:border-2 bg-background p-1.5 min-[400px]:p-2 sm:p-2.5 transition-colors group-hover:border-foreground/60">
+            <MetricTile>
               <div className="flex items-center justify-between">
-                <span className="text-xs min-[400px]:text-xs font-bold text-muted-foreground flex items-center gap-1 truncate">
-                  <Clock3 className="size-2.5 sm:size-3 text-primary shrink-0" />
-                  <span className="truncate">গত ৯০ দিন</span>
+                <span className="flex items-center gap-1.5 text-[13px] font-bold text-muted-foreground">
+                  <Clock3 aria-hidden="true" className="size-3.5 shrink-0 text-primary" />
+                  <span className="leading-snug">গত ৯০ দিন</span>
                 </span>
                 {recentReports > 0 && (
-                  <span className="size-1 sm:size-1.5 rounded-full bg-success animate-pulse shrink-0" />
+                  <span aria-hidden="true" className="size-1.5 shrink-0 animate-pulse rounded-full bg-success" />
                 )}
               </div>
-              <p className="mt-1 font-heading text-base min-[400px]:text-lg sm:text-2xl font-black text-foreground leading-none">
+              <p className="mt-1.5 font-heading text-2xl leading-none font-black text-foreground">
                 {formatBnNumber(recentReports)}
               </p>
-            </div>
+            </MetricTile>
           </div>
 
           {/* Credibility & Evidence Bar */}
-          <div className="border border-border bg-muted/40 p-1.5 min-[400px]:p-2 text-xs">
-            <div className="flex items-center justify-between text-xs min-[400px]:text-xs sm:text-[13px] mb-1">
-              <span className="flex items-center gap-1 font-bold text-foreground truncate">
-                <FileCheck2 className="size-2.5 sm:size-3 text-success shrink-0" />
-                <span className="truncate">প্রমাণ হার</span>
+          <MetricTile className="bg-muted/40">
+            <div className="mb-1.5 flex items-center justify-between text-sm">
+              <span className="flex items-center gap-1.5 font-bold text-foreground">
+                <FileCheck2 aria-hidden="true" className="size-4 shrink-0 text-success" />
+                <span>প্রমাণ হার</span>
               </span>
               <span className="font-mono font-black text-foreground shrink-0">
                 {formatBnNumber(evidenceRatePercent)}%
               </span>
             </div>
 
-            {/* Micro Progress Bar */}
-            <div className="h-1 sm:h-1.5 w-full border border-foreground/30 bg-background overflow-hidden">
-              <div
-                className="h-full bg-success transition-all duration-500"
-                style={{ width: `${evidenceRatePercent}%` }}
-              />
-            </div>
-          </div>
+            <Progress
+              aria-label={`প্রমাণ হার ${formatBnNumber(evidenceRatePercent)}%`}
+              className="[&_[data-slot=progress-track]]:h-2.5"
+              indicatorClassName="bg-success"
+              value={evidenceRatePercent}
+            />
+          </MetricTile>
         </div>
       </CardContent>
 
       {/* Footer Action Strip */}
-      <CardFooter className="flex items-center justify-between gap-1.5 border-t-2 border-foreground bg-background p-2 min-[400px]:p-2.5 sm:p-3">
-        <span className="hidden min-[480px]:inline text-xs sm:text-[13px] font-black text-muted-foreground truncate">
+      <PanelFooter className="flex-col gap-2.5 bg-background p-3.5 min-[480px]:flex-row min-[480px]:items-center min-[480px]:justify-between sm:px-4">
+        <span className="text-sm font-bold text-muted-foreground">
           {isReportedName ? "অস্থায়ী প্রোফাইল" : "রেজিস্ট্রি নথি"}
         </span>
 
-        <Button
-          asChild
-          size="sm"
-          className="w-full min-[480px]:w-auto border border-foreground sm:border-2 bg-primary px-2 min-[400px]:px-2.5 sm:px-3.5 py-1 sm:py-1.5 h-6 min-[400px]:h-7 sm:h-8 text-xs min-[400px]:text-[13px] sm:text-xs font-black text-primary-foreground shadow-hard-sm sm:shadow-hard-sm hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition-all cursor-pointer"
-        >
-          <Link href={targetHref} className="inline-flex items-center justify-center gap-1">
+        <Button asChild className="w-full min-[480px]:w-auto">
+          <Link href={targetHref}>
             <span>প্রোফাইল দেখুন</span>
-            <ArrowUpRight className="size-3 sm:size-3.5" />
+            <ArrowUpRight aria-hidden="true" />
           </Link>
         </Button>
-      </CardFooter>
-    </Card>
+      </PanelFooter>
+    </SectionCard>
   );
 }

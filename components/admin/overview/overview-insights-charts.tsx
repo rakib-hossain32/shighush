@@ -1,13 +1,15 @@
-import Link from "next/link";
-import {
-  ArrowUpRight,
-  Banknote,
-  Building2,
-  MapPin,
-  UserSearch,
-  Wrench,
-} from "lucide-react";
+import { Building2, MapPin, UserSearch, Wrench } from "lucide-react";
 
+import {
+  AdminEmpty,
+  AdminListRow,
+  AdminPanel,
+  AmountChip,
+  CountChip,
+  DistributionBar,
+  MetaChip,
+  PanelActionLink,
+} from "@/components/admin/admin-primitives";
 import { areaName } from "@/lib/domain/geo";
 import { REPORT_CATEGORY_META } from "@/lib/domain/enums";
 import { formatBnCurrency, formatBnNumber, toBnDigits } from "@/lib/format";
@@ -33,271 +35,137 @@ export function OverviewInsightsCharts({
   const sortedInstitutions = [...(byInstitution || [])].sort((a, b) => b.count - a.count);
   const sortedAccused = [...(byAccused || [])].sort((a, b) => b.count - a.count);
   const sortedServices = [...(byService || [])].sort((a, b) => b.count - a.count);
+  const pct = (count: number) => Math.round((count / safeTotal) * 100);
 
   return (
     <div className="space-y-6">
       {/* Row 1: Area + Institution */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {/* Area Distribution */}
-        <div className="border-2 border-foreground bg-card p-5 shadow-hard flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between border-b border-border pb-3 mb-4">
-              <div className="flex items-center gap-2">
-                <span className="grid size-7 place-items-center border border-foreground bg-accent/20 text-accent-foreground">
-                  <MapPin className="size-3.5" />
-                </span>
-                <h3 className="font-heading text-sm font-bold text-foreground">
-                  এলাকা অনুযায়ী অভিযোগের মানচিত্র
-                </h3>
-              </div>
-              <Link
-                href="/admin/reports"
-                className="inline-flex items-center gap-1 text-xs font-bold text-muted-foreground hover:text-foreground"
-              >
-                সকল এলাকা <ArrowUpRight className="size-3" />
-              </Link>
-            </div>
-
-            <div className="space-y-3">
-              {sortedAreas.length === 0 ? (
-                <p className="py-6 text-center text-xs text-muted-foreground">
-                  কোনো এলাকাভিত্তিক ডাটা পাওয়া যায়নি।
-                </p>
-              ) : (
-                sortedAreas.slice(0, 8).map((item) => {
-                  const percentage = Math.round((item.count / safeTotal) * 100);
-                  const catMeta = item.topCategory ? REPORT_CATEGORY_META[item.topCategory] : null;
-
-                  return (
-                    <div key={item.area} className="space-y-1.5">
-                      <div className="flex items-center justify-between text-xs">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span className="font-semibold text-foreground truncate">
-                            {areaName(item.area)}
-                          </span>
-                          {catMeta && (
-                            <span className="shrink-0 border border-border bg-muted/40 px-1.5 py-0.5 text-xs font-medium text-muted-foreground">
-                              {catMeta.short}
-                            </span>
-                          )}
-                        </div>
-                        <div className="flex items-center gap-2 shrink-0 text-muted-foreground ">
-                          <span>{formatBnNumber(item.count)}টি</span>
-                          <span className="font-bold text-foreground">
-                            ({toBnDigits(percentage)}%)
-                          </span>
-                        </div>
-                      </div>
-                      <div className="h-2 w-full overflow-hidden border border-border bg-muted/50">
-                        <div
-                          className="h-full bg-accent transition-all duration-500"
-                          style={{ width: `${Math.min(100, Math.max(4, percentage))}%` }}
-                        />
-                      </div>
-                    </div>
-                  );
-                })
-              )}
-            </div>
+        <AdminPanel
+          action={<PanelActionLink href="/admin/reports">সকল এলাকা</PanelActionLink>}
+          footnote="* কোন এলাকায় সবচেয়ে বেশি দুর্নীতির অভিযোগ এসেছে তার ভৌগলিক বণ্টন।"
+          icon={MapPin}
+          iconTone="accent"
+          title="এলাকা অনুযায়ী অভিযোগের মানচিত্র"
+        >
+          <div className="space-y-3">
+            {sortedAreas.length === 0 ? (
+              <AdminEmpty>কোনো এলাকাভিত্তিক ডাটা পাওয়া যায়নি।</AdminEmpty>
+            ) : (
+              sortedAreas.slice(0, 8).map((item) => {
+                const catMeta = item.topCategory
+                  ? REPORT_CATEGORY_META[item.topCategory]
+                  : null;
+                return (
+                  <DistributionBar
+                    chip={catMeta && <MetaChip>{catMeta.short}</MetaChip>}
+                    count={item.count}
+                    key={item.area}
+                    label={areaName(item.area)}
+                    percentage={pct(item.count)}
+                    tone="accent"
+                  />
+                );
+              })
+            )}
           </div>
+        </AdminPanel>
 
-          <p className="mt-4 border-t border-border pt-3 text-[13px] text-muted-foreground">
-            * কোন এলাকায় সবচেয়ে বেশি দুর্নীতির অভিযোগ এসেছে তার ভৌগলিক বণ্টন।
-          </p>
-        </div>
-
-        {/* Institution Distribution */}
-        <div className="border-2 border-foreground bg-card p-5 shadow-hard flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between border-b border-border pb-3 mb-4">
-              <div className="flex items-center gap-2">
-                <span className="grid size-7 place-items-center border border-foreground bg-primary/20 text-primary">
-                  <Building2 className="size-3.5" />
-                </span>
-                <h3 className="font-heading text-sm font-bold text-foreground">
-                  সর্বাধিক অভিযোগপ্রাপ্ত প্রতিষ্ঠান
-                </h3>
-              </div>
-              <Link
-                href="/admin/institutions"
-                className="inline-flex items-center gap-1 text-xs font-bold text-muted-foreground hover:text-foreground"
-              >
-                সকল প্রতিষ্ঠান <ArrowUpRight className="size-3" />
-              </Link>
-            </div>
-
-            <div className="space-y-2.5">
-              {sortedInstitutions.length === 0 ? (
-                <p className="py-6 text-center text-xs text-muted-foreground">
-                  কোনো প্রতিষ্ঠানভিত্তিক ডাটা পাওয়া যায়নি।
-                </p>
-              ) : (
-                sortedInstitutions.slice(0, 6).map((item, idx) => (
-                  <div
-                    key={item.name}
-                    className="flex items-center justify-between border border-border bg-background p-3 transition-colors hover:border-foreground"
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <span className="grid size-7 shrink-0 place-items-center border border-foreground bg-muted font-heading text-xs font-bold text-foreground">
-                        {toBnDigits(idx + 1)}
-                      </span>
-                      <span className="truncate font-heading text-xs font-bold text-foreground">
-                        {item.name}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      {item.totalAmount && item.totalAmount > 0 && (
-                        <span className="inline-flex items-center gap-1 border border-border bg-muted/40 px-1.5 py-0.5 text-xs font-medium text-muted-foreground">
-                          <Banknote className="size-3" />
-                          {formatBnCurrency(item.totalAmount)}
-                        </span>
-                      )}
-                      <span className="border border-foreground bg-primary px-2 py-0.5 text-xs font-bold text-primary-foreground shadow-hard-sm">
-                        {formatBnNumber(item.count)}টি
-                      </span>
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
+        <AdminPanel
+          action={
+            <PanelActionLink href="/admin/institutions">সকল প্রতিষ্ঠান</PanelActionLink>
+          }
+          footnote="* সবচেয়ে বেশি অভিযোগপ্রাপ্ত শীর্ষ প্রতিষ্ঠান ও সংশ্লিষ্ট অর্থের পরিমাণ।"
+          icon={Building2}
+          iconTone="primary"
+          title="সর্বাধিক অভিযোগপ্রাপ্ত প্রতিষ্ঠান"
+        >
+          <div className="space-y-2.5">
+            {sortedInstitutions.length === 0 ? (
+              <AdminEmpty>কোনো প্রতিষ্ঠানভিত্তিক ডাটা পাওয়া যায়নি।</AdminEmpty>
+            ) : (
+              sortedInstitutions.slice(0, 6).map((item, idx) => (
+                <AdminListRow
+                  key={item.name}
+                  marker={toBnDigits(idx + 1)}
+                  title={item.name}
+                >
+                  <AmountChip amount={item.totalAmount} />
+                  <CountChip>{formatBnNumber(item.count)}টি</CountChip>
+                </AdminListRow>
+              ))
+            )}
           </div>
-
-          <p className="mt-4 border-t border-border pt-3 text-[13px] text-muted-foreground">
-            * সবচেয়ে বেশি অভিযোগপ্রাপ্ত শীর্ষ প্রতিষ্ঠান ও সংশ্লিষ্ট অর্থের পরিমাণ।
-          </p>
-        </div>
+        </AdminPanel>
       </div>
 
       {/* Row 2: Accused + Service */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {/* Accused Persons */}
-        <div className="border-2 border-foreground bg-card p-5 shadow-hard flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between border-b border-border pb-3 mb-4">
-              <div className="flex items-center gap-2">
-                <span className="grid size-7 place-items-center border border-foreground bg-destructive/15 text-destructive">
-                  <UserSearch className="size-3.5" />
-                </span>
-                <h3 className="font-heading text-sm font-bold text-foreground">
-                  অভিযুক্ত ব্যক্তি / পদবী
-                </h3>
-              </div>
-            </div>
-
-            <div className="space-y-2.5">
-              {sortedAccused.length === 0 ? (
-                <p className="py-6 text-center text-xs text-muted-foreground">
-                  কোনো অভিযুক্ত ব্যক্তির তথ্য পাওয়া যায়নি।
-                </p>
-              ) : (
-                sortedAccused.slice(0, 6).map((item, idx) => {
-                  const catMeta = item.category
-                    ? REPORT_CATEGORY_META[item.category as keyof typeof REPORT_CATEGORY_META]
-                    : null;
-
-                  return (
-                    <div
-                      key={`${item.name}-${item.designation}-${idx}`}
-                      className="border border-border bg-background p-3 transition-colors hover:border-foreground"
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0 space-y-1">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="font-heading text-xs font-bold text-foreground">
-                              {item.name}
-                            </span>
-                            {catMeta && (
-                              <span className="border border-border bg-muted/40 px-1 py-0.2 text-xs font-medium text-muted-foreground">
-                                {catMeta.short}
-                              </span>
-                            )}
-                          </div>
-                          <p className="text-[13px] text-muted-foreground">
-                            {item.designation}
-                            {item.institution ? ` — ${item.institution}` : ""}
-                          </p>
-                        </div>
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          {item.totalAmount && item.totalAmount > 0 && (
-                            <span className="text-xs   text-muted-foreground">
-                              {formatBnCurrency(item.totalAmount)}
-                            </span>
-                          )}
-                          <span className="border border-foreground bg-destructive/10 px-1.5 py-0.5 text-xs font-bold text-destructive">
-                            {formatBnNumber(item.count)}টি
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })
-              )}
-            </div>
+        <AdminPanel
+          footnote="* নাগরিকদের প্রদত্ত তথ্যের ভিত্তিতে — চূড়ান্ত যাচাই নয়।"
+          icon={UserSearch}
+          iconTone="destructive"
+          title="অভিযুক্ত ব্যক্তি / পদবী"
+        >
+          <div className="space-y-2.5">
+            {sortedAccused.length === 0 ? (
+              <AdminEmpty>কোনো অভিযুক্ত ব্যক্তির তথ্য পাওয়া যায়নি।</AdminEmpty>
+            ) : (
+              sortedAccused.slice(0, 6).map((item, idx) => {
+                const catMeta = item.category
+                  ? REPORT_CATEGORY_META[
+                      item.category as keyof typeof REPORT_CATEGORY_META
+                    ]
+                  : null;
+                return (
+                  <AdminListRow
+                    align="start"
+                    key={`${item.name}-${item.designation}-${idx}`}
+                    meta={catMeta && <MetaChip>{catMeta.short}</MetaChip>}
+                    subtitle={`${item.designation}${
+                      item.institution ? ` — ${item.institution}` : ""
+                    }`}
+                    title={item.name}
+                  >
+                    {item.totalAmount && item.totalAmount > 0 ? (
+                      <span className="text-xs text-muted-foreground">
+                        {formatBnCurrency(item.totalAmount)}
+                      </span>
+                    ) : null}
+                    <CountChip tone="danger">
+                      {formatBnNumber(item.count)}টি
+                    </CountChip>
+                  </AdminListRow>
+                );
+              })
+            )}
           </div>
+        </AdminPanel>
 
-          <p className="mt-4 border-t border-border pt-3 text-[13px] text-muted-foreground">
-            * নাগরিকদের প্রদত্ত তথ্যের ভিত্তিতে — চূড়ান্ত যাচাই নয়।
-          </p>
-        </div>
-
-        {/* Service Breakdown */}
-        <div className="border-2 border-foreground bg-card p-5 shadow-hard flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between border-b border-border pb-3 mb-4">
-              <div className="flex items-center gap-2">
-                <span className="grid size-7 place-items-center border border-foreground bg-muted text-foreground">
-                  <Wrench className="size-3.5" />
-                </span>
-                <h3 className="font-heading text-sm font-bold text-foreground">
-                  সেবা/কাজ অনুযায়ী অভিযোগ বিশ্লেষণ
-                </h3>
-              </div>
-            </div>
-
-            <div className="space-y-2.5">
-              {sortedServices.length === 0 ? (
-                <p className="py-6 text-center text-xs text-muted-foreground">
-                  কোনো সেবাভিত্তিক ডাটা পাওয়া যায়নি।
-                </p>
-              ) : (
-                sortedServices.slice(0, 6).map((item, idx) => {
-                  const percentage = Math.round((item.count / safeTotal) * 100);
-
-                  return (
-                    <div
-                      key={item.service}
-                      className="flex items-center justify-between border border-border bg-background p-3 transition-colors hover:border-foreground"
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <span className="grid size-7 shrink-0 place-items-center border border-foreground bg-muted font-heading text-xs font-bold text-foreground">
-                          {toBnDigits(idx + 1)}
-                        </span>
-                        <span className="truncate font-heading text-xs font-bold text-foreground">
-                          {item.service}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2 shrink-0">
-                        {item.totalAmount && item.totalAmount > 0 && (
-                          <span className="inline-flex items-center gap-1 border border-border bg-muted/40 px-1.5 py-0.5 text-xs font-medium text-muted-foreground">
-                            <Banknote className="size-3" />
-                            {formatBnCurrency(item.totalAmount)}
-                          </span>
-                        )}
-                        <span className="border border-foreground bg-muted px-2 py-0.5 text-xs font-bold text-foreground">
-                          {formatBnNumber(item.count)}টি ({toBnDigits(percentage)}%)
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })
-              )}
-            </div>
+        <AdminPanel
+          footnote="* কোন ধরনের সেবা নিতে গিয়ে সবচেয়ে বেশি অনিয়মের শিকার হয়েছেন নাগরিকরা।"
+          icon={Wrench}
+          title="সেবা/কাজ অনুযায়ী অভিযোগ বিশ্লেষণ"
+        >
+          <div className="space-y-2.5">
+            {sortedServices.length === 0 ? (
+              <AdminEmpty>কোনো সেবাভিত্তিক ডাটা পাওয়া যায়নি।</AdminEmpty>
+            ) : (
+              sortedServices.slice(0, 6).map((item, idx) => (
+                <AdminListRow
+                  key={item.service}
+                  marker={toBnDigits(idx + 1)}
+                  title={item.service}
+                >
+                  <AmountChip amount={item.totalAmount} />
+                  <CountChip tone="muted">
+                    {formatBnNumber(item.count)}টি ({toBnDigits(pct(item.count))}%)
+                  </CountChip>
+                </AdminListRow>
+              ))
+            )}
           </div>
-
-          <p className="mt-4 border-t border-border pt-3 text-[13px] text-muted-foreground">
-            * কোন ধরনের সেবা নিতে গিয়ে সবচেয়ে বেশি অনিয়মের শিকার হয়েছেন নাগরিকরা।
-          </p>
-        </div>
+        </AdminPanel>
       </div>
     </div>
   );

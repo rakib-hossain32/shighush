@@ -11,6 +11,11 @@ import { ReportEvidenceGallery } from "@/components/sections/reports/report-evid
 import { ReportFlagForm } from "@/components/sections/reports/report-flag-form";
 import { ReportTimeline } from "@/components/sections/reports/report-timeline";
 import { Button } from "@/components/ui/button";
+import {
+  DetailLoadError,
+  DirectoryMain,
+  PageShell,
+} from "../../_shared/page-primitives";
 import { formatCaseId } from "@/lib/format";
 import { createPageMetadata } from "@/lib/seo";
 import { getReportBySlug } from "@/services";
@@ -75,21 +80,11 @@ export default async function ReportDetailPage({ params }: PageProps) {
 
   if (!report && loadError) {
     return (
-      <main className="mx-auto max-w-3xl px-4 py-16">
-        <div
-          className="border-2 border-destructive/60 bg-destructive/5 p-6 shadow-hard"
-          role="alert"
-        >
-          <h1 className="font-heading text-xl font-black">নথি লোড হয়নি</h1>
-          <p className="mt-2 text-sm leading-7 text-muted-foreground">{loadError}</p>
-          <Link
-            className="mt-4 inline-flex border-2 border-foreground bg-primary px-4 py-2 text-xs font-bold shadow-hard-sm"
-            href={`/reports/${encodeURIComponent(slug)}`}
-          >
-            আবার চেষ্টা করুন
-          </Link>
-        </div>
-      </main>
+      <DetailLoadError
+        message={loadError}
+        retryHref={`/reports/${encodeURIComponent(slug)}`}
+        title="নথি লোড হয়নি"
+      />
     );
   }
 
@@ -98,22 +93,22 @@ export default async function ReportDetailPage({ params }: PageProps) {
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col justify-between">
+    <PageShell className="flex flex-col justify-between">
       <div>
         {/* 1. Modular Dossier Header (Breadcrumb, Case Stamps, Quick Meta Chips) */}
         <ReportDossierHeader report={report} />
 
         {/* 2. Main Body Dossier Grid */}
-        <main className="mx-auto max-w-7xl px-3.5 py-4 sm:px-6 sm:py-6 lg:px-8 space-y-4">
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 lg:gap-7 items-start">
+        <DirectoryMain className="space-y-5">
+          <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-[minmax(0,1fr)_300px] lg:grid-cols-3 lg:gap-7">
             {/* Left Column: Narrative Story & Evidence (if any) */}
-            <div className="lg:col-span-2 space-y-5">
+            <div className="min-w-0 space-y-5 lg:col-span-2">
               <ReportDetailContent report={report} />
               <ReportEvidenceGallery report={report} />
             </div>
 
             {/* Right Column: Dossier Ledger Facts */}
-            <div className="lg:col-span-1">
+            <div className="min-w-0 lg:col-span-1">
               <ReportDetailSidebar report={report} />
             </div>
           </div>
@@ -124,36 +119,33 @@ export default async function ReportDetailPage({ params }: PageProps) {
           {/* 4. Public flag + official appeal */}
           <ReportFlagForm report={report} />
           <ReportAppealCard report={report} />
-        </main>
+        </DirectoryMain>
       </div>
 
       {/* 4. Bottom Dossier Footer Strip */}
-      <footer className="border-t-2 border-foreground bg-muted/20 py-3.5 px-3.5 sm:px-6 lg:px-8 mt-8">
-        <div className="mx-auto max-w-7xl flex flex-wrap items-center justify-between gap-3 text-xs">
+      <footer className="mt-8 border-t-2 border-foreground bg-muted/20 px-4 py-4 sm:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-7xl flex-col gap-3 text-sm min-[560px]:flex-row min-[560px]:flex-wrap min-[560px]:items-center min-[560px]:justify-between">
           <Link
             href="/reports"
-            className="inline-flex items-center gap-1.5 font-bold text-muted-foreground hover:text-foreground transition-colors"
+            className="inline-flex min-h-11 items-center gap-1.5 font-bold text-muted-foreground transition-colors hover:text-foreground"
           >
-            <ArrowLeft className="size-3.5" />
+            <ArrowLeft aria-hidden="true" className="size-4" />
             <span>সব অভিযোগ নথিতে ফিরে যান</span>
           </Link>
 
-          <div className="flex items-center gap-2">
-            <span className="text-muted-foreground hidden sm:inline">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="hidden text-muted-foreground sm:inline">
               আপনার কোনো অভিযোগ আছে?
             </span>
-            <Button
-              asChild
-              className="h-8 border-2 border-foreground bg-primary px-3 text-xs font-bold text-primary-foreground shadow-hard-sm hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition-all cursor-pointer gap-1"
-            >
+            <Button asChild className="w-full min-[560px]:w-auto">
               <Link href="/report/new">
-                <Plus className="size-3" />
+                <Plus aria-hidden="true" />
                 <span>নতুন অভিযোগ দাখিল করুন</span>
               </Link>
             </Button>
           </div>
         </div>
       </footer>
-    </div>
+    </PageShell>
   );
 }

@@ -16,18 +16,39 @@ import {
   ShieldCheck,
   Scale,
   ArrowUpRight,
+  Users,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { BrandLogo } from "@/components/brand-logo";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
+import { Button } from "@/components/ui/button";
 import { navLinks, secondaryLinks, isRouteActive } from "@/lib/navigation";
 
 const navIcons: Record<string, React.ComponentType<{ className?: string }>> = {
   "/reports": FileText,
   "/institutions": Building2,
+  "/people": Users,
   "/map": MapPin,
   "/statistics": BarChart3,
   "/track": KeyRound,
   "/methodology": HelpCircle,
 };
+
+// The people directory sits beside reports/institutions in the main nav.
+const mobileLinks = [
+  ...navLinks.slice(0, 2),
+  { label: "ব্যক্তি", href: "/people" },
+  ...navLinks.slice(2),
+];
+
+function NavSectionLabel({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="mb-2 px-2 text-[13px] font-bold tracking-wider text-muted-foreground uppercase">
+      {children}
+    </div>
+  );
+}
 
 export function MobileNav() {
   const [open, setOpen] = useState(false);
@@ -88,17 +109,22 @@ export function MobileNav() {
   return (
     <div className="min-[961px]:hidden">
       {/* Trigger Button */}
-      <button
-        ref={triggerRef}
-        type="button"
+      <Button
         aria-controls="mobile-navigation-drawer"
         aria-expanded={open}
         aria-label={open ? "মেনু বন্ধ করুন" : "মেনু খুলুন"}
         onClick={() => setOpen(!open)}
-        className="grid size-11 place-items-center border-2 border-foreground bg-background shadow-hard-sm transition hover:bg-muted cursor-pointer"
+        ref={triggerRef}
+        size="icon"
+        type="button"
+        variant="outline"
       >
-        {open ? <X className="size-5" /> : <Menu className="size-5" />}
-      </button>
+        {open ? (
+          <X aria-hidden="true" className="size-5" />
+        ) : (
+          <Menu aria-hidden="true" className="size-5" />
+        )}
+      </Button>
 
       {/* Drawer Portal */}
       {open &&
@@ -119,49 +145,32 @@ export function MobileNav() {
             />
 
             {/* Slide-in Drawer */}
-            <div className="relative z-10 flex h-full w-full max-w-[340px] flex-col border-l border-border bg-background shadow-2xl sm:max-w-[380px] animate-in slide-in-from-right duration-200">
+            <div className="relative z-10 flex h-full w-full max-w-[340px] flex-col border-l-2 border-foreground bg-background shadow-hard-lg sm:max-w-[380px] animate-in slide-in-from-right duration-200">
               {/* Drawer Header */}
               <div className="flex h-18 shrink-0 items-center justify-between border-b border-border px-5">
-                <Link
-                  href="/"
+                <BrandLogo
+                  markClassName="h-8 w-7.5"
                   onClick={() => setOpen(false)}
-                  className="flex items-center gap-2"
-                >
-                  <svg
-                    aria-hidden="true"
-                    viewBox="0 0 40 44"
-                    className="h-8 w-7.5 text-foreground"
-                  >
-                    <path d="M3 3h27v28H18L7 41V31H3V3Z" fill="currentColor" />
-                    <path
-                      d="M11 11h12v3H11zm0 7h9v3h-9z"
-                      fill="var(--background)"
-                    />
-                    <path d="M30 3h7v20h-7z" fill="var(--primary)" />
-                  </svg>
-                  <span className="font-manrope text-2xl font-extrabold leading-none tracking-[-1.5px]">
-                    shighush<span className="text-primary">.</span>
-                  </span>
-                </Link>
+                  textClassName="text-2xl"
+                />
 
-                <button
-                  type="button"
-                  onClick={() => setOpen(false)}
+                <Button
                   aria-label="মেনু বন্ধ করুন"
-                  className="grid size-11 place-items-center border-2 border-foreground bg-background shadow-hard-sm transition hover:bg-muted cursor-pointer"
+                  onClick={() => setOpen(false)}
+                  size="icon"
+                  type="button"
+                  variant="outline"
                 >
-                  <X className="size-4.5" />
-                </button>
+                  <X aria-hidden="true" className="size-4.5" />
+                </Button>
               </div>
 
               {/* Drawer Scrollable Content */}
               <div className="flex-1 overflow-y-auto px-4 py-5">
                 {/* Main Navigation Links */}
-                <div className="mb-2 px-2 text-[13px] font-bold uppercase tracking-wider text-muted-foreground">
-                  প্রধান মেনু
-                </div>
+                <NavSectionLabel>প্রধান মেনু</NavSectionLabel>
                 <div className="flex flex-col gap-1">
-                  {navLinks.map((link) => {
+                  {mobileLinks.map((link) => {
                     const active = isRouteActive(pathname, link.href);
                     const Icon = navIcons[link.href] || FileText;
 
@@ -190,36 +199,28 @@ export function MobileNav() {
                           <span>{link.label}</span>
                         </div>
 
-                        {active && (
-                          <span className="rounded-full bg-primary/20 px-2 py-0.5 text-xs font-semibold text-primary">
-                            সক্রিয়
-                          </span>
-                        )}
+                        {active && <Badge variant="secondary">সক্রিয়</Badge>}
                       </Link>
                     );
                   })}
                 </div>
 
                 {/* Separator */}
-                <div className="my-5 border-t border-border" />
+                <Separator className="my-5" />
 
                 {/* Primary Action Buttons */}
-                <div className="">
-                  <Link
-                    href="/report/new"
-                    onClick={() => setOpen(false)}
-                    className="flex min-h-11 w-full items-center justify-center gap-2 border-2 border-foreground bg-primary py-3 text-sm font-bold text-primary-foreground shadow-hard-sm transition hover:bg-primary"
-                  >
-                    <span>অভিযোগ জানান</span>
-                    <ArrowUpRight className="size-4" />
-                  </Link>
+                <div>
+                  <Button asChild className="w-full" size="lg">
+                    <Link href="/report/new" onClick={() => setOpen(false)}>
+                      <span>অভিযোগ জানান</span>
+                      <ArrowUpRight aria-hidden="true" />
+                    </Link>
+                  </Button>
                 </div>
 
                 {/* Safety & Appeal Section */}
                 <div className="mt-6">
-                  <div className="mb-2 px-2 text-[13px] font-bold uppercase tracking-wider text-muted-foreground">
-                    নিরাপত্তা ও সহায়তা
-                  </div>
+                  <NavSectionLabel>নিরাপত্তা ও সহায়তা</NavSectionLabel>
                   <div className="flex flex-col gap-1">
                     {secondaryLinks.map((link) => {
                       const active = isRouteActive(pathname, link.href);

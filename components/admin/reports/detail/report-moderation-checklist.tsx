@@ -61,7 +61,7 @@ export function ReportModerationChecklist() {
           >
             <Checkbox
               checked={Boolean(checked[item.id])}
-              className="mt-0.5 border-2 border-foreground"
+              className="mt-0.5"
               onChange={() => toggle(item.id)}
             />
             <span

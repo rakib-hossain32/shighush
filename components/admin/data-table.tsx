@@ -64,10 +64,10 @@ export function DataTable<T>({
 }) {
   // Safety: ensure rows is always an array
   const safeRows = Array.isArray(rows) ? rows : [];
-  
+
   if (safeRows.length === 0) {
     return (
-      <div className="border border-dashed border-border bg-muted/40 p-10 text-center">
+      <div className="border-2 border-dashed border-foreground bg-muted/40 p-10 text-center">
         <p className="font-bold">{empty.title}</p>
         {empty.description && (
           <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted-foreground">
@@ -80,7 +80,7 @@ export function DataTable<T>({
   }
 
   return (
-    <div className={cn("overflow-hidden border border-border bg-card", className)}>
+    <div className={cn("overflow-hidden border-2 border-foreground bg-card shadow-hard-sm", className)}>
       <Table>
         <TableHeader>
           <TableRow className="hover:bg-transparent">

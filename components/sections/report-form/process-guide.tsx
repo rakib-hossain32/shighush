@@ -16,6 +16,7 @@
 import { ClockIcon, EyeOffIcon, KeyRoundIcon, type LucideIcon } from "lucide-react";
 
 import { FORM_STEPS } from "./types";
+import { Eyebrow, MutedText, StrongText } from "@/components/sections/shared/section-primitives";
 
 const ASSURANCES: Array<{ icon: LucideIcon; text: string }> = [
   { icon: ClockIcon, text: "সময় লাগবে ৫–৭ মিনিট" },
@@ -31,9 +32,9 @@ export function ProcessGuide() {
     >
       <div className="flex flex-col gap-1 border-b-2 border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
         <div className="min-w-0">
-          <span className="font-mono text-xs font-bold uppercase tracking-wider text-primary">
+          <Eyebrow>
             HOW IT WORKS
-          </span>
+          </Eyebrow>
           <h2
             className="font-heading text-sm font-bold text-foreground sm:text-base"
             id="process-guide-title"
@@ -66,12 +67,12 @@ export function ProcessGuide() {
               {(idx + 1).toLocaleString("bn-BD")}
             </span>
             <span className="min-w-0">
-              <span className="block text-xs font-bold text-foreground">
+              <StrongText className="block">
                 {step.label}
-              </span>
-              <span className="mt-0.5 block text-[13px] leading-relaxed text-muted-foreground">
+              </StrongText>
+              <MutedText as="span" className="mt-0.5 block">
                 {step.summary}
-              </span>
+              </MutedText>
             </span>
           </li>
         ))}
@@ -80,7 +81,7 @@ export function ProcessGuide() {
       <ul className="flex flex-col gap-2 border-t-2 border-border bg-muted/20 px-4 py-3 min-[480px]:flex-row min-[480px]:flex-wrap min-[480px]:items-center min-[480px]:gap-x-5 sm:px-5">
         {ASSURANCES.map((assurance) => (
           <li
-            className="flex items-center gap-1.5 text-[13px] font-bold text-foreground"
+            className="flex items-center gap-1.5 text-sm font-bold text-foreground"
             key={assurance.text}
           >
             <assurance.icon

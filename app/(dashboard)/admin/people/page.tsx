@@ -1,5 +1,13 @@
 import { ShieldAlertIcon } from "lucide-react";
 
+import {
+  FilterActions,
+  FilterBar,
+  FilterSearch,
+  FilterSelect,
+} from "@/components/admin/admin-controls";
+import { Pagination } from "@/components/pagination";
+
 import { AccessDenied } from "@/components/admin/access-denied";
 import {
   CreatePersonForm,
@@ -11,7 +19,12 @@ import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { guard } from "@/lib/auth/dal";
 import { can } from "@/lib/auth/permissions";
-import { NAME_VISIBILITIES, NAME_VISIBILITY_META } from "@/lib/domain/enums";
+import {
+  NAME_VISIBILITIES,
+  NAME_VISIBILITY_META,
+  isOneOf,
+  type NameVisibility,
+} from "@/lib/domain/enums";
 import { createPageMetadata } from "@/lib/seo";
 import { getAdminPeople, getPersonCandidates } from "@/services";
 import { formatBnNumber } from "@/lib/format";
@@ -32,7 +45,19 @@ export const metadata = createPageMetadata({
  * The permission (`person:write`, Admin-only) and the vocabulary are in place; the
  * approval flow lands with the API in Phase 2.
  */
-export default async function AdminPeoplePage() {
+const VISIBILITY_OPTIONS = [
+  { value: "", label: "সব স্তর" },
+  ...NAME_VISIBILITIES.map((visibility) => ({
+    value: visibility,
+    label: NAME_VISIBILITY_META[visibility].short,
+  })),
+];
+
+export default async function AdminPeoplePage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const access = await guard("person:read", "/admin/people");
   if (!access.allowed) {
     return (
@@ -41,13 +66,30 @@ export default async function AdminPeoplePage() {
   }
 
   const mayWrite = can(access.session.role, "person:write");
+  const raw = await searchParams;
+  const page = Math.max(1, Number(raw.page) || 1);
+  const search =
+    typeof raw.search === "string" ? raw.search.trim().slice(0, 200) : undefined;
+  const visibilityParam =
+    typeof raw.visibility === "string" ? raw.visibility : undefined;
+  const visibility: NameVisibility | undefined = isOneOf(
+    NAME_VISIBILITIES,
+    visibilityParam,
+  )
+    ? visibilityParam
+    : undefined;
+  const hasFilter = Boolean(search || visibility);
   // Independent degradation: a missing candidates endpoint or a people
   // outage shows a Bengali error panel, never a crashed page.
   const [peopleResult, candidatesResult] = await Promise.allSettled([
-    getAdminPeople({ page: 1, limit: 50 }),
+    getAdminPeople({ page, limit: 20, search, visibility }),
     getPersonCandidates(),
   ]);
   const people = peopleResult.status === "fulfilled" ? peopleResult.value.data : [];
+  const peopleMeta =
+    peopleResult.status === "fulfilled"
+      ? peopleResult.value.meta
+      : { page, limit: 20, total: 0, totalPages: 1 };
   const peopleError =
     peopleResult.status === "rejected"
       ? userFacingError(
@@ -85,7 +127,7 @@ export default async function AdminPeoplePage() {
         </div>
       </section>
 
-      <section className="border border-border bg-card p-5">
+      <section className="border-2 border-foreground bg-card p-5 shadow-hard-sm">
         <h2 className="text-lg font-bold">প্রকাশের স্তর</h2>
         <dl className="mt-4 grid gap-4">
           {NAME_VISIBILITIES.map((visibility) => {
@@ -104,7 +146,7 @@ export default async function AdminPeoplePage() {
         </dl>
       </section>
 
-      <section className="space-y-4 border border-border bg-card p-5">
+      <section className="space-y-4 border-2 border-foreground bg-card p-5 shadow-hard-sm">
         <div>
           <h2 className="text-lg font-bold">ব্যক্তি-রেকর্ড রেজিস্ট্রি</h2>
           <p className="mt-1 text-sm leading-6 text-muted-foreground">
@@ -113,6 +155,20 @@ export default async function AdminPeoplePage() {
               : "রেকর্ড তৈরি বা প্রকাশের স্তর বদলানোর অনুমতি শুধু অ্যাডমিনের।"}
           </p>
         </div>
+        <FilterBar action="/admin/people">
+          <FilterSearch
+            defaultValue={search}
+            label="ব্যক্তি-রেকর্ড খুঁজুন"
+            placeholder="নাম, পদবি বা প্রতিষ্ঠান দিয়ে খুঁজুন..."
+          />
+          <FilterSelect
+            defaultValue={visibility ?? ""}
+            label="প্রকাশের স্তর"
+            name="visibility"
+            options={VISIBILITY_OPTIONS}
+          />
+          <FilterActions resetHref={hasFilter ? "/admin/people" : undefined} />
+        </FilterBar>
         {peopleError ? (
           <SectionError message={peopleError} title="রেজিস্ট্রি লোড হয়নি" />
         ) : people.length > 0 ? (
@@ -147,8 +203,15 @@ export default async function AdminPeoplePage() {
             ))}
           </div>
         ) : (
-          <SectionEmpty message="এখনো কোনো ব্যক্তি-রেকর্ড তৈরি হয়নি।" />
+          <SectionEmpty
+            message={
+              hasFilter
+                ? "এই শর্তে কোনো ব্যক্তি-রেকর্ড মেলেনি। ফিল্টার বদলে বা রিসেট করে দেখুন।"
+                : "এখনো কোনো ব্যক্তি-রেকর্ড তৈরি হয়নি।"
+            }
+          />
         )}
+        <Pagination basePath="/admin/people" meta={peopleMeta} params={raw} />
         {mayWrite && <CreatePersonForm />}
       </section>
 

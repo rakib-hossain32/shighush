@@ -8,16 +8,21 @@
  * lines and the four boxes came out ragged and different heights — the single biggest
  * source of visual clutter on a phone.
  *
- * So the component renders two genuinely different things:
- *   · below `sm` — one fixed-height summary row plus a segmented track. Nothing wraps.
+ * So the component renders two genuinely different things, both on the shadcn
+ * `Progress` primitive for the bar itself and `Button` variants for step jumps:
+ *   · below `sm` — one fixed-height summary row, the Progress bar, and a row of
+ *     numbered step buttons. Nothing wraps.
  *   · `sm` and up — the labelled columns, with `min-w-0` + `truncate` so a long label
- *     shortens instead of reflowing the row.
+ *     shortens instead of reflowing the row, and the Progress bar underneath.
  */
 
 import { CheckIcon } from "lucide-react";
 
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
 import { FORM_STEPS } from "./types";
+import { MutedText } from "@/components/sections/shared/section-primitives";
 
 interface StepProgressProps {
   currentStep: number;
@@ -34,104 +39,113 @@ export function StepProgress({ currentStep, onStepSelect }: StepProgressProps) {
 
   return (
     <div className="border-b-2 border-border bg-background px-4 py-3 sm:px-6">
-      {/* ── Phone: summary row + segmented track ─────────────────────────── */}
+      {/* ── Phone: summary row + Progress + numbered step buttons ────────── */}
       <div className="sm:hidden">
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2">
-            <span className="shrink-0 border-2 border-foreground bg-primary px-1.5 py-0.5  text-xs font-bold text-primary-foreground">
+            <span className="shrink-0 border-2 border-foreground bg-primary px-1.5 py-0.5 text-xs font-bold text-primary-foreground">
               ধাপ {bn(currentStep + 1)}/{bn(total)}
             </span>
-            <span className="truncate text-xs font-bold text-foreground">
+            <span className="truncate text-sm font-bold text-foreground">
               {active.label}
             </span>
           </div>
-          <span className="shrink-0  text-xs font-bold tabular-nums text-muted-foreground">
+          <span className="shrink-0 text-sm font-bold tabular-nums text-muted-foreground">
             {bn(percent)}%
           </span>
         </div>
 
-        {/* Thin bars, but each sits in a ~28px tall button so the tap target is real. */}
-        <div className="mt-1.5 flex gap-1.5">
+        <Progress
+          aria-label={`ধাপ ${bn(currentStep + 1)} / ${bn(total)}: ${active.label}`}
+          className="mt-2.5"
+          value={percent}
+        />
+
+        <div className="mt-2 grid grid-cols-4 gap-1.5">
           {FORM_STEPS.map((step, idx) => {
-            const reached = idx <= currentStep;
+            const isCompleted = idx < currentStep;
+            const isCurrent = idx === currentStep;
             const reachable = idx <= currentStep + 1;
 
             return (
-              <button
-                aria-current={idx === currentStep ? "step" : undefined}
+              <Button
+                aria-current={isCurrent ? "step" : undefined}
                 aria-label={`ধাপ ${bn(idx + 1)}: ${step.label}`}
-                className="group flex-1 cursor-pointer py-2 disabled:cursor-not-allowed"
                 disabled={!reachable}
                 key={step.id}
                 onClick={() => onStepSelect(idx)}
                 type="button"
+                variant={
+                  isCurrent ? "default" : isCompleted ? "secondary" : "ghost"
+                }
               >
-                <span
-                  className={cn(
-                    "block h-1.5 border-2 border-foreground transition-colors",
-                    reached ? "bg-primary" : "bg-background",
-                    !reachable && "border-border",
-                  )}
-                />
-              </button>
+                {isCompleted ? (
+                  <CheckIcon aria-hidden="true" className="size-3.5" />
+                ) : (
+                  bn(idx + 1)
+                )}
+              </Button>
             );
           })}
         </div>
 
-        <p className="text-[13px] leading-relaxed text-muted-foreground">
+        <MutedText className="mt-2">
           {active.summary}
-        </p>
+        </MutedText>
       </div>
 
-      {/* ── Tablet and up: labelled columns ──────────────────────────────── */}
-      <ol className="hidden grid-cols-4 gap-2 sm:grid md:gap-3">
-        {FORM_STEPS.map((step, idx) => {
-          const isCompleted = idx < currentStep;
-          const isCurrent = idx === currentStep;
-          const reachable = idx <= currentStep + 1;
+      {/* ── Tablet and up: labelled columns + Progress ───────────────────── */}
+      <div className="hidden sm:block">
+        <ol className="grid grid-cols-4 gap-2 md:gap-3">
+          {FORM_STEPS.map((step, idx) => {
+            const isCompleted = idx < currentStep;
+            const isCurrent = idx === currentStep;
+            const reachable = idx <= currentStep + 1;
 
-          return (
-            <li className="min-w-0" key={step.id}>
-              <button
-                aria-current={isCurrent ? "step" : undefined}
-                className={cn(
-                  "flex w-full min-w-0 cursor-pointer items-center gap-2.5 border-2 p-2 text-left transition-all",
-                  "disabled:cursor-not-allowed disabled:opacity-40",
-                  isCurrent
-                    ? "border-foreground bg-primary text-primary-foreground shadow-hard-sm"
-                    : isCompleted
-                      ? "border-border bg-muted/40 text-foreground hover:border-foreground"
-                      : "border-transparent text-muted-foreground hover:border-border",
-                )}
-                disabled={!reachable}
-                onClick={() => onStepSelect(idx)}
-                type="button"
-              >
-                <span
-                  className={cn(
-                    "grid size-6 shrink-0 place-items-center border-2 text-xs font-bold",
-                    isCurrent
-                      ? "border-primary-foreground bg-primary-foreground text-primary"
-                      : isCompleted
-                        ? "border-foreground bg-foreground text-background"
-                        : "border-border bg-background text-muted-foreground",
-                  )}
+            return (
+              <li className="min-w-0" key={step.id}>
+                <Button
+                  aria-current={isCurrent ? "step" : undefined}
+                  className="h-auto min-h-12 w-full min-w-0 justify-start p-2.5 text-left"
+                  disabled={!reachable}
+                  onClick={() => onStepSelect(idx)}
+                  type="button"
+                  variant={
+                    isCurrent ? "default" : isCompleted ? "secondary" : "ghost"
+                  }
                 >
-                  {isCompleted ? (
-                    <CheckIcon aria-hidden="true" className="size-3.5" />
-                  ) : (
-                    bn(idx + 1)
-                  )}
-                </span>
-                <span className="min-w-0 truncate text-[13px] font-bold tracking-tight">
-                  <span className="hidden md:inline">{step.label}</span>
-                  <span className="md:hidden">{step.shortLabel}</span>
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ol>
+                  <span
+                    className={cn(
+                      "grid size-6 shrink-0 place-items-center border-2 text-xs font-bold",
+                      isCurrent
+                        ? "border-primary-foreground bg-primary-foreground text-primary"
+                        : isCompleted
+                          ? "border-foreground bg-foreground text-background"
+                          : "border-border bg-background text-muted-foreground",
+                    )}
+                  >
+                    {isCompleted ? (
+                      <CheckIcon aria-hidden="true" className="size-3.5" />
+                    ) : (
+                      bn(idx + 1)
+                    )}
+                  </span>
+                  <span className="min-w-0 truncate text-sm font-bold tracking-tight">
+                    <span className="hidden md:inline">{step.label}</span>
+                    <span className="md:hidden">{step.shortLabel}</span>
+                  </span>
+                </Button>
+              </li>
+            );
+          })}
+        </ol>
+
+        <Progress
+          aria-label={`ধাপ ${bn(currentStep + 1)} / ${bn(total)}: ${active.label}`}
+          className="mt-3"
+          value={percent}
+        />
+      </div>
     </div>
   );
 }

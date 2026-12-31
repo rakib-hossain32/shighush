@@ -14,6 +14,8 @@
  */
 
 import Link from "next/link";
+
+import { Button } from "@/components/ui/button";
 import {
   ArrowRightIcon,
   ArrowUpRightIcon,
@@ -21,6 +23,7 @@ import {
   ShieldCheckIcon,
   type LucideIcon,
 } from "lucide-react";
+import { Eyebrow, MutedText, PanelHeading, RowTitle, SectionCard, StrongText } from "@/components/sections/shared/section-primitives";
 
 const PLEDGES: Array<{
   icon: LucideIcon;
@@ -65,9 +68,9 @@ export function SafetyStrip() {
       className="border-2 border-foreground bg-card shadow-hard lg:hidden"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-border px-4 py-2.5">
-        <span className="font-mono text-xs font-bold uppercase tracking-wider text-primary">
+        <Eyebrow>
           WHISTLEBLOWER SAFETY
-        </span>
+        </Eyebrow>
         <span className="border border-primary/40 bg-primary/10 px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-primary">
           নাম ছাড়াই জমা
         </span>
@@ -75,30 +78,29 @@ export function SafetyStrip() {
 
       <ul className="grid grid-cols-1 divide-y-2 divide-border min-[520px]:grid-cols-3 min-[520px]:divide-x-2 min-[520px]:divide-y-0">
         {PLEDGES.map((pledge) => (
-          <li className="flex items-start gap-2.5 p-3" key={pledge.short}>
+          <li className="flex items-start gap-2.5 p-3.5" key={pledge.short}>
             <span className="grid size-7 shrink-0 place-items-center border-2 border-border bg-background text-primary">
               <pledge.icon aria-hidden="true" className="size-3.5" />
             </span>
             <span className="min-w-0">
-              <span className="block text-[13px] font-bold text-foreground">
+              <StrongText className="block">
                 {pledge.short}
-              </span>
-              <span className="block text-[13px] leading-snug text-muted-foreground">
+              </StrongText>
+              <MutedText as="span" className="block">
                 {pledge.shortBody}
-              </span>
+              </MutedText>
             </span>
           </li>
         ))}
       </ul>
 
       <div className="border-t-2 border-border px-3 py-2.5">
-        <Link
-          className="flex items-center justify-center gap-1.5 border-2 border-foreground bg-background py-2 text-xs font-bold text-foreground shadow-hard-sm transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
-          href="/safety"
-        >
-          <span>নিরাপত্তা নীতি পড়ুন</span>
-          <ArrowUpRightIcon aria-hidden="true" className="size-3.5" />
-        </Link>
+        <Button asChild className="w-full" variant="outline">
+          <Link href="/safety">
+            <span>নিরাপত্তা নীতি পড়ুন</span>
+            <ArrowUpRightIcon aria-hidden="true" className="size-3.5" />
+          </Link>
+        </Button>
       </div>
     </section>
   );
@@ -112,22 +114,22 @@ export function SafetyRail() {
   return (
     <aside className="hidden space-y-6 lg:sticky lg:top-28 lg:block">
       {/* Whistleblower safety */}
-      <div className="border-2 border-border bg-card p-5 shadow-hard xl:p-6">
+      <SectionCard flush className="gap-0 p-5 xl:p-6">
         <div className="border-b-2 border-border pb-3">
           <div className="flex items-center justify-between gap-2">
-            <span className="font-mono text-xs font-bold uppercase tracking-wider text-primary">
+            <Eyebrow>
               WHISTLEBLOWER SAFETY
-            </span>
-            <span className="shrink-0 border border-primary/40 bg-primary/10 px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-primary">
+            </Eyebrow>
+            <span className="shrink-0 border-2 border-primary bg-primary/10 px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-primary">
               নাম ছাড়াই জমা
             </span>
           </div>
-          <h3 className="mt-1.5 font-heading text-base font-bold text-foreground">
+          <PanelHeading className="mt-1.5">
             আপনার নিরাপত্তা ও অধিকার সুরক্ষা
-          </h3>
+          </PanelHeading>
         </div>
 
-        <ul className="space-y-4 pt-4 text-xs">
+        <ul className="space-y-4 pt-4 text-sm">
           {PLEDGES.map((pledge) => (
             <li className="flex items-start gap-3" key={pledge.title}>
               <span className="grid size-8 shrink-0 place-items-center border-2 border-border bg-background text-primary">
@@ -146,15 +148,14 @@ export function SafetyRail() {
         </ul>
 
         <div className="mt-4 border-t-2 border-border pt-4">
-          <Link
-            className="flex items-center justify-center gap-1.5 border-2 border-foreground bg-background py-2 text-xs font-bold text-foreground shadow-hard-sm transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
-            href="/safety"
-          >
-            <span>নিরাপত্তা নীতি পড়ুন</span>
-            <ArrowUpRightIcon aria-hidden="true" className="size-3.5" />
-          </Link>
+          <Button asChild className="w-full" variant="outline">
+            <Link href="/safety">
+              <span>নিরাপত্তা নীতি পড়ুন</span>
+              <ArrowUpRightIcon aria-hidden="true" className="size-3.5" />
+            </Link>
+          </Button>
         </div>
-      </div>
+      </SectionCard>
 
       <TrackingCard />
     </aside>
@@ -167,29 +168,26 @@ export function SafetyRail() {
 
 export function TrackingCard({ className }: { className?: string }) {
   return (
-    <div
-      className={`border-2 border-border bg-card p-5 shadow-hard ${className ?? ""}`}
-    >
+    <SectionCard flush className={`gap-0 p-5 ${className ?? ""}`}>
       <div className="border-b-2 border-border pb-3">
-        <span className="font-mono text-xs font-bold uppercase tracking-wider text-primary">
+        <Eyebrow>
           CASE TRACKING
-        </span>
-        <h3 className="mt-1 font-heading text-sm font-bold text-foreground">
+        </Eyebrow>
+        <RowTitle as="h3" className="mt-1">
           আগে অভিযোগ জমা দিয়েছেন?
-        </h3>
+        </RowTitle>
       </div>
-      <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+      <MutedText className="mt-3">
         আপনার গোপন ট্র্যাকিং কোড ব্যবহার করে যেকোনো সময় অভিযোগের তদন্ত ও মডারেশন স্ট্যাটাস পরীক্ষা করুন।
-      </p>
+      </MutedText>
       <div className="pt-4">
-        <Link
-          className="flex items-center justify-center gap-1.5 border-2 border-border bg-muted/30 py-2 text-xs font-bold text-foreground transition-all hover:border-foreground hover:bg-background hover:shadow-hard-sm"
-          href="/track"
-        >
-          <span>কেস ট্র্যাকিং পোর্টালে যান</span>
-          <ArrowRightIcon aria-hidden="true" className="size-3.5" />
-        </Link>
+        <Button asChild className="w-full" variant="outline">
+          <Link href="/track">
+            <span>কেস ট্র্যাকিং পোর্টালে যান</span>
+            <ArrowRightIcon aria-hidden="true" className="size-3.5" />
+          </Link>
+        </Button>
       </div>
-    </div>
+    </SectionCard>
   );
 }

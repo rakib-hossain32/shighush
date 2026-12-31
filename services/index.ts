@@ -6,7 +6,11 @@
  */
 
 export { ApiError, isApiError } from "@/services/_shared/api-error";
-export { loginRequest } from "@/services/auth/auth.service";
+export {
+  loginRequest,
+  changePassword,
+  type AuthSessionResult,
+} from "@/services/auth/auth.service";
 
 // Reports
 export {
@@ -29,6 +33,7 @@ export {
   submitReport,
   getReportByCase,
   createInstitutionResponse,
+  setInstitutionResponseVisibility,
   type CaseTrackResult,
   type InstitutionResponsePayload,
 } from "@/services/reports/reports.service";
@@ -38,9 +43,13 @@ export {
 export {
   getPublicStatistics,
   getAdminStatistics,
+  getAreaStatistics,
   isStatisticsPeriod,
   STATISTICS_PERIODS,
   type StatisticsPeriod,
+  type AreaStatistic,
+  type AreaStatistics,
+  type AreaStatisticsParams,
 } from "@/services/statistics/statistics.service";
 
 // Admin
@@ -50,6 +59,7 @@ export {
   getUsers,
   createUser,
   updateUserRole,
+  updateUserActive,
   getAuditLogs,
   getModerationQueue,
   getModerationReport,
@@ -81,14 +91,17 @@ export {
   type FlagSubmitPayload,
 } from "@/services/flags/flags.service";
 
-// People
+// People — public list and staff registry are separate functions, like
+// statistics, so a public caller cannot request the staff view.
 export {
+  getPeople,
   getAdminPeople,
   getPersonBySlug,
   createPerson,
   updatePersonVisibility,
   getPersonCandidates,
   type PeopleListParams,
+  type PublicPeopleListParams,
   type PersonWritePayload,
 } from "@/services/people/people.service";
 

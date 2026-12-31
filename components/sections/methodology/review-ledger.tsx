@@ -1,12 +1,32 @@
 import {
+  Check,
   EyeOff,
   FileCheck2,
   MessageSquareText,
   SearchCheck,
   Users,
+  type LucideIcon,
 } from "lucide-react";
 
-const reviewSteps = [
+import {
+  EditorialHeading,
+  EditorialIconTile,
+  editorialBodyClass,
+} from "@/components/sections/editorial";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+
+interface ReviewStep {
+  step: string;
+  title: string;
+  subtitle: string;
+  icon: LucideIcon;
+  tag: string;
+  description: string;
+  points: string[];
+}
+
+const reviewSteps: ReviewStep[] = [
   {
     step: "০১",
     title: "গোপনীয়তা ও ব্যক্তিগত তথ্য ফিল্টার (PII Scrubbing)",
@@ -14,9 +34,9 @@ const reviewSteps = [
     icon: EyeOff,
     tag: "স্বয়ংক্রিয় + ম্যানুয়াল",
     description:
-      "জমা হওয়া প্রতিটি প্রতিবেদন থেকে সংবেদনশীল ব্যক্তিগত তথ্য (ব্যক্তিগত ফোন নম্বর, এনআইডি নম্বর, পাসপোর্ট, বাসার ঠিকানা, মুখাবয়ব, স্বাক্ষর ইত্যাদি) শনাক্ত করে স্থায়ীভাবে মুছে দেওয়া হয়।",
+      "জমা হওয়া প্রতিটি প্রতিবেদন থেকে সংবেদনশীল ব্যক্তিগত তথ্য (ব্যক্তিগত ফোন নম্বর, এনআইডি নম্বর, পাসপোর্ট, বাসার ঠিকানা, মুখাবয়ব, স্বাক্ষর ইত্যাদি) শনাক্ত করে স্থায়ীভাবে মুছে দেওয়া হয়।",
     points: [
-      "ইমেজ মেটাডাটা ও এক্সিফ (GPS স্থানাঙ্ক) স্বয়ংক্রিয়ভাবে অপসারিত হয়",
+      "ছবির EXIF মেটাডাটা (GPS স্থানাঙ্ক) স্বয়ংক্রিয়ভাবে মোছা হয় না — আপলোডের আগে নিজে ঢেকে দেওয়ার নির্দেশনা দেওয়া হয়, প্রকাশের আগে মডারেটর যাচাই করেন",
       "ব্যক্তিগত যোগাযোগের তথ্য প্ল্যাটফর্মে কখনো সংরক্ষিত বা প্রকাশিত হয় না",
     ],
   },
@@ -63,71 +83,64 @@ const reviewSteps = [
 
 export function ReviewLedger() {
   return (
-    <section className="space-y-6">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between border-b-2 border-border pb-4">
-        <div>
-          <span className="font-mono text-xs font-bold uppercase tracking-wider text-primary">
-            PUBLICATION PIPELINE
-          </span>
-          <h2 className="text-2xl font-extrabold tracking-tight text-foreground font-heading mt-1">
-            প্রতিটি নাগরিক নথির ৪-স্তরের পর্যালোচনা
-          </h2>
-        </div>
-        <div className="flex items-center gap-1.5 text-xs text-foreground  border-2 border-border bg-card px-3 py-1.5">
-          <Users className="size-3.5 text-primary" />
-          <span>মানুষ দ্বারা পর্যালোচিত; এআই শুধু ফিল্টারিং সহায়ক</span>
-        </div>
-      </div>
+    <section id="review" className="scroll-mt-24 space-y-6">
+      <EditorialHeading
+        eyebrow="Publication Pipeline"
+        title="প্রতিটি নাগরিক নথির ৪-স্তরের পর্যালোচনা"
+        aside={
+          <Badge variant="outline">
+            <Users aria-hidden="true" />
+            মানুষ দ্বারা পর্যালোচিত; এআই শুধু ফিল্টারিং সহায়ক
+          </Badge>
+        }
+      />
 
-      <div className="grid gap-5 md:grid-cols-2">
-        {reviewSteps.map((step) => {
-          const Icon = step.icon;
-          return (
-            <article
-              key={step.step}
-              className="flex flex-col justify-between border-2 border-border bg-card p-5 sm:p-6 transition-all hover:border-foreground hover:shadow-hard hover:-translate-y-0.5"
-            >
-              <div>
-                <div className="flex items-center justify-between gap-3 border-b-2 border-border pb-3">
-                  <div className="flex items-center gap-2.5">
-                    <span className=" text-2xl font-extrabold text-primary">
-                      {step.step}
-                    </span>
-                    <span className="border border-primary/40 bg-primary/10 px-2 py-0.5  text-xs font-bold text-primary">
-                      {step.tag}
-                    </span>
-                  </div>
-                  <span className="grid size-9 place-items-center border-2 border-border bg-background text-primary">
-                    <Icon className="size-4.5" />
+      <ol className="grid list-none gap-4 p-0 sm:gap-6 md:grid-cols-2">
+        {reviewSteps.map((step) => (
+          <li key={step.step} className="flex">
+            <Card className="w-full transition-transform duration-200 hover:-translate-y-0.5">
+              <CardHeader>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="font-heading text-3xl font-extrabold text-primary">
+                    {step.step}
                   </span>
+                  <Badge variant="secondary">{step.tag}</Badge>
                 </div>
-
-                <h3 className="text-base font-bold mt-3 font-heading text-foreground leading-snug">
-                  {step.title}
-                </h3>
-                <p className="text-xs font-bold text-primary  mt-0.5">
-                  {step.subtitle}
-                </p>
-
-                <p className="text-xs leading-relaxed text-muted-foreground mt-2">
+                <div className="mt-3 flex items-start gap-3.5">
+                  <EditorialIconTile>
+                    <step.icon aria-hidden="true" className="size-5" />
+                  </EditorialIconTile>
+                  <div className="min-w-0">
+                    <CardTitle className="leading-snug">{step.title}</CardTitle>
+                    <p className="mt-1 text-sm font-bold text-primary">
+                      {step.subtitle}
+                    </p>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent className="mt-auto space-y-4">
+                <p className={editorialBodyClass}>
                   {step.description}
                 </p>
-              </div>
-
-              <div className="mt-4 pt-3 border-t border-border/80">
-                <div className="border border-border bg-background p-3 space-y-1.5">
-                  {step.points.map((pt, i) => (
-                    <div key={i} className="flex items-start gap-2 text-xs text-foreground/80 leading-relaxed">
-                      <span className="text-primary font-bold">·</span>
-                      <span>{pt}</span>
-                    </div>
+                <ul className="space-y-2 border-2 border-border bg-background p-3.5 sm:p-4">
+                  {step.points.map((point) => (
+                    <li
+                      key={point}
+                      className="flex items-start gap-2.5 text-sm leading-6 text-foreground/85"
+                    >
+                      <Check
+                        aria-hidden="true"
+                        className="mt-1 size-4 shrink-0 text-primary"
+                      />
+                      <span>{point}</span>
+                    </li>
                   ))}
-                </div>
-              </div>
-            </article>
-          );
-        })}
-      </div>
+                </ul>
+              </CardContent>
+            </Card>
+          </li>
+        ))}
+      </ol>
     </section>
   );
 }

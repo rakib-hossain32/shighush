@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { assertCapability } from "@/lib/auth/dal";
-import { createUser, getUsers, updateUserRole } from "@/services";
+import { createUser, getUsers, updateUserActive, updateUserRole } from "@/services";
 import { z } from "zod";
 import { userFacingError } from "@/services/_shared/api-error";
 
@@ -109,6 +109,52 @@ export async function changeUserRoleAction(
     console.error("changeUserRoleAction error:", err);
     return {
       error: userFacingError(err, "ভূমিকা পরিবর্তন করা যায়নি। আবার চেষ্টা করুন।"),
+    };
+  }
+
+  revalidatePath("/admin/users");
+  revalidatePath("/admin/audit-logs");
+  return { ok: true };
+}
+
+/**
+ * Activate/deactivate a staff account (Admin only). Deactivation
+ * revokes the account's live sessions server-side, so it takes effect
+ * immediately, not at next login. The backend refuses
+ * self-deactivation and deactivating the last active Admin; those
+ * Bengali guard errors are surfaced verbatim via `userFacingError`.
+ */
+export async function setUserActiveAction(
+  userId: string,
+  isActive: boolean,
+): Promise<{ ok?: boolean; error?: string }> {
+  try {
+    await assertCapability("user:write");
+  } catch {
+    return { error: "অ্যাকাউন্টের অবস্থা বদলানোর অনুমতি নেই।" };
+  }
+
+  const parsed = z
+    .object({
+      userId: z.string().regex(/^[a-f0-9]{24}$/i),
+      isActive: z.boolean(),
+    })
+    .safeParse({ userId, isActive });
+  if (!parsed.success) {
+    return { error: "ব্যবহারকারী পাওয়া যায়নি।" };
+  }
+
+  try {
+    await updateUserActive(parsed.data.userId, parsed.data.isActive);
+  } catch (err: unknown) {
+    console.error("setUserActiveAction error:", err);
+    return {
+      error: userFacingError(
+        err,
+        parsed.data.isActive
+          ? "অ্যাকাউন্ট আবার সক্রিয় করা যায়নি। আবার চেষ্টা করুন।"
+          : "অ্যাকাউন্ট নিষ্ক্রিয় করা যায়নি। আবার চেষ্টা করুন।",
+      ),
     };
   }
 

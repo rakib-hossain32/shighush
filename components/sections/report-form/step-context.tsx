@@ -13,7 +13,11 @@ import { useState } from "react";
 import { Controller } from "react-hook-form";
 import { CalendarIcon, HelpCircle, ListChecksIcon, SparklesIcon } from "lucide-react";
 
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { RadioGroup } from "@/components/ui/radio-group";
 import {
   Select,
   SelectContent,
@@ -32,9 +36,11 @@ import {
   Field,
   FIELD_INPUT,
   FIELD_TRIGGER,
+  RadioTile,
   describedBy,
 } from "./field";
 import { useReportForm } from "./form-context";
+import { MutedText, StrongText } from "@/components/sections/shared/section-primitives";
 
 const LOCAL_SCOPE = "ইউনিয়ন পরিষদ / পৌরসভা" as const;
 const OFFICE_SCOPE = "উপজেলা / সরকারি অফিস" as const;
@@ -159,14 +165,10 @@ export function StepContext() {
             form.resetField("area");
           }}
         >
-          <SelectTrigger
-            className={FIELD_TRIGGER}
-            id="institution-scope"
-            size="lg"
-          >
+          <SelectTrigger className={FIELD_TRIGGER} id="institution-scope">
             <SelectValue placeholder="প্রতিষ্ঠানের ধরন বেছে নিন" />
           </SelectTrigger>
-          <SelectContent className="border-2 border-foreground bg-popover shadow-hard">
+          <SelectContent>
             <SelectItem value={LOCAL_SCOPE}>
               ইউনিয়ন পরিষদ / পৌরসভা
             </SelectItem>
@@ -198,10 +200,10 @@ export function StepContext() {
         />
       </Field>
 
-      <label className="flex items-start gap-2.5 border-2 border-border bg-muted/30 px-3 py-3 text-xs text-foreground">
-        <input
-          className="mt-0.5 size-4 accent-primary"
-          type="checkbox"
+      <div className="flex min-h-12 items-start gap-3 border-2 border-border bg-muted/30 px-3.5 py-3.5 text-sm text-foreground">
+        <Checkbox
+          className="mt-0.5"
+          id="institutionNameUnknown"
           {...register("institutionNameUnknown", {
             onChange: (event) => {
               if (event.target.checked) {
@@ -212,13 +214,16 @@ export function StepContext() {
             },
           })}
         />
-        <span>
-          প্রতিষ্ঠানের নাম জানা নেই
-          <span className="mt-0.5 block text-[13px] text-muted-foreground">
+        <Label
+          className="block flex-1 cursor-pointer py-0.5 text-sm leading-normal font-normal text-foreground"
+          htmlFor="institutionNameUnknown"
+        >
+          <span className="font-bold">প্রতিষ্ঠানের নাম জানা নেই</span>
+          <MutedText as="span" className="mt-0.5 block">
             নাম না জানলেও অভিযোগ জমা দেওয়া যাবে। বর্ণনায় যতটুকু জানা আছে লিখুন।
-          </span>
-        </span>
-      </label>
+          </MutedText>
+        </Label>
+      </div>
 
       {/* What this category will ask for — set expectations before step 3. */}
       {scenario && (
@@ -228,12 +233,12 @@ export function StepContext() {
               <SparklesIcon aria-hidden="true" className="size-3.5" />
             </span>
             <div className="min-w-0 space-y-2">
-              <p className="text-xs font-bold text-foreground">
+              <StrongText as="p">
                 {scenario.title}
-              </p>
-              <p className="text-[13px] leading-relaxed text-muted-foreground">
+              </StrongText>
+              <MutedText>
                 {scenario.hint}
-              </p>
+              </MutedText>
 
               <div className="border-t-2 border-primary/20 pt-2">
                 <p className="mb-1.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-primary">
@@ -243,7 +248,7 @@ export function StepContext() {
                 <ul className="grid gap-1 min-[520px]:grid-cols-2">
                   {scenario.requirements.map((requirement) => (
                     <li
-                      className="flex items-start gap-1.5 text-[13px] leading-relaxed"
+                      className="flex items-start gap-1.5 text-sm leading-relaxed"
                       key={requirement.label}
                     >
                       <span
@@ -320,17 +325,19 @@ export function StepContext() {
               )}
             />
             <div className="mt-2">
-              <button
-                type="button"
+              <Button
+                className="h-auto px-0 py-2 text-sm underline"
                 onClick={() => {
                   setIsApproximate(true);
                   handleApproxPrecisionChange(approxPrecision);
                 }}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary underline underline-offset-2 hover:text-foreground cursor-pointer"
+                size="sm"
+                type="button"
+                variant="link"
               >
                 <HelpCircle className="size-3.5" />
                 <span>সঠিক দিন মনে নেই? (আনুমানিক সময় দিন)</span>
-              </button>
+              </Button>
             </div>
           </div>
         ) : (
@@ -340,64 +347,57 @@ export function StepContext() {
                 <CalendarIcon className="size-3.5 text-primary" />
                 <span>আনুমানিক সময় নির্বাচন</span>
               </span>
-              <button
-                type="button"
+              <Button
+                className="h-auto px-0 py-2 text-sm underline"
                 onClick={() => {
                   setIsApproximate(false);
                   form.setValue("incidentDatePrecision", "exact");
                   form.setValue("incidentDate", "", { shouldValidate: true });
                 }}
-                className="text-xs font-bold text-primary underline underline-offset-2 hover:text-foreground cursor-pointer"
+                size="sm"
+                type="button"
+                variant="link"
               >
                 ক্যালেন্ডার খুলুন
-              </button>
+              </Button>
             </div>
 
-            <div className="grid grid-cols-3 gap-2">
-              <button
-                type="button"
-                onClick={() => handleApproxPrecisionChange("month")}
-                className={cn(
-                  "px-2 py-1.5 text-xs font-bold border-2 transition-all cursor-pointer",
-                  approxPrecision === "month"
-                    ? "border-foreground bg-primary text-primary-foreground shadow-hard-sm"
-                    : "border-border bg-background text-foreground hover:border-foreground",
-                )}
-              >
-                আনুমানিক মাস
-              </button>
-              <button
-                type="button"
-                onClick={() => handleApproxPrecisionChange("year")}
-                className={cn(
-                  "px-2 py-1.5 text-xs font-bold border-2 transition-all cursor-pointer",
-                  approxPrecision === "year"
-                    ? "border-foreground bg-primary text-primary-foreground shadow-hard-sm"
-                    : "border-border bg-background text-foreground hover:border-foreground",
-                )}
-              >
-                আনুমানিক বছর
-              </button>
-              <button
-                type="button"
-                onClick={() => handleApproxPrecisionChange("unknown")}
-                className={cn(
-                  "px-2 py-1.5 text-xs font-bold border-2 transition-all cursor-pointer",
-                  approxPrecision === "unknown"
-                    ? "border-foreground bg-primary text-primary-foreground shadow-hard-sm"
-                    : "border-border bg-background text-foreground hover:border-foreground",
-                )}
-              >
-                সময় জানা নেই
-              </button>
-            </div>
+            <RadioGroup
+              aria-label="আনুমানিক সময়ের ধরন"
+              className="grid grid-cols-1 gap-2 min-[440px]:grid-cols-3"
+              onValueChange={(value) =>
+                handleApproxPrecisionChange(
+                  value as "month" | "year" | "unknown",
+                )
+              }
+              value={approxPrecision}
+            >
+              {(
+                [
+                  { value: "month", label: "আনুমানিক মাস" },
+                  { value: "year", label: "আনুমানিক বছর" },
+                  { value: "unknown", label: "সময় জানা নেই" },
+                ] as const
+              ).map((option) => (
+                <RadioTile
+                  id={`approxPrecision-${option.value}`}
+                  key={option.value}
+                  label={option.label}
+                  selected={approxPrecision === option.value}
+                  value={option.value}
+                />
+              ))}
+            </RadioGroup>
 
             {approxPrecision === "month" && (
               <div className="grid grid-cols-2 gap-2 pt-1">
                 <div>
-                  <label className="block text-[13px] font-bold text-muted-foreground mb-1">
+                  <Label
+                    className="mb-1 block text-[13px] font-bold text-muted-foreground"
+                    htmlFor="approxMonth"
+                  >
                     মাস
-                  </label>
+                  </Label>
                   <Select
                     value={approxMonth}
                     onValueChange={(m) => {
@@ -408,10 +408,10 @@ export function StepContext() {
                       });
                     }}
                   >
-                    <SelectTrigger className={FIELD_TRIGGER}>
+                    <SelectTrigger className={FIELD_TRIGGER} id="approxMonth">
                       <SelectValue placeholder="মাস বেছে নিন" />
                     </SelectTrigger>
-                    <SelectContent className="border-2 border-foreground bg-popover shadow-hard max-h-56">
+                    <SelectContent className="max-h-56">
                       {BN_MONTHS.map((mo) => (
                         <SelectItem key={mo.value} value={mo.value}>
                           {mo.label}
@@ -421,9 +421,12 @@ export function StepContext() {
                   </Select>
                 </div>
                 <div>
-                  <label className="block text-[13px] font-bold text-muted-foreground mb-1">
+                  <Label
+                    className="mb-1 block text-[13px] font-bold text-muted-foreground"
+                    htmlFor="approxYear"
+                  >
                     সাল / বছর
-                  </label>
+                  </Label>
                   <Select
                     value={approxYear}
                     onValueChange={(y) => {
@@ -434,10 +437,10 @@ export function StepContext() {
                       });
                     }}
                   >
-                    <SelectTrigger className={FIELD_TRIGGER}>
+                    <SelectTrigger className={FIELD_TRIGGER} id="approxYear">
                       <SelectValue placeholder="সাল বেছে নিন" />
                     </SelectTrigger>
-                    <SelectContent className="border-2 border-foreground bg-popover shadow-hard max-h-56">
+                    <SelectContent className="max-h-56">
                       {YEAR_OPTIONS.map((yr) => (
                         <SelectItem key={yr.value} value={yr.value}>
                           {yr.label}
@@ -451,9 +454,12 @@ export function StepContext() {
 
             {approxPrecision === "year" && (
               <div className="pt-1">
-                <label className="block text-[13px] font-bold text-muted-foreground mb-1">
+                <Label
+                  className="mb-1 block text-[13px] font-bold text-muted-foreground"
+                  htmlFor="approxYearOnly"
+                >
                   সাল / বছর
-                </label>
+                </Label>
                 <Select
                   value={approxYear}
                   onValueChange={(y) => {
@@ -464,10 +470,10 @@ export function StepContext() {
                     });
                   }}
                 >
-                  <SelectTrigger className={FIELD_TRIGGER}>
+                  <SelectTrigger className={FIELD_TRIGGER} id="approxYearOnly">
                     <SelectValue placeholder="সাল বেছে নিন" />
                   </SelectTrigger>
-                  <SelectContent className="border-2 border-foreground bg-popover shadow-hard max-h-56">
+                  <SelectContent className="max-h-56">
                     {YEAR_OPTIONS.map((yr) => (
                       <SelectItem key={yr.value} value={yr.value}>
                         {yr.label}

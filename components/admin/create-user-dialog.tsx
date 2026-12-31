@@ -16,14 +16,22 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { createStaffUserAction, type UserActionState } from "@/app/(dashboard)/admin/users/actions";
+import { FormSelect } from "@/components/admin/admin-controls";
+
+const ROLE_OPTIONS = [
+  { value: "Moderator", label: "মডারেটর (পর্যালোচনা ও রিডাকশন)" },
+  { value: "Admin", label: "অ্যাডমিন (পূর্ণ নিয়ন্ত্রণ ও স্টাফ পরিচালনা)" },
+];
 
 export function CreateUserDialog() {
   const [isOpen, setIsOpen] = useState(false);
+  const [role, setRole] = useState("Moderator");
   const [state, formAction, isPending] = useActionState<UserActionState, FormData>(
     async (prev, formData) => {
       const res = await createStaffUserAction(prev, formData);
       if (res.ok) {
         setIsOpen(false);
+        setRole("Moderator");
         toast.success("নতুন স্টাফ অ্যাকাউন্ট তৈরি হয়েছে!", {
           description: "নতুন সদস্য লগইন করে কাজ শুরু করতে পারবেন।",
         });
@@ -38,7 +46,7 @@ export function CreateUserDialog() {
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger render={<Button />}>
-        <PlusIcon className="h-4 w-4" />
+        <PlusIcon />
         নতুন স্টাফ
       </DialogTrigger>
       <DialogContent className="max-w-md">
@@ -125,19 +133,14 @@ export function CreateUserDialog() {
             )}
           </div>
 
-          <div className="space-y-1.5">
-            <Label htmlFor="create-user-role">দায়িত্ব / ভূমিকা</Label>
-            <select
-              id="create-user-role"
-              name="role"
-              defaultValue="Moderator"
-              disabled={isPending}
-              className="min-h-11 w-full border-2 border-foreground bg-background px-3 py-2 text-sm"
-            >
-              <option value="Moderator">মডারেটর (পর্যালোচনা ও রিডাকশন)</option>
-              <option value="Admin">অ্যাডমিন (পূর্ণ নিয়ন্ত্রণ ও স্টাফ পরিচালনা)</option>
-            </select>
-          </div>
+          <FormSelect
+            disabled={isPending}
+            label="দায়িত্ব / ভূমিকা"
+            name="role"
+            onValueChange={setRole}
+            options={ROLE_OPTIONS}
+            value={role}
+          />
 
           <DialogFooter>
             <Button
@@ -151,12 +154,12 @@ export function CreateUserDialog() {
             <Button type="submit" disabled={isPending}>
               {isPending ? (
                 <>
-                  <Loader2Icon className="h-4 w-4 animate-spin" />
+                  <Loader2Icon className="animate-spin" />
                   তৈরি হচ্ছে...
                 </>
               ) : (
                 <>
-                  <UserCheckIcon className="h-4 w-4" />
+                  <UserCheckIcon />
                   অ্যাকাউন্ট তৈরি করুন
                 </>
               )}

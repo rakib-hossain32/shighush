@@ -42,7 +42,7 @@ export function AssignReportButton({
         </Label>
         <Select value={value} onValueChange={(val) => setValue(val ?? "")}>
           <SelectTrigger
-            className="h-10 w-full border-2 border-border bg-background px-3 text-xs font-bold text-foreground shadow-none hover:border-foreground"
+            className="w-full"
             id="moderatorId"
           >
             <SelectValue placeholder="দায়িত্বপ্রাপ্ত বাছাই করুন">
@@ -52,18 +52,18 @@ export function AssignReportButton({
                   (value === "" ? "দায়িত্ব দেওয়া হয়নি" : undefined)}
             </SelectValue>
           </SelectTrigger>
-          <SelectContent className="border-2 border-foreground bg-card shadow-hard">
-            <SelectItem className="text-xs font-medium cursor-pointer" value="">
+          <SelectContent>
+            <SelectItem value="">
               দায়িত্ব দেওয়া হয়নি
             </SelectItem>
             <SelectItem
-              className="text-xs font-bold text-primary cursor-pointer border-b border-border/60"
+              className="text-primary border-b border-border/60"
               value="auto"
             >
               🔄 স্বয়ংক্রিয় বণ্টন (Round Robin)
             </SelectItem>
             {moderators.map((user) => (
-              <SelectItem className="text-xs font-medium cursor-pointer" key={user.id} value={user.id}>
+              <SelectItem key={user.id} value={user.id}>
                 {user.name}
               </SelectItem>
             ))}
@@ -88,7 +88,7 @@ export function AssignReportButton({
 
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <Button
-            className="h-10 w-full cursor-pointer border-2 border-foreground bg-primary px-3 text-xs font-bold text-primary-foreground shadow-hard-sm transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none disabled:pointer-events-none disabled:opacity-50"
+            className="w-full"
             disabled={isWorking || (!moderators.length && !assignedId)}
             type="submit"
           >
@@ -101,7 +101,7 @@ export function AssignReportButton({
             variant="outline"
             onClick={handleAutoAssign}
             disabled={isWorking || !moderators.length}
-            className="h-10 w-full cursor-pointer border-2 border-foreground bg-background px-3 text-xs font-bold text-foreground shadow-hard-sm transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none hover:bg-muted disabled:pointer-events-none disabled:opacity-50"
+            className="w-full"
           >
             {isAutoPending ? <Loader2 className="animate-spin size-4" /> : <RefreshCw className="size-3.5" />}
             <span>রাউন্ড-রবিন বণ্টন</span>

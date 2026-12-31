@@ -1,204 +1,50 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import Link from "next/link";
+import { ArrowRight, KeyRound, LockKeyhole } from "lucide-react";
 
-import { beginTrackingAction } from "@/app/(public)/track/actions";
-import {
-  ArrowRight,
-  Eye,
-  EyeOff,
-  KeyRound,
-  LockKeyhole,
-  Search,
-  ShieldCheck,
-} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { TrackTokenForm } from "./track-token-form";
+import { Eyebrow, SectionCard } from "@/components/sections/shared/section-primitives";
 
 export function TrackAccessForm() {
-  const [, startTransition] = useTransition();
-  const [caseId, setCaseId] = useState("");
-  const [secretToken, setSecretToken] = useState("");
-  const [showToken, setShowToken] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const cleanId = caseId.trim();
-    const cleanToken = secretToken.trim();
-
-    if (!cleanId) {
-      setError(
-        "অনুগ্রহ করে আপনার Case ID লিখুন (যেমন: শি-০০৪২ বা SG-2026-0042)",
-      );
-      return;
-    }
-    if (!cleanToken) {
-      setError("অনুগ্রহ করে জমা দেওয়ার সময় প্রাপ্ত Secret Token লিখুন");
-      return;
-    }
-
-    setError(null);
-    setIsLoading(true);
-
-    // The token goes to a Server Action and into an httpOnly cookie.
-    // It is never placed in the URL.
-    startTransition(async () => {
-      try {
-        const result = await beginTrackingAction({
-          caseId: cleanId,
-          token: cleanToken,
-        });
-        if (result?.error) {
-          setError(result.error);
-          setIsLoading(false);
-        }
-      } catch {
-        setError(
-          "ট্র্যাকিং শুরু করা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।",
-        );
-        setIsLoading(false);
-      }
-    });
-  };
-
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1.8fr)_minmax(280px,1.2fr)]">
       {/* Main Form Vault Card (Neo-Brutalist Dossier) */}
-      <div className="border-2 border-border bg-card p-5 sm:p-7 shadow-hard">
+      <SectionCard flush className="gap-0 p-5 sm:p-7">
         <div className="flex items-center justify-between gap-3 border-b-2 border-border pb-5">
           <div className="flex items-center gap-3">
             <span className="grid size-11 place-items-center border-2 border-border bg-background text-primary">
               <KeyRound className="size-5" />
             </span>
             <div>
-              <span className="font-mono text-xs font-bold tracking-wider uppercase text-primary">
+              <Eyebrow>
                 PRIVATE ACCESS PORTAL
-              </span>
-              <h2 className="text-xl font-bold font-heading mt-0.5 text-foreground">
+              </Eyebrow>
+              <h2 className="mt-0.5 font-heading text-xl font-bold text-foreground">
                 গোপন নথির বর্তমান অবস্থা দেখুন
               </h2>
             </div>
           </div>
-          <span className="hidden sm:inline-flex border border-success/30 bg-success/10 px-2.5 py-1  text-xs font-bold text-success dark:text-success">
+          <span className="hidden border-2 border-success bg-success/10 px-2.5 py-1 text-xs font-bold text-success sm:inline-flex dark:text-success">
             টোকেন-সুরক্ষিত
           </span>
         </div>
 
-        <p className="text-xs text-muted-foreground mt-3">
+        <p className="mt-3 mb-6 text-xs text-muted-foreground">
           রিপোর্ট জমা দেওয়ার পর প্রাপ্ত Case ID ও Secret Token দিন। কোনো লগইন
           বা ব্যক্তিগত অ্যাকাউন্টের প্রয়োজন নেই।
         </p>
 
-        <form onSubmit={handleSubmit} className="mt-6 space-y-5">
-          {error && (
-            <div className="border-2 border-destructive bg-destructive/10 p-3 text-xs font-bold text-destructive">
-              {error}
-            </div>
-          )}
-
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <label
-                htmlFor="caseId"
-                className="text-xs font-bold uppercase tracking-wider text-foreground "
-              >
-                <span className="font-mono">Case ID</span> / ট্র্যাকিং নম্বর
-              </label>
-              <span className="text-[13px] text-muted-foreground ">
-                যেমন: শি-xxxx
-              </span>
-            </div>
-            <input
-              id="caseId"
-              name="caseId"
-              value={caseId}
-              onChange={(e) => setCaseId(e.target.value)}
-              placeholder="আপনার কেস আইডি লিখুন..."
-              className="h-11 w-full border-2 border-border bg-background px-3  text-sm text-foreground placeholder:text-muted-foreground focus:border-foreground focus:outline-none"
-              autoComplete="off"
-              required
-            />
-            <p className="text-[13px] text-muted-foreground">
-              রিপোর্ট জমা দেওয়ার সময় স্ক্রিনে এবং স্লিপে এই আইডিটি প্রদর্শিত
-              হয়েছিল।
-            </p>
-          </div>
-
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <label
-                htmlFor="secretToken"
-                className="text-xs font-bold uppercase tracking-wider text-foreground "
-              >
-                <span className="font-mono">Secret Token</span> (গোপন চাবি)
-              </label>
-              <span className="text-[13px] text-muted-foreground ">
-                এককালীন টোকেন
-              </span>
-            </div>
-            <div className="relative">
-              <input
-                id="secretToken"
-                name="secretToken"
-                type={showToken ? "text" : "password"}
-                value={secretToken}
-                onChange={(e) => setSecretToken(e.target.value)}
-                placeholder="••••••••••••••••••••••••"
-                className="h-11 w-full border-2 border-border bg-background pl-3 pr-10 font-mono text-sm text-foreground placeholder:text-muted-foreground focus:border-foreground focus:outline-none"
-                autoComplete="current-password"
-                required
-              />
-              <button
-                type="button"
-                onClick={() => setShowToken(!showToken)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
-                aria-label={showToken ? "টোকেন লুকান" : "টোকেন দেখুন"}
-              >
-                {showToken ? (
-                  <EyeOff className="size-4" />
-                ) : (
-                  <Eye className="size-4" />
-                )}
-              </button>
-            </div>
-            <p className="text-[13px] text-muted-foreground">
-              এই টোকেনটি আপনার পাসওয়ার্ডের মতোই গোপন। এটি কখনো কারো সাথে শেয়ার
-              করবেন না।
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-4 border-t-2 border-border pt-5 mt-6">
-            <div className="flex items-center gap-1.5 text-xs text-muted-foreground ">
-              <ShieldCheck className="size-4 text-primary" />
-              <span>টোকেন URL-এ যায় না — নিরাপদ কুকিতে থাকে</span>
-            </div>
-
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="inline-flex items-center gap-2 border-2 border-foreground bg-primary px-6 py-2.5 text-xs font-bold text-primary-foreground shadow-hard transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none cursor-pointer disabled:opacity-50"
-            >
-              {isLoading ? (
-                <span>যাচাই হচ্ছে...</span>
-              ) : (
-                <>
-                  <Search className="size-3.5" />
-                  <span>অবস্থা দেখুন</span>
-                </>
-              )}
-            </button>
-          </div>
-        </form>
-      </div>
+        <TrackTokenForm />
+      </SectionCard>
 
       {/* Security Aside Banner */}
       <div className="space-y-4">
-        <div className="border-2 border-border bg-card p-5 shadow-hard">
+        <SectionCard flush className="gap-0 p-5">
           <div className="flex items-center gap-2 text-primary border-b-2 border-border pb-3">
             <LockKeyhole className="size-4.5" />
-            <span className="font-mono text-xs font-bold uppercase tracking-wider">
-              SECURITY ADVISORY
-            </span>
+            <Eyebrow>SECURITY ADVISORY</Eyebrow>
           </div>
           <h3 className="text-base font-bold font-heading text-foreground mt-3">
             Secret Token হারালে কী হবে?
@@ -208,7 +54,7 @@ export function TrackAccessForm() {
             নম্বর বা ইমেইল লিঙ্ক করা থাকে না। ফলে এই টোকেনটি কোনো পাসওয়ার্ড
             রিসেটের মাধ্যমে উদ্ধার করা সম্ভব নয়।
           </p>
-          <div className="mt-3.5 border border-border bg-background p-3 space-y-1 text-xs">
+          <div className="mt-3.5 border-2 border-border bg-background p-3 space-y-1 text-xs">
             <span className="font-bold block text-[13px] text-primary ">
               পরামর্শ:
             </span>
@@ -217,9 +63,9 @@ export function TrackAccessForm() {
               ব্যক্তিগত নোটপ্যাডে বা নিরাপদ স্থানে সংরক্ষণ করুন।
             </p>
           </div>
-        </div>
+        </SectionCard>
 
-        <div className="border-2 border-border bg-card p-5 space-y-2">
+        <SectionCard flush className="gap-2 p-5">
           <span className="font-bold text-sm text-foreground block font-heading">
             নতুন কোনো অভিযোগ জমা দিতে চান?
           </span>
@@ -228,15 +74,14 @@ export function TrackAccessForm() {
             প্রমাণ থাকলে সম্পূর্ণ নিরাপদে জমা দিন।
           </p>
           <div className="pt-2">
-            <a
-              href="/report/new"
-              className="inline-flex w-full items-center justify-center gap-2 border-2 border-foreground bg-background px-4 py-2 text-xs font-bold text-foreground shadow-hard-sm transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
-            >
-              <span>নতুন অভিযোগ শুরু করুন</span>
-              <ArrowRight className="size-3.5" />
-            </a>
+            <Button asChild className="w-full" variant="outline">
+              <Link href="/report/new">
+                <span>নতুন অভিযোগ শুরু করুন</span>
+                <ArrowRight className="size-3.5" />
+              </Link>
+            </Button>
           </div>
-        </div>
+        </SectionCard>
       </div>
     </div>
   );

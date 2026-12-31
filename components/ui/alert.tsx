@@ -21,16 +21,16 @@ import { cn } from "@/lib/utils";
  */
 
 const alertVariants = cva(
-  "relative w-full rounded-none border p-4 [&>svg+div]:translate-y-[-3px] [&>svg]:absolute [&>svg]:left-4 [&>svg]:top-4 [&>svg]:size-5 [&>svg~*]:pl-8",
+  "relative w-full rounded-none border-2 p-4 shadow-hard-sm [&>svg+div]:translate-y-[-3px] [&>svg]:absolute [&>svg]:left-4 [&>svg]:top-4 [&>svg]:size-5 [&>svg~*]:pl-8",
   {
     variants: {
       variant: {
-        default: "border-border bg-card text-foreground",
-        info: "border-primary/50 bg-primary/10 text-primary [&>svg]:text-primary",
-        success: "border-success/50 bg-success/10 text-success dark:text-success [&>svg]:text-success dark:[&>svg]:text-success",
-        warning: "border-warning/50 bg-warning/10 text-warning dark:text-warning [&>svg]:text-warning dark:[&>svg]:text-warning",
+        default: "border-foreground bg-card text-foreground",
+        info: "border-primary bg-primary/10 text-primary [&>svg]:text-primary",
+        success: "border-success bg-success/10 text-success dark:text-success [&>svg]:text-success dark:[&>svg]:text-success",
+        warning: "border-warning bg-warning/10 text-warning dark:text-warning [&>svg]:text-warning dark:[&>svg]:text-warning",
         destructive:
-          "border-destructive/50 bg-destructive/10 text-destructive [&>svg]:text-destructive",
+          "border-destructive bg-destructive/10 text-destructive [&>svg]:text-destructive",
       },
     },
     defaultVariants: {

@@ -4,6 +4,9 @@ import { ArrowUpRight, Info, ShieldAlert } from "lucide-react";
 import { AppealFormRedesigned } from "@/components/sections/appeal/appeal-form-redesigned";
 import { AppealGuidanceRedesigned } from "@/components/sections/appeal/appeal-guidance-redesigned";
 import { PageFrame } from "@/components/page-frame";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { createPageMetadata } from "@/lib/seo";
 
 export const metadata = createPageMetadata({
@@ -35,38 +38,48 @@ export default async function AppealPage({
       title="কোনো নথিতে আপত্তি বা সংশোধন দরকার?"
     >
       <div className="space-y-7">
-        {/* Priority Alert - Redesigned with stronger visual hierarchy */}
-        <div className="border-2 border-destructive bg-destructive/5 shadow-hard">
+        <Card className="gap-0 border-destructive bg-destructive/5 py-0">
           <div className="border-b-2 border-destructive/30 bg-destructive/10 px-4 py-2.5 sm:px-5 sm:py-3">
             <div className="flex items-center gap-2">
-              <ShieldAlert className="size-5 text-destructive shrink-0" />
-              <span className="text-xs sm:text-sm font-bold text-destructive uppercase tracking-wide">
+              <ShieldAlert
+                aria-hidden="true"
+                className="size-5 shrink-0 text-destructive"
+              />
+              <span className="text-xs font-bold tracking-wide text-destructive uppercase sm:text-sm">
                 জরুরি গোপনীয়তা ঝুঁকি সতর্কতা
               </span>
             </div>
           </div>
-          <div className="p-4 sm:p-5">
-            <p className="text-xs sm:text-sm text-foreground leading-relaxed">
-              নথিতে <strong className="text-destructive font-bold">ব্যক্তিগত পরিচয়</strong> (নাম,
-              ফোন নম্বর, এনআইডি, মুখাবয়ব) প্রকাশ পেয়েছে মনে হলে অবিলম্বে Case ID-সহ আবেদন করুন।
-              এ ধরনের আবেদন <strong className="text-primary font-bold">অগ্রাধিকার ভিত্তিতে</strong>{" "}
+          <CardContent className="p-4 sm:p-5">
+            <p className="text-xs leading-relaxed text-foreground sm:text-sm">
+              নথিতে{" "}
+              <strong className="font-bold text-destructive">
+                ব্যক্তিগত পরিচয়
+              </strong>{" "}
+              (নাম, ফোন নম্বর, এনআইডি, মুখাবয়ব) প্রকাশ পেয়েছে মনে হলে
+              অবিলম্বে Case ID-সহ আবেদন করুন। এ ধরনের আবেদন{" "}
+              <strong className="font-bold text-primary">
+                অগ্রাধিকার ভিত্তিতে
+              </strong>{" "}
               সর্বোচ্চ অগ্রাধিকারে পর্যালোচনা করা হয়।
             </p>
-          </div>
-        </div>
+          </CardContent>
+        </Card>
 
-        {/* Info Banner */}
-        <div className="flex items-start gap-3 border border-border bg-muted/50 p-4">
-          <Info className="size-4 text-primary shrink-0 mt-0.5" />
-          <p className="text-xs text-muted-foreground leading-relaxed">
-            এই পোর্টালটি প্রকাশিত নথির বিরুদ্ধে আপত্তি জানাতে বা সংশোধনের জন্য।
-            নতুন অভিযোগ জমা দিতে চাইলে{" "}
-            <Link href="/report/new" className="font-bold text-primary hover:underline">
+        <Alert>
+          <Info aria-hidden="true" />
+          <AlertDescription>
+            এই পোর্টালটি প্রকাশিত নথির বিরুদ্ধে আপত্তি জানাতে বা সংশোধনের
+            জন্য। নতুন অভিযোগ জমা দিতে চাইলে{" "}
+            <Link
+              className="font-bold text-primary hover:underline"
+              href="/report/new"
+            >
               রিপোর্ট ফর্ম
             </Link>{" "}
             ব্যবহার করুন।
-          </p>
-        </div>
+          </AlertDescription>
+        </Alert>
 
         {/* Main Layout - Responsive Grid with items-start */}
         <div className="grid gap-6 lg:gap-8 lg:grid-cols-[minmax(0,1.65fr)_minmax(320px,1fr)] lg:items-start">
@@ -74,25 +87,25 @@ export default async function AppealPage({
           <AppealGuidanceRedesigned />
         </div>
 
-        {/* Bottom Cross-link - Redesigned */}
         <div className="border-t-2 border-border pt-6">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-card border border-border p-5">
-            <div>
-              <h3 className="text-sm font-bold text-foreground">
-                নিজের দাখিলকৃত রিপোর্টের অগ্রগতি জানতে চান?
-              </h3>
-              <p className="text-xs text-muted-foreground mt-1">
-                গোপন ট্র্যাকিং কোড দিয়ে রিপোর্টের স্ট্যাটাস দেখুন
-              </p>
-            </div>
-            <Link
-              href="/track"
-              className="inline-flex items-center gap-2 border-2 border-foreground bg-primary px-5 py-2.5 text-xs font-bold text-primary-foreground shadow-hard transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none whitespace-nowrap"
-            >
-              <span>কেস ট্র্যাকিং পোর্টাল</span>
-              <ArrowUpRight className="size-4" />
-            </Link>
-          </div>
+          <Card>
+            <CardContent className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+              <div>
+                <h3 className="font-heading text-base font-bold text-foreground">
+                  নিজের দাখিলকৃত রিপোর্টের অগ্রগতি জানতে চান?
+                </h3>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  গোপন ট্র্যাকিং কোড দিয়ে রিপোর্টের স্ট্যাটাস দেখুন
+                </p>
+              </div>
+              <Button asChild>
+                <Link href="/track">
+                  <span>কেস ট্র্যাকিং পোর্টাল</span>
+                  <ArrowUpRight aria-hidden="true" />
+                </Link>
+              </Button>
+            </CardContent>
+          </Card>
         </div>
       </div>
     </PageFrame>

@@ -41,7 +41,7 @@ export function OverviewHeader({ session }: { session: Session }) {
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           <Button
             asChild
-            className="h-10 border-2 border-foreground bg-primary px-4 text-xs font-bold text-primary-foreground shadow-hard-sm transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
+
           >
             <Link href="/admin/reports?status=submitted,under_review,needs_info">
               <Inbox className="size-4" />
@@ -52,7 +52,7 @@ export function OverviewHeader({ session }: { session: Session }) {
           <Button
             asChild
             variant="outline"
-            className="h-10 border-2 border-foreground bg-background px-4 text-xs font-bold text-foreground shadow-hard-sm transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none hover:bg-muted"
+
           >
             <Link href="/admin/reports?assignment=mine">
               <UserCheck className="size-4" />
@@ -63,7 +63,7 @@ export function OverviewHeader({ session }: { session: Session }) {
           <Button
             asChild
             variant="outline"
-            className="h-10 border-2 border-border bg-background px-3 text-xs font-bold text-muted-foreground shadow-hard-sm transition-all hover:border-foreground hover:text-foreground hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
+
           >
             <Link href="/" target="_blank" rel="noopener noreferrer">
               <ExternalLink className="size-3.5" />

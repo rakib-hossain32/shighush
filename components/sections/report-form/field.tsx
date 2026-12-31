@@ -3,48 +3,39 @@
 /**
  * Shared form primitives for the report wizard.
  *
- * Two jobs:
+ * One definition of a field's shell: label, required marker, optional badge,
+ * hint and error were hand-repeated ~40 times across the four step components, and
+ * had drifted (some fields showed hint *and* error, some replaced one with the
+ * other, some rendered no error at all). `<Field>` settles it.
  *
- *  1. **One definition of a field's shell.** Label, required marker, optional badge,
- *     hint and error were hand-repeated ~40 times across the four step components, and
- *     had drifted (some fields showed hint *and* error, some replaced one with the
- *     other, some rendered no error at all). `<Field>` settles it.
- *
- *  2. **One definition of a control's classes.** Every call site used to carry
- *     `h-11 !h-11 … text-sm`. Two problems with that: `!h-11` is Tailwind v3 syntax and
- *     compiles to nothing under v4, and — the real bug — a bare `text-sm` override beats
- *     the primitive's `text-base` but not its `md:text-sm`, leaving inputs at 14px on
- *     phones. iOS Safari force-zooms any focused input under 16px, which is what threw
- *     the mobile layout sideways. The constants below deliberately carry **no** text-size
- *     class so `Input`/`Textarea`'s own `text-base md:text-sm` survives.
+ * Control styling is NOT redefined here. The shadcn primitives in
+ * `components/ui` already carry the one site-wide style (h-11, border-2
+ * border-foreground, outline-2 focus, `text-base md:text-sm` so iOS Safari
+ * never force-zooms a focused input). The constants below only add layout
+ * the primitive cannot know about — never height, border, focus or text size.
  */
 
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
+import { RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
+import { MutedText, StrongText } from "@/components/sections/shared/section-primitives";
 
 /* ------------------------------------------------------------------ *
- * Control classes — every control sits on the same 44px touch baseline
+ * Control classes — layout only; the primitives own the style
  * ------------------------------------------------------------------ */
 
-/** `<Input>`. No text-size class, on purpose — see the file header. */
-export const FIELD_INPUT =
-  "h-11 w-full border-2 border-border bg-background focus:border-foreground";
+/** `<Input>` already is h-11 w-full with the site border/focus. Nothing to add. */
+export const FIELD_INPUT = "";
 
-/** `<Textarea>`. Likewise carries no text-size class. */
-export const FIELD_TEXTAREA =
-  "w-full max-w-full border-2 border-border bg-background leading-relaxed focus:border-foreground";
+/** `<Textarea>`: only the narrative line-height on top of the primitive. */
+export const FIELD_TEXTAREA = "max-w-full leading-relaxed";
 
-/**
- * `<SelectTrigger>` and the date picker button. These are buttons, not text inputs, so
- * iOS never zooms them — but they sit beside inputs, so they match the 16px→14px ramp
- * for visual consistency rather than inheriting a flat 14px.
- */
-export const FIELD_TRIGGER =
-  "h-11 w-full border-2 border-border bg-background text-base md:text-sm focus:border-foreground";
+/** `<SelectTrigger>` / date-picker Button: full width instead of `w-fit`. */
+export const FIELD_TRIGGER = "w-full";
 
 /* ------------------------------------------------------------------ *
  * Panel classes
@@ -101,7 +92,7 @@ export function Field({
     <div className={cn("space-y-2", className)}>
       <div className="flex items-center justify-between gap-2">
         <Label
-          className="text-xs font-bold uppercase tracking-wider text-foreground"
+          className="text-[13px] leading-snug font-bold tracking-wide text-foreground sm:text-sm"
           htmlFor={id}
         >
           {label}
@@ -125,14 +116,14 @@ export function Field({
           actionable one. */}
       {error ? (
         <p
-          className="text-xs font-medium text-destructive"
+          className="text-sm font-medium text-destructive"
           id={`${id}-error`}
           role="alert"
         >
           {error}
         </p>
       ) : hint ? (
-        <p className="text-[13px] leading-relaxed text-muted-foreground" id={`${id}-hint`}>
+        <p className="text-sm leading-relaxed text-muted-foreground" id={`${id}-hint`}>
           {hint}
         </p>
       ) : null}
@@ -153,7 +144,7 @@ export function FieldError({
   if (!children) return null;
   return (
     <p
-      className={cn("text-xs font-medium text-destructive", className)}
+      className={cn("text-sm font-medium text-destructive", className)}
       id={id}
       role="alert"
     >
@@ -165,7 +156,7 @@ export function FieldError({
 export function OptionalBadge({ label = "ঐচ্ছিক" }: { label?: string }) {
   return (
     <Badge
-      className="shrink-0 border border-border px-1.5 py-0 text-xs font-normal"
+      className="shrink-0"
       variant="outline"
     >
       {label}
@@ -199,7 +190,7 @@ export function FormSection({
 }: FormSectionProps) {
   return (
     <section
-      className={cn(tone === "accent" ? PANEL_ACCENT : PANEL, "p-4", className)}
+      className={cn(tone === "accent" ? PANEL_ACCENT : PANEL, "p-4 sm:p-5", className)}
     >
       {/* Stacks below `sm` so a long Bengali title and its badge stop competing for the
           same row on a narrow screen. */}
@@ -218,9 +209,9 @@ export function FormSection({
           >
             <Icon className="size-3.5" />
           </span>
-          <h4 className="text-xs font-bold uppercase tracking-wider text-foreground">
+          <StrongText as="h4" className="tracking-wide">
             {title}
-          </h4>
+          </StrongText>
         </div>
         {badge ? <div className="flex shrink-0 items-center">{badge}</div> : null}
       </div>
@@ -228,10 +219,56 @@ export function FormSection({
       {children}
 
       {footnote ? (
-        <p className="mt-2.5 text-[13px] leading-relaxed text-muted-foreground">
+        <MutedText className="mt-2.5">
           {footnote}
-        </p>
+        </MutedText>
       ) : null}
     </section>
+  );
+}
+
+/* ------------------------------------------------------------------ *
+ * Radio tile — one choice-tile definition for the whole wizard
+ *
+ * The approximate-date precision and the money-type choices were two
+ * hand-copied versions of this tile and had already drifted. 48px
+ * minimum height and 13–14px Bengali keep it one-thumb friendly.
+ * ------------------------------------------------------------------ */
+
+export function RadioTile({
+  id,
+  value,
+  label,
+  selected,
+  invalid = false,
+}: {
+  id: string;
+  value: string;
+  label: string;
+  selected: boolean;
+  invalid?: boolean;
+}) {
+  return (
+    <div className="relative">
+      <RadioGroupItem
+        aria-label={label}
+        className="peer absolute top-1/2 left-3 z-10 -translate-y-1/2"
+        id={id}
+        value={value}
+      />
+      <Label
+        className={cn(
+          "flex min-h-12 cursor-pointer items-center justify-center border-2 py-2 pr-2.5 pl-10 text-center text-[13px] leading-snug font-bold transition-all select-none sm:text-sm",
+          "peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring",
+          selected
+            ? "border-foreground bg-primary/10 text-foreground shadow-hard-sm"
+            : "border-border bg-background text-foreground hover:border-foreground",
+          invalid && !selected && "border-destructive/50",
+        )}
+        htmlFor={id}
+      >
+        {label}
+      </Label>
+    </div>
   );
 }

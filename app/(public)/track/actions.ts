@@ -36,18 +36,6 @@ export async function beginTrackingAction(input: {
   redirect(`/track/${encodeURIComponent(parsed.data.caseId)}`);
 }
 
-/** Form-action variant for the token prompt on the tracking detail page. */
-export async function beginTrackingFormAction(formData: FormData): Promise<void> {
-  const caseId = String(formData.get("caseId") ?? "");
-  const token = String(formData.get("token") ?? "");
-  const parsed = trackInputSchema.safeParse({ caseId, token });
-  if (!parsed.success) {
-    redirect(`/track/${encodeURIComponent(caseId.trim() || "unknown")}`);
-  }
-  await storeTrackToken(parsed.data.caseId, parsed.data.token);
-  redirect(`/track/${encodeURIComponent(parsed.data.caseId)}`);
-}
-
 export async function clearTrackingAction(caseId: string): Promise<void> {
   await clearTrackToken(caseId);
   redirect("/track");

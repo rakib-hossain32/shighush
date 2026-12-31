@@ -42,9 +42,7 @@ export function ReportPiiAlert({ report }: { report: ModerationReport }) {
 
           <div className="flex flex-wrap items-center gap-2 pt-1">
             {hasPiiFindings && (
-              <Badge
-                className="gap-1 border border-destructive bg-destructive/20 text-xs font-bold text-destructive"
-                variant="outline"
+              <Badge variant="destructive"
               >
                 <ShieldAlert className="size-3" />
                 <span>{formatBnNumber(findings.length)}টি শনাক্তকারী ডেটা</span>
@@ -52,9 +50,7 @@ export function ReportPiiAlert({ report }: { report: ModerationReport }) {
             )}
 
             {hasAccusedNames && (
-              <Badge
-                className="gap-1 border border-destructive bg-destructive/20 text-xs font-bold text-destructive"
-                variant="outline"
+              <Badge variant="destructive"
               >
                 <Lock className="size-3" />
                 <span>

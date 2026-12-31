@@ -1,8 +1,14 @@
 import { AlertCircle, Banknote, PieChart } from "lucide-react";
 
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Progress } from "@/components/ui/progress";
+
+import { RankRow } from "./statistics-primitives";
+
 import { REPORT_CATEGORY_META } from "@/lib/domain/enums";
 import { formatBnCurrency, formatBnNumber, formatBnPercent } from "@/lib/format";
 import type { Statistics } from "@/services/_shared/types";
+import { DashedEmpty, Eyebrow, MutedText, PanelHeader, PanelHeading, RowTitle, SectionCard, StrongText } from "@/components/sections/shared/section-primitives";
 
 export function FactorAndMoneySection({
   statistics,
@@ -15,39 +21,45 @@ export function FactorAndMoneySection({
   const institutions = (statistics.byInstitution ?? []).slice(0, 5);
 
   return (
-    <section className="grid gap-6 lg:grid-cols-2">
-      <div className="flex flex-col justify-between border-2 border-border bg-card shadow-hard">
+    <section className="grid min-w-0 gap-5 sm:gap-6 lg:grid-cols-2">
+      <SectionCard flush className="justify-between">
         <div>
-          <div className="border-b-2 border-border bg-card p-5 sm:p-6">
+          <PanelHeader tone="card" density="stat">
             <div className="flex items-center gap-1.5">
               <PieChart aria-hidden="true" className="size-4 text-primary" />
-              <span className="font-mono text-xs font-bold tracking-wider text-primary uppercase">
+              <Eyebrow>
                 Nature of issues
-              </span>
+              </Eyebrow>
             </div>
-            <h3 className="mt-1 font-heading text-xl font-extrabold text-foreground">
+            <PanelHeading size="lg" className="mt-1 break-words">
               কোন বিষয়ে বেশি অভিযোগ প্রকাশিত হয়েছে?
-            </h3>
-            <p className="mt-1 text-xs text-muted-foreground">
+            </PanelHeading>
+            <MutedText size="small" className="mt-1">
               প্রকাশিত রিপোর্টের ধরন অনুযায়ী বিভাজন।
-            </p>
-          </div>
+            </MutedText>
+          </PanelHeader>
 
-          <div className="space-y-3 p-5 sm:p-6">
+          <div className="space-y-3 p-4 sm:p-6">
             {categories.length === 0 ? (
-              <p className="border border-dashed border-border p-5 text-center text-xs text-muted-foreground">
-                এই সময়সীমায় ধরনভিত্তিক তথ্য নেই।
-              </p>
+              <DashedEmpty>
+                <StrongText as="p" size="xs">
+                  এই সময়সীমায় ধরনভিত্তিক তথ্য নেই
+                </StrongText>
+                <MutedText size="small" className="mt-1">
+                  প্রকাশিত রিপোর্ট জমা হলেই কোন ধরনের অভিযোগ বেশি, তা এখানে
+                  দেখা যাবে। অন্য সময়সীমা বেছে দেখতে পারেন।
+                </MutedText>
+              </DashedEmpty>
             ) : (
               categories.map((item) => (
-                <div
-                  className="flex items-center justify-between border-2 border-border bg-background p-3.5 transition-all hover:border-foreground hover:shadow-hard-sm"
+                <RankRow
+                  className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between"
                   key={item.category}
                 >
                   <div className="space-y-0.5">
-                    <span className="font-heading text-xs font-bold text-foreground">
+                    <RowTitle size="xs">
                       {REPORT_CATEGORY_META[item.category].label}
-                    </span>
+                    </RowTitle>
                     <div className="flex items-center gap-2 text-[13px] text-muted-foreground">
                       <span>{formatBnNumber(item.count)}টি রিপোর্ট</span>
                       <span>·</span>
@@ -56,52 +68,48 @@ export function FactorAndMoneySection({
                       </span>
                     </div>
                   </div>
-                  <div
-                    aria-hidden="true"
-                    className="relative h-2 w-24 overflow-hidden border border-border bg-muted sm:w-32"
-                  >
-                    <div
-                      className="h-full bg-primary"
-                      style={{
-                        width: `${total > 0 ? Math.round((item.count / total) * 100) : 0}%`,
-                      }}
-                    />
-                  </div>
-                </div>
+                  <Progress
+                    aria-label={`${REPORT_CATEGORY_META[item.category].label}: মোটের ${total > 0 ? formatBnPercent(item.count / total) : "—"}`}
+                    className="w-full shrink-0 sm:w-32 [&_[data-slot=progress-track]]:h-2.5"
+                    value={
+                      total > 0 ? Math.round((item.count / total) * 100) : 0
+                    }
+                  />
+                </RankRow>
               ))
             )}
           </div>
         </div>
-      </div>
+      </SectionCard>
 
-      <div className="flex flex-col justify-between border-2 border-border bg-card shadow-hard">
+      <SectionCard flush className="justify-between">
         <div>
-          <div className="border-b-2 border-border bg-card p-5 sm:p-6">
+          <PanelHeader tone="card" density="stat">
             <div className="flex items-center gap-1.5">
               <Banknote aria-hidden="true" className="size-4 text-primary" />
-              <span className="font-mono text-xs font-bold tracking-wider text-primary uppercase">
+              <Eyebrow>
                 Claim summaries
-              </span>
+              </Eyebrow>
             </div>
-            <h3 className="mt-1 font-heading text-xl font-extrabold text-foreground">
+            <PanelHeading size="lg" className="mt-1 break-words">
               রিপোর্টে বর্ণিত অর্থের পরিমাণ
-            </h3>
-            <p className="mt-1 text-xs text-muted-foreground">
+            </PanelHeading>
+            <MutedText size="small" className="mt-1">
               অভিযোগকারীর বক্তব্যে উল্লিখিত দাবিকৃত বা অতিরিক্ত খরচের হিসাব।
-            </p>
-          </div>
+            </MutedText>
+          </PanelHeader>
 
-          <div className="space-y-4 p-5 sm:p-6">
-            <div className="flex items-center justify-between border-2 border-foreground bg-background p-3.5 shadow-hard-sm">
+          <div className="space-y-4 p-4 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-2 border-foreground bg-background p-3.5 shadow-hard-sm">
               <div>
-                <span className="font-heading text-xs font-bold text-foreground">
+                <RowTitle size="xs">
                   মোট উল্লিখিত অর্থ
-                </span>
-                <p className="mt-0.5 text-[13px] text-muted-foreground">
+                </RowTitle>
+                <MutedText size="meta" className="mt-0.5">
                   {formatBnNumber(total)}টি প্রকাশিত রিপোর্টের সমষ্টি
-                </p>
+                </MutedText>
               </div>
-              <span className="text-xl font-black text-foreground">
+              <span className="text-xl font-black break-words text-foreground">
                 {formatBnCurrency(statistics.totals.reportedAmountBdt)}
               </span>
             </div>
@@ -109,65 +117,68 @@ export function FactorAndMoneySection({
             {services.length > 0 ? (
               <div className="grid gap-3">
                 {services.map((item) => (
-                  <div
-                    className="flex items-center justify-between border-2 border-border bg-background p-3.5 transition-all hover:border-foreground hover:shadow-hard-sm"
+                  <RankRow
+                    className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between"
                     key={item.service}
                   >
                     <div>
-                      <span className="font-heading text-xs font-bold text-foreground">
+                      <RowTitle size="xs">
                         {item.service}
-                      </span>
-                      <p className="mt-0.5 text-[13px] text-muted-foreground">
+                      </RowTitle>
+                      <MutedText size="meta" className="mt-0.5">
                         {formatBnNumber(item.count)}টি রিপোর্ট
-                      </p>
+                      </MutedText>
                     </div>
-                    <span className="text-sm font-black text-foreground">
+                    <span className="text-sm font-black break-words text-foreground">
                       {formatBnCurrency(item.totalAmount)}
                     </span>
-                  </div>
+                  </RankRow>
                 ))}
               </div>
             ) : institutions.length > 0 ? (
               <div className="grid gap-3">
                 {institutions.map((item) => (
-                  <div
-                    className="flex items-center justify-between border-2 border-border bg-background p-3.5 transition-all hover:border-foreground hover:shadow-hard-sm"
+                  <RankRow
+                    className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between"
                     key={item.name}
                   >
                     <div>
-                      <span className="font-heading text-xs font-bold text-foreground">
+                      <RowTitle size="xs">
                         {item.name}
-                      </span>
-                      <p className="mt-0.5 text-[13px] text-muted-foreground">
+                      </RowTitle>
+                      <MutedText size="meta" className="mt-0.5">
                         {formatBnNumber(item.count)}টি প্রকাশিত রিপোর্ট
-                      </p>
+                      </MutedText>
                     </div>
-                    <span className="text-sm font-black text-foreground">
+                    <span className="text-sm font-black break-words text-foreground">
                       {formatBnCurrency(item.totalAmount)}
                     </span>
-                  </div>
+                  </RankRow>
                 ))}
               </div>
             ) : (
-              <p className="border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
-                সেবা বা প্রতিষ্ঠানভিত্তিক অর্থের বিভাজন এখনো পাওয়া যায়নি।
-              </p>
+              <DashedEmpty className="p-4">
+                <StrongText as="p" size="xs">
+                  সেবা বা প্রতিষ্ঠানভিত্তিক অর্থের বিভাজন এখনো পাওয়া যায়নি
+                </StrongText>
+                <MutedText size="small" className="mt-1">
+                  উপরের মোট অঙ্কটাই এই সময়সীমার জন্য পাওয়া তথ্য; বিভাজন
+                  পাওয়া গেলে এখানে যোগ হবে।
+                </MutedText>
+              </DashedEmpty>
             )}
 
-            <div className="flex items-start gap-2.5 border-2 border-warning/40 bg-warning/10 p-3.5 text-xs text-foreground">
-              <AlertCircle
-                aria-hidden="true"
-                className="mt-0.5 size-4 shrink-0 text-warning dark:text-warning"
-              />
-              <p className="leading-relaxed">
+            <Alert variant="warning">
+              <AlertCircle aria-hidden="true" />
+              <AlertDescription className="text-xs text-foreground">
                 <strong className="font-bold">গুরুত্বপূর্ণ:</strong> এটি
                 নাগরিকের বক্তব্যে উল্লিখিত অঙ্ক। এটি কোনো আদালতের প্রমাণিত
                 লেনদেন বা জরিমানা নয়।
-              </p>
-            </div>
+              </AlertDescription>
+            </Alert>
           </div>
         </div>
-      </div>
+      </SectionCard>
     </section>
   );
 }

@@ -1,6 +1,13 @@
 import Link from "next/link";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 
+import {
+  Pagination as PaginationRoot,
+  PaginationContent,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
 import { formatBnNumber } from "@/lib/format";
 import type { PaginationMeta } from "@/services/_shared/types";
 
@@ -11,6 +18,10 @@ import type { PaginationMeta } from "@/services/_shared/types";
  *
  * `params` is the current searchParams; `page` is overwritten and everything else
  * (filters, search, sort) is carried through.
+ *
+ * Built on the shadcn primitives in `@/components/ui/pagination` (which reuse
+ * the shared Button variants), so this file only owns the page-window and
+ * href logic — no control styling of its own.
  */
 export function Pagination({
   meta,
@@ -51,68 +62,49 @@ export function Pagination({
   );
 
   return (
-    <nav
-      aria-label="পৃষ্ঠা নির্বাচন"
-      className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-5 text-sm"
-    >
+    <PaginationRoot className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-5 text-sm">
       <p className="text-muted-foreground">
         মোট {formatBnNumber(total)}টির মধ্যে পৃষ্ঠা {formatBnNumber(page)} /{" "}
         {formatBnNumber(totalPages)}
       </p>
 
-      <div className="flex items-center gap-1.5">
-        {page > 1 ? (
-          <Link
-            className="inline-flex items-center gap-1 border-2 border-foreground bg-background px-3 py-1.5 text-xs font-bold text-foreground shadow-hard-sm hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition-all cursor-pointer"
-            href={href(page - 1)}
-            rel="prev"
-          >
-            <ChevronLeft className="size-3.5" />
-            আগের পাতা
-          </Link>
-        ) : (
-          <span className="inline-flex items-center gap-1 border-2 border-border bg-muted/30 px-3 py-1.5 text-xs font-bold text-muted-foreground cursor-not-allowed">
-            <ChevronLeft className="size-3.5" />
-            আগের পাতা
-          </span>
-        )}
-
-        {pages.map((value) =>
-          value === page ? (
-            <span
-              aria-current="page"
-              className="min-w-9 border-2 border-foreground bg-primary px-3 py-1.5 text-center text-xs font-black text-primary-foreground shadow-hard-sm"
-              key={value}
-            >
-              {formatBnNumber(value)}
-            </span>
+      <PaginationContent>
+        <PaginationItem>
+          {page > 1 ? (
+            <PaginationPrevious asChild>
+              <Link href={href(page - 1)} rel="prev">
+                আগের পাতা
+              </Link>
+            </PaginationPrevious>
           ) : (
-            <Link
-              className="min-w-9 border-2 border-border bg-background px-3 py-1.5 text-center text-xs font-bold text-foreground hover:border-foreground hover:shadow-hard-sm transition-all cursor-pointer"
-              href={href(value)}
-              key={value}
-            >
-              {formatBnNumber(value)}
-            </Link>
-          ),
-        )}
+            <PaginationPrevious disabled />
+          )}
+        </PaginationItem>
 
-        {page < totalPages ? (
-          <Link
-            className="inline-flex items-center gap-1 border-2 border-foreground bg-background px-3 py-1.5 text-xs font-bold text-foreground shadow-hard-sm hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition-all cursor-pointer"
-            href={href(page + 1)}
-            rel="next"
-          >
-            পরের পাতা
-            <ChevronRight className="size-3.5" />
-          </Link>
-        ) : (
-          <span className="inline-flex items-center gap-1 border-2 border-border bg-muted/30 px-3 py-1.5 text-xs font-bold text-muted-foreground cursor-not-allowed">
-            পরের পাতা
-            <ChevronRight className="size-3.5" />
-          </span>
-        )}
-      </div>
-    </nav>
+        {pages.map((value) => (
+          <PaginationItem key={value}>
+            <PaginationLink
+              asChild
+              isActive={value === page}
+              aria-label={`পৃষ্ঠা ${formatBnNumber(value)}`}
+            >
+              <Link href={href(value)}>{formatBnNumber(value)}</Link>
+            </PaginationLink>
+          </PaginationItem>
+        ))}
+
+        <PaginationItem>
+          {page < totalPages ? (
+            <PaginationNext asChild>
+              <Link href={href(page + 1)} rel="next">
+                পরের পাতা
+              </Link>
+            </PaginationNext>
+          ) : (
+            <PaginationNext disabled />
+          )}
+        </PaginationItem>
+      </PaginationContent>
+    </PaginationRoot>
   );
 }

@@ -1,7 +1,8 @@
-import Link from "next/link";
 import { FileEdit, ScanSearch, BadgeCheck, ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { CardIconTile, CtaLink, HomeSection, MutedChip, homeCardClassName } from "./home-shared";
 import { SectionHeader } from "./section-header";
+import { SectionContainer } from "@/components/sections/shared/section-primitives";
 
 const steps = [
   {
@@ -35,11 +36,8 @@ const steps = [
 
 export function ProcessSection() {
   return (
-    <section
-      id="how-it-works"
-      className="relative scroll-mt-24 border-b-2 border-border bg-background py-14 sm:py-20 lg:py-28"
-    >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <HomeSection id="how-it-works" className="scroll-mt-24">
+      <SectionContainer>
         {/* Reusable Section Header */}
         <SectionHeader
           badgeIcon={ShieldCheck}
@@ -66,9 +64,8 @@ export function ProcessSection() {
               <article
                 key={item.step}
                 className={cn(
-                  "group relative flex flex-col justify-between border-2 border-border bg-card transition-all duration-300",
+                  homeCardClassName,
                   "p-3 min-[400px]:p-4 sm:p-6 lg:p-8",
-                  "hover:-translate-y-1 hover:border-foreground hover:shadow-hard sm:hover:shadow-hard",
                   isLastOnMobile && "col-span-2 lg:col-span-1",
                 )}
               >
@@ -83,16 +80,12 @@ export function ProcessSection() {
                     </span>
                   </div>
 
-                  <span className="bg-muted px-1.5 py-0.5 text-xs min-[400px]:text-xs font-semibold text-muted-foreground">
-                    {item.badge}
-                  </span>
+                  <MutedChip>{item.badge}</MutedChip>
                 </div>
 
                 {/* Content */}
                 <div className="my-3 min-[400px]:my-4 sm:my-6 flex-1">
-                  <div className="grid size-7 min-[400px]:size-8 sm:size-11 place-items-center border border-border bg-background text-primary transition-colors group-hover:border-primary group-hover:bg-primary/10">
-                    <Icon className="size-3.5 min-[400px]:size-4 sm:size-5" />
-                  </div>
+                  <CardIconTile icon={Icon} className="sm:size-11" />
 
                   <h3 className="mt-2.5 min-[400px]:mt-3 sm:mt-5 text-xs min-[400px]:text-sm sm:text-lg lg:text-xl font-bold leading-snug text-foreground">
                     {item.title}
@@ -122,14 +115,11 @@ export function ProcessSection() {
               আপনার একটি নির্ভীক তথ্য অন্য শত শত নাগরিকের অধিকার সুরক্ষিত করতে পারে।
             </p>
           </div>
-          <Link
-            href="/report/new"
-            className="inline-flex items-center gap-2 border-2 border-foreground bg-primary px-4 py-2 sm:px-5 sm:py-2.5 text-xs sm:text-sm font-bold text-primary-foreground shadow-hard-sm transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none whitespace-nowrap cursor-pointer"
-          >
+          <CtaLink href="/report/new" size="default" className="text-xs sm:text-sm">
             অভিযোগ নথিভুক্ত করুন
-          </Link>
+          </CtaLink>
         </div>
-      </div>
-    </section>
+      </SectionContainer>
+    </HomeSection>
   );
 }

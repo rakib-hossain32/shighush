@@ -1,22 +1,25 @@
 import type { MetadataRoute } from "next";
 
-import { SITE_URL } from "@/lib/seo";
+import { ROBOTS_DISALLOW_PATHS, absoluteUrl } from "@/lib/seo";
 
 /**
  * Crawler policy.
  *
- * The disallow list is not cosmetic: `/admin` is the staff dashboard, and `/track`,
- * `/report/new` and `/appeal` are reporter-facing surfaces whose URLs should never turn
- * up in a search result next to someone's name. Previously only `/api/` was excluded,
- * which left the admin login page indexable.
+ * The disallow list (in `lib/seo.ts`, shared with the sitemap's indexable
+ * list) is not cosmetic: `/admin` is the staff dashboard, `/track`,
+ * `/report/new` and `/appeal` are reporter-facing surfaces whose URLs should
+ * never turn up in a search result next to someone's name, and `/people`
+ * (including `/people/[slug]`) keeps names from reports out of search
+ * indexes even though the directory is public to browse. These paths are
+ * also `index: false` in their page metadata and absent from the sitemap.
  */
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: ["/api/", "/admin", "/admin/", "/track", "/report/new", "/appeal", "/people"],
+      disallow: [...ROBOTS_DISALLOW_PATHS],
     },
-    sitemap: new URL("/sitemap.xml", SITE_URL).toString(),
+    sitemap: absoluteUrl("/sitemap.xml"),
   };
 }

@@ -69,7 +69,23 @@ function adaptPerson(value: unknown, options: { staff?: boolean } = {}): PublicP
 export type PeopleListParams = {
   page?: number;
   limit?: number;
-  visibility?: string;
+  /**
+   * Frontend vocabulary (`approved` / `official_record`) or the backend's
+   * storage spelling (`published` / `redacted`) — normalised to the storage
+   * spelling before the request, which is all the list endpoint accepts.
+   */
+  visibility?: NameVisibility | "published" | "redacted";
+  search?: string;
+};
+
+/**
+ * Public people list params. Deliberately no `visibility`: the backend
+ * forces published-only for non-admin callers, so offering the filter here
+ * would promise something the public endpoint cannot do.
+ */
+export type PublicPeopleListParams = {
+  page?: number;
+  limit?: number;
   search?: string;
 };
 
@@ -102,12 +118,44 @@ export async function getPersonBySlug(
   return { success: true, data: adaptPerson(parseDataRecord(payload)) };
 }
 
+/**
+ * Public people list — published records only (enforced by the backend for
+ * non-admin callers and re-enforced fail-closed by `adaptPerson` here).
+ * No session is sent, so this can never widen into the staff registry view.
+ */
+export async function getPeople(
+  params: PublicPeopleListParams = {},
+): Promise<ApiListResponse<PublicPerson>> {
+  const payload = await apiRequest<unknown>("people", {
+    query: params,
+    tags: ["people"],
+    revalidate: 60,
+  });
+  const { items, meta } = parseListEnvelope(payload, ["people"]);
+  return {
+    success: true,
+    data: items.map((item) => adaptPerson(item)),
+    meta,
+  };
+}
+
 /** Staff registry list — includes hidden records, session required. */
 export async function getAdminPeople(
   params: PeopleListParams = {},
 ): Promise<ApiListResponse<PublicPerson>> {
+  const { visibility, ...rest } = params;
   const payload = await apiRequest<unknown>("people", {
-    query: params,
+    query: {
+      ...rest,
+      // The list endpoint only accepts the storage spelling; the frontend
+      // vocabulary would be silently ignored (unfiltered list) otherwise.
+      visibility:
+        visibility === "approved"
+          ? "published"
+          : visibility === "official_record"
+            ? "redacted"
+            : visibility,
+    },
     revalidate: false,
     cache: "no-store",
     includeSession: true,

@@ -16,9 +16,9 @@ export function AppealContactPanel({ appeal }: { appeal: Appeal }) {
       {email ? <>
         <div className="flex min-w-0 items-center gap-2">
           <span className="min-w-0 flex-1 break-all text-sm font-medium">{email}</span>
-          <Tooltip><TooltipTrigger render={<Button className="rounded-none" variant="ghost" size="icon" aria-label="ইমেইল কপি করুন" onClick={async () => { try { await navigator.clipboard.writeText(email); toast.success("ইমেইল কপি হয়েছে"); } catch { toast.error("কপি করা যায়নি"); } }} />}><Copy /></TooltipTrigger><TooltipContent>ইমেইল কপি করুন</TooltipContent></Tooltip>
+          <Tooltip><TooltipTrigger render={<Button variant="ghost" size="icon" aria-label="ইমেইল কপি করুন" onClick={async () => { try { await navigator.clipboard.writeText(email); toast.success("ইমেইল কপি হয়েছে"); } catch { toast.error("কপি করা যায়নি"); } }} />}><Copy /></TooltipTrigger><TooltipContent>ইমেইল কপি করুন</TooltipContent></Tooltip>
         </div>
-        <Button asChild variant="outline" className="w-full border-2 border-foreground shadow-hard-sm hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none sm:w-auto"><a href={`mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`}><Mail /> ইমেইল লিখুন</a></Button>
+        <Button asChild variant="outline" className="w-full sm:w-auto"><a href={`mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`}><Mail /> ইমেইল লিখুন</a></Button>
         <p className="text-xs leading-relaxed text-muted-foreground">এই বোতাম আপনার email app খুলবে; dashboard থেকে কোনো message পাঠানো হবে না। Case ও Appeal ID দিয়ে একই আবেদন শনাক্ত করুন।</p>
       </> : <p className="flex items-start gap-2 text-sm text-muted-foreground"><MailWarning className="mt-0.5 size-4 shrink-0 text-warning" />ইমেইল দেওয়া হয়নি। এই আবেদনকারীর সঙ্গে সরাসরি যোগাযোগ করা যাবে না।</p>}
       <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><LockKeyhole className="size-3.5 shrink-0" /> যোগাযোগের তথ্য শুধু অনুমোদিত staff-এর জন্য।</p>

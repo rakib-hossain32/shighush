@@ -8,11 +8,11 @@
  * had no way to know they would never be asked about money, and an extortion victim had
  * no way to know they would. Tiles put that branch on screen before the reporter commits.
  *
- * Built on native `<input type="radio">` rather than buttons with `aria-checked`, which
- * buys correct group semantics and arrow-key navigation for free.
+ * Built on the shadcn `RadioGroup` primitive (one `RadioGroupItem` + `Label`
+ * per tile), which buys correct group semantics and arrow-key navigation.
  */
 
-import { BanknoteIcon, CheckIcon, ShieldOffIcon } from "lucide-react";
+import { BanknoteIcon, ShieldOffIcon } from "lucide-react";
 import { Controller, type Control } from "react-hook-form";
 
 import type { ReportSubmitInput } from "@/lib/domain/schemas";
@@ -21,6 +21,8 @@ import {
   REPORT_CATEGORY_META,
   type ReportCategory,
 } from "@/lib/domain/enums";
+import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { cn } from "@/lib/utils";
 
 import { FieldError } from "./field";
@@ -38,7 +40,7 @@ export function CategoryPicker({ control, error }: CategoryPickerProps) {
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
         <span
-          className="text-xs font-bold uppercase tracking-wider text-foreground"
+          className="text-[13px] font-bold tracking-wide text-foreground sm:text-sm"
           id={LABEL_ID}
         >
           কী ধরনের সমস্যা?{" "}
@@ -56,61 +58,46 @@ export function CategoryPicker({ control, error }: CategoryPickerProps) {
         control={control}
         name="category"
         render={({ field }) => (
-          <div
+          <RadioGroup
             aria-labelledby={LABEL_ID}
-            className="grid grid-cols-2 gap-2 sm:gap-2.5"
+            className="grid grid-cols-1 gap-2.5 min-[440px]:grid-cols-2 sm:gap-3"
             id="category"
-            role="radiogroup"
+            name={field.name}
+            onBlur={field.onBlur}
+            onValueChange={(value) => field.onChange(value)}
+            ref={field.ref}
+            value={field.value ?? ""}
           >
-            {REPORT_CATEGORIES.map((cat, idx) => {
+            {REPORT_CATEGORIES.map((cat) => {
               const scenario = CATEGORY_SCENARIOS[cat];
               const selected = field.value === cat;
+              const inputId = `category-${cat}`;
 
               return (
-                <label
-                  className="relative block cursor-pointer select-none"
-                  key={cat}
-                  htmlFor={`category-${cat}`}
-                >
-                  <input
-                    checked={selected}
-                    className="peer sr-only"
-                    id={`category-${cat}`}
-                    name={field.name}
-                    onBlur={field.onBlur}
-                    onChange={() => field.onChange(cat)}
-                    // Only the first radio takes the ref: `setFocus("category")` should
-                    // land on the group, and focusing a radio group means focusing its
-                    // first member.
-                    ref={idx === 0 ? field.ref : undefined}
-                    type="radio"
+                <div className="relative" key={cat}>
+                  <RadioGroupItem
+                    aria-label={REPORT_CATEGORY_META[cat as ReportCategory].label}
+                    className="peer absolute top-3.5 left-3 z-10"
+                    id={inputId}
                     value={cat}
                   />
-
-                  <span
+                  <Label
                     className={cn(
-                      "flex h-full flex-col gap-1 sm:gap-1.5 border-2 p-2 sm:p-3 transition-all",
+                      "flex h-full min-h-24 cursor-pointer flex-col items-stretch justify-start gap-1.5 border-2 p-3 pl-10 transition-all select-none sm:p-3.5 sm:pl-11",
                       "peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring",
                       selected
                         ? "border-foreground bg-primary/10 shadow-hard-sm"
                         : "border-border bg-background hover:border-foreground",
                     )}
+                    htmlFor={inputId}
                   >
                     <span className="flex flex-wrap items-start justify-between gap-1 sm:gap-1.5">
-                      <span className="flex min-w-0 items-center gap-1 sm:gap-1.5 text-[13px] sm:text-xs font-bold text-foreground leading-tight">
-                        {selected && (
-                          <CheckIcon
-                            aria-hidden="true"
-                            className="size-3 sm:size-3.5 shrink-0 text-primary"
-                          />
-                        )}
-                        <span className="min-w-0">
-                          {REPORT_CATEGORY_META[cat as ReportCategory].label}
-                        </span>
+                      <span className="min-w-0 text-sm leading-snug font-bold text-foreground">
+                        {REPORT_CATEGORY_META[cat as ReportCategory].label}
                       </span>
                       <span
                         className={cn(
-                          "max-w-full border px-1 py-0.5 text-center text-[11px] leading-tight font-bold break-words sm:px-1.5 sm:text-xs",
+                          "max-w-full border px-1.5 py-0.5 text-center text-xs leading-snug font-bold break-words",
                           selected
                             ? "border-foreground bg-primary text-primary-foreground"
                             : "border-border bg-card text-muted-foreground",
@@ -120,14 +107,14 @@ export function CategoryPicker({ control, error }: CategoryPickerProps) {
                       </span>
                     </span>
 
-                    <span className="text-xs sm:text-[13px] leading-snug sm:leading-relaxed text-muted-foreground line-clamp-2">
+                    <span className="text-[13px] leading-relaxed font-normal text-muted-foreground sm:line-clamp-2">
                       {scenario.shortHint}
                     </span>
 
                     {/* Money requirement indicator */}
                     <span
                       className={cn(
-                        "mt-auto inline-flex items-center gap-1 sm:gap-1.5 pt-0.5 sm:pt-1 text-xs sm:text-xs font-bold uppercase tracking-wider",
+                        "mt-auto inline-flex items-center gap-1 pt-0.5 text-xs font-bold uppercase tracking-wider sm:gap-1.5 sm:pt-1",
                         scenario.needsMoney
                           ? "text-primary"
                           : "text-muted-foreground",
@@ -135,21 +122,21 @@ export function CategoryPicker({ control, error }: CategoryPickerProps) {
                     >
                       {scenario.needsMoney ? (
                         <>
-                          <BanknoteIcon aria-hidden="true" className="size-2.5 sm:size-3 shrink-0" />
+                          <BanknoteIcon aria-hidden="true" className="size-2.5 shrink-0 sm:size-3" />
                           <span className="truncate">টাকার অঙ্ক লাগবে</span>
                         </>
                       ) : (
                         <>
-                          <ShieldOffIcon aria-hidden="true" className="size-2.5 sm:size-3 shrink-0" />
+                          <ShieldOffIcon aria-hidden="true" className="size-2.5 shrink-0 sm:size-3" />
                           <span className="truncate">টাকার তথ্য লাগবে না</span>
                         </>
                       )}
                     </span>
-                  </span>
-                </label>
+                  </Label>
+                </div>
               );
             })}
-          </div>
+          </RadioGroup>
         )}
       />
 

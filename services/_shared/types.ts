@@ -206,6 +206,14 @@ export type PublicReport = {
   updatedAt: string;
 };
 
+/**
+ * Institution-response visibility (backend `status` on
+ * `PATCH institution-responses/:id`). Staff payloads carry it; public
+ * payloads omit it because only `published` responses are ever sent
+ * publicly — so an absent `status` must not be read as `hidden`.
+ */
+export type InstitutionResponseStatus = "published" | "hidden";
+
 export type InstitutionResponse = {
   id: string;
   institutionId: string;
@@ -217,6 +225,8 @@ export type InstitutionResponse = {
   respondedAt: string;
   /** Whether the responder's authority to speak for the institution was verified. */
   verified: boolean;
+  /** Staff-only hide/publish state; absent on public payloads (see above). */
+  status?: InstitutionResponseStatus;
 };
 
 export type ReportTimelineEntry = {
@@ -365,6 +375,13 @@ export type StaffUser = {
   name: string;
   email: string;
   role: UserRole;
+  /**
+   * Whether the staff account can still sign in (`PATCH
+   * admin/users/:id/active`). The service layer always populates it
+   * (backend semantics: anything but explicit `false` is active);
+   * treat an absent value as active for safety with older payloads.
+   */
+  isActive?: boolean;
   createdAt: string;
   lastLoginAt?: string;
 };

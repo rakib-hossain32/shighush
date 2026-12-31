@@ -5,7 +5,10 @@ import { EraserIcon, Loader2Icon } from "lucide-react";
 import { toast } from "sonner";
 
 import { redactReportAction } from "@/app/(dashboard)/admin/reports/actions";
+import { FormField } from "@/components/admin/admin-controls";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 
 /** Standalone redaction save, independent of the publish decision. */
 export function RedactReportForm({
@@ -47,34 +50,30 @@ export function RedactReportForm({
           });
         }}
       >
-        <label className="grid gap-1 text-xs font-bold" htmlFor="redact-narrative">
-          রিডাক্ট করা বিবরণ *
-          <textarea
-            className="min-h-32 w-full border-2 border-border bg-background px-3 py-2 text-sm font-normal outline-none focus:border-primary"
+        <FormField htmlFor="redact-narrative" label="রিডাক্ট করা বিবরণ *">
+          <Textarea
+            className="min-h-32"
             id="redact-narrative"
             maxLength={10000}
             onChange={(event) => setNarrative(event.target.value)}
             required
             value={narrative}
           />
-        </label>
-        <label className="grid gap-1 text-xs font-bold" htmlFor="redact-notes">
-          কী সরানো হলো (ঐচ্ছিক)
-          <input
-            className="h-10 w-full border-2 border-border bg-background px-3 text-sm font-normal outline-none focus:border-primary"
+        </FormField>
+        <FormField htmlFor="redact-notes" label="কী সরানো হলো (ঐচ্ছিক)">
+          <Input
             id="redact-notes"
             maxLength={2000}
             onChange={(event) => setNotes(event.target.value)}
             value={notes}
           />
-        </label>
+        </FormField>
         {error && (
           <p className="text-xs font-bold text-destructive" role="alert">
             {error}
           </p>
         )}
         <Button
-          className="border-2 border-foreground"
           disabled={pending || narrative.trim().length < 20}
           type="submit"
           variant="outline"

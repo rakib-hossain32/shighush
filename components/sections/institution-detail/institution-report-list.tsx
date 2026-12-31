@@ -14,13 +14,7 @@ import {
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { CardContent } from "@/components/ui/card";
 import {
   REPORT_CATEGORY_META,
   VERIFICATION_LEVEL_META,
@@ -32,32 +26,57 @@ import {
   formatCaseId,
 } from "@/lib/format";
 import type { PublicReport } from "@/services/_shared/types";
+import { DashedEmpty, MutedText, PanelFooter, PanelHeader, PanelHeading, PanelTitle, SectionCard } from "@/components/sections/shared/section-primitives";
+
+export type InstitutionReportPagination = {
+  page: number;
+  totalPages: number;
+  total: number;
+  basePath: string;
+};
 
 export function InstitutionReportList({
   reports,
+  pagination,
+  totalReports,
 }: {
   reports: PublicReport[];
+  /** Present only where the caller pages through the full report list. */
+  pagination?: InstitutionReportPagination;
+  totalReports?: number;
 }) {
+  const pageWindow = pagination
+    ? Array.from(
+        { length: Math.min(3, pagination.totalPages) },
+        (_, index) =>
+          Math.max(
+            1,
+            Math.min(pagination.page - 1, pagination.totalPages - 2),
+          ) + index,
+      ).filter((value) => value <= pagination.totalPages)
+    : [];
+  const pageHref = (value: number) =>
+    pagination
+      ? `${pagination.basePath}?reportsPage=${value}#institution-reports`
+      : "#";
   return (
-    <Card className="border-2 border-foreground bg-card p-0 shadow-hard ring-0">
-      <CardHeader className="flex flex-row items-center justify-between gap-3 border-b-2 border-foreground bg-muted/40 p-4 sm:px-6 sm:py-3.5">
+    <SectionCard flush className="scroll-mt-24" id="institution-reports">
+      <PanelHeader layout="row" density="row">
         <div>
-          <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-primary">
+          <div className="flex items-center gap-1.5 text-[13px] font-bold tracking-wider text-primary uppercase">
             <FileText className="size-3.5" />
             <span>নথিভুক্ত নাগরিক রিপোর্ট</span>
           </div>
-          <CardTitle className="mt-1 font-heading text-lg sm:text-xl font-black text-foreground">
+          <PanelTitle size="lg" className="mt-1">
             সাম্প্রতিক প্রকাশিত অভিযোগ ও রেকর্ড
-          </CardTitle>
+          </PanelTitle>
         </div>
 
-        <Badge
-          variant="outline"
-          className="border-2 border-foreground bg-background px-2.5 py-1 text-xs font-black text-foreground shadow-hard-sm"
-        >
-          <span>{formatBnNumber(reports.length)}টি নথি</span>
+        <Badge className="shrink-0 text-[13px]" variant="outline">
+          {formatBnNumber(totalReports ?? pagination?.total ?? reports.length)}
+          টি নথি
         </Badge>
-      </CardHeader>
+      </PanelHeader>
 
       <CardContent className="p-4 sm:p-6">
         {reports.length > 0 ? (
@@ -79,31 +98,27 @@ export function InstitutionReportList({
               const targetHref = `/reports/${report.slug || report.publicId || report.id}`;
 
               return (
-                <Card
+                <SectionCard
+                  flush
+                  interactive
+                  className="bg-background"
                   key={report.id}
-                  className="border-2 border-border bg-background p-0 shadow-hard-sm transition-all hover:border-foreground hover:shadow-hard"
                 >
                   {/* Mini Dossier Header Strip */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/30 px-3 py-2 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-foreground bg-muted/30 px-3.5 py-2.5 text-sm">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="inline-flex items-center gap-1 border border-foreground bg-background px-1.5 py-0.5 text-xs font-black text-foreground">
+                      <Badge variant="outline" className="gap-1 text-[13px] font-black">
                         <FileText className="size-3 text-primary" />
                         <span>{formatCaseId(report.publicId)}</span>
-                      </span>
+                      </Badge>
 
-                      <Badge
-                        variant="secondary"
-                        className="border border-border px-1.5 py-0.5 text-xs font-bold text-foreground"
-                      >
+                      <Badge className="text-[13px] whitespace-normal" variant="secondary">
                         {category.label}
                       </Badge>
                     </div>
 
                     <div className="flex items-center gap-2">
-                      <Badge
-                        variant="outline"
-                        className="border border-border px-1.5 py-0.5 text-xs font-bold text-muted-foreground"
-                      >
+                      <Badge className="text-[13px] whitespace-normal" variant="outline">
                         {hasEvidence ? (
                           <BadgeCheck className="size-3 text-success mr-1" />
                         ) : (
@@ -113,7 +128,7 @@ export function InstitutionReportList({
                       </Badge>
 
                       {report.publishedAt && (
-                        <span className="hidden sm:inline-flex items-center gap-1 text-xs text-muted-foreground">
+                        <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
                           <CalendarDays className="size-3" />
                           <span>{formatBnDate(report.publishedAt)}</span>
                         </span>
@@ -122,24 +137,24 @@ export function InstitutionReportList({
                   </div>
 
                   {/* Body Content */}
-                  <div className="p-3.5 sm:p-4 space-y-2">
+                  <div className="space-y-2 p-4">
                     <Link
                       href={targetHref}
                       className="block group-hover:text-primary transition-colors"
                     >
-                      <h4 className="font-heading text-sm sm:text-base font-bold text-foreground hover:text-primary leading-snug transition-colors">
+                      <PanelHeading as="h4" className="leading-snug transition-colors hover:text-primary">
                         {report.title}
-                      </h4>
+                      </PanelHeading>
                     </Link>
 
                     {report.summary && (
-                      <p className="text-xs sm:text-sm leading-relaxed text-muted-foreground line-clamp-2">
+                      <MutedText className="line-clamp-2">
                         {report.summary}
-                      </p>
+                      </MutedText>
                     )}
 
                     {/* Metadata strip: Money / Evidence */}
-                    <div className="flex flex-wrap items-center gap-3 pt-2 text-xs text-muted-foreground">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-2 text-sm text-muted-foreground">
                       {report.money?.amount !== undefined && (
                         <span className="inline-flex items-center gap-1 text-destructive font-bold">
                           <Coins className="size-3.5 text-destructive" />
@@ -162,69 +177,118 @@ export function InstitutionReportList({
                   </div>
 
                   {/* Footer Strip */}
-                  <div className="flex items-center justify-between border-t border-border bg-muted/20 px-3 py-2 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t-2 border-foreground bg-muted/20 px-3.5 py-2 text-sm">
                     <span className="text-[13px] text-muted-foreground font-medium">
                       নাগরিক সংরক্ষিত নথি
                     </span>
 
                     <Link
                       href={targetHref}
-                      className="inline-flex items-center gap-1 font-bold text-foreground hover:text-primary transition-colors cursor-pointer"
+                      className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 font-bold text-foreground transition-colors hover:text-primary"
                     >
                       <span>সম্পূর্ণ নথি দেখুন</span>
                       <ArrowUpRight className="size-3.5" />
                     </Link>
                   </div>
-                </Card>
+                </SectionCard>
               );
             })}
           </div>
         ) : (
           /* Empty state */
-          <div className="border-2 border-dashed border-foreground bg-muted/20 p-8 text-center">
+          <DashedEmpty className="border-foreground bg-muted/20 p-8">
             <div className="mx-auto flex size-12 items-center justify-center border-2 border-foreground bg-background text-foreground">
               <FileQuestion className="size-6" />
             </div>
-            <h4 className="mt-3 font-heading text-base font-bold text-foreground">
+            <PanelHeading as="h4" className="mt-3">
               এখনো কোনো প্রকাশিত অভিযোগ নেই
-            </h4>
-            <p className="mt-1 max-w-sm mx-auto text-xs leading-relaxed text-muted-foreground">
+            </PanelHeading>
+            <MutedText className="mx-auto mt-1.5 max-w-sm">
               এই প্রতিষ্ঠানের বিরুদ্ধে আপনার জানা কোনো সুনির্দিষ্ট অনিয়ম থাকলে পরিচয় গোপন
               রেখে নাগরিক নথি হিসেবে দাখিল করতে পারেন।
-            </p>
+            </MutedText>
             <div className="mt-5">
-              <Button
-                asChild
-                className="border-2 border-foreground bg-primary px-4 py-2 text-xs font-bold text-primary-foreground shadow-hard-sm hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition-all cursor-pointer"
-              >
+              <Button asChild>
                 <Link href="/report/new">
-                  <Plus className="size-3.5 mr-1" />
+                  <Plus aria-hidden="true" />
                   <span>নতুন অভিযোগ দাখিল করুন</span>
                 </Link>
               </Button>
             </div>
-          </div>
+          </DashedEmpty>
         )}
       </CardContent>
 
+      {pagination && pagination.totalPages > 1 && (
+        <nav
+          aria-label="প্রতিষ্ঠানের রিপোর্টের পাতা"
+          className="flex flex-wrap items-center justify-between gap-3 border-t-2 border-foreground px-4 py-3 sm:px-6"
+        >
+          <p className="text-sm text-muted-foreground">
+            মোট {formatBnNumber(pagination.total)}টির মধ্যে পাতা{" "}
+            {formatBnNumber(pagination.page)} /{" "}
+            {formatBnNumber(pagination.totalPages)}
+          </p>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {pagination.page > 1 ? (
+              <Button asChild className="min-w-11 px-3.5"
+                size="sm" variant="outline">
+                <Link href={pageHref(pagination.page - 1)} rel="prev">
+                  আগের পাতা
+                </Link>
+              </Button>
+            ) : (
+              <Button disabled className="min-w-11 px-3.5"
+                size="sm" variant="outline">
+                আগের পাতা
+              </Button>
+            )}
+            {pageWindow.map((value) => (
+              <Button
+                asChild
+                key={value}
+                className="min-w-11 px-3.5"
+                size="sm"
+                variant={value === pagination.page ? "default" : "outline"}
+              >
+                <Link
+                  aria-current={value === pagination.page ? "page" : undefined}
+                  href={pageHref(value)}
+                >
+                  {formatBnNumber(value)}
+                </Link>
+              </Button>
+            ))}
+            {pagination.page < pagination.totalPages ? (
+              <Button asChild className="min-w-11 px-3.5"
+                size="sm" variant="outline">
+                <Link href={pageHref(pagination.page + 1)} rel="next">
+                  পরের পাতা
+                </Link>
+              </Button>
+            ) : (
+              <Button disabled className="min-w-11 px-3.5"
+                size="sm" variant="outline">
+                পরের পাতা
+              </Button>
+            )}
+          </div>
+        </nav>
+      )}
+
       {reports.length > 0 && (
-        <CardFooter className="flex items-center justify-between border-t-2 border-foreground bg-muted/30 p-3 sm:px-6">
-          <span className="text-xs text-muted-foreground">
+        <PanelFooter className="flex-col gap-3 bg-muted/30 p-4 min-[560px]:flex-row min-[560px]:items-center min-[560px]:justify-between sm:px-6">
+          <MutedText as="span">
             প্রতিটি অভিযোগ আলাদা নাগরিক পর্যবেক্ষণ ও যাচাইয়ের অধীন।
-          </span>
-          <Button
-            asChild
-            variant="outline"
-            size="sm"
-            className="border-2 border-foreground bg-background text-xs font-bold text-foreground shadow-hard-sm"
-          >
+          </MutedText>
+          <Button asChild className="w-full shrink-0 min-[560px]:w-auto" variant="outline">
             <Link href="/reports">
               <span>সকল নাগরিক নথি</span>
-              <ArrowRight className="size-3.5 ml-1" />
+              <ArrowRight aria-hidden="true" />
             </Link>
           </Button>
-        </CardFooter>
+        </PanelFooter>
       )}
-    </Card>
+    </SectionCard>
   );
 }

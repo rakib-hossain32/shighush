@@ -23,6 +23,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
 import { type DisplayRecord, toDisplayRecord, CATEGORY_LABELS } from "./search-dialog";
@@ -119,9 +120,9 @@ function DetailWorkflowProgress({ record }: { record: DisplayRecord }) {
         <span className="text-xs font-black uppercase tracking-wider text-foreground ">
           নথির অগ্রগতি ও যাচাইকরণ
         </span>
-        <span className="border border-foreground bg-background px-2 py-0.5 text-xs font-black shadow-hard-sm">
+        <Badge variant="outline" className="px-2 py-0.5 shadow-hard-sm">
           যাচাই স্তর: {toBnDigits(record.verification)}/৩
-        </span>
+        </Badge>
       </div>
 
       <div className="grid grid-cols-5 gap-1 pt-2 relative">
@@ -195,7 +196,7 @@ function DetailEvidenceList({
     <div
       className={cn(
         "border-2 border-foreground bg-card p-4 space-y-3 shadow-hard-sm",
-        evidenceFocus && "ring-2 ring-primary"
+        evidenceFocus && "shadow-hard outline-2 outline-offset-2 outline-primary"
       )}
     >
       <div className="flex items-center justify-between">
@@ -205,9 +206,9 @@ function DetailEvidenceList({
             সংযুক্ত প্রমাণপত্র
           </span>
         </div>
-        <span className="border border-foreground bg-background px-2 py-0.5 text-xs font-black shadow-hard-sm">
+        <Badge variant="outline" className="px-2 py-0.5 shadow-hard-sm">
           {toBnDigits(record.files.length)}টি ফাইল
-        </span>
+        </Badge>
       </div>
 
       {record.files.length === 0 ? (
@@ -240,7 +241,7 @@ function DetailEvidenceList({
                   type="button"
                   variant="outline"
                   size="xs"
-                  className="cursor-pointer gap-1 text-xs border-2 border-foreground font-black shadow-hard-sm hover:bg-muted shrink-0"
+                  className="shrink-0"
                   onClick={() => onOpenExhibit(record, file.name, file.kind)}
                 >
                   <span>প্রদর্শন</span>
@@ -292,7 +293,7 @@ export function DetailDialog({
   if (!matchingReport) {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-h-[88vh] overflow-x-hidden overflow-y-auto! border-2 border-foreground bg-card p-0 shadow-hard-lg sm:max-w-md">
+        <DialogContent className="max-h-[88vh] overflow-x-hidden overflow-y-auto! p-0 sm:max-w-md">
           <DialogHeader className="border-b-2 border-foreground bg-muted/40 px-5 py-4 text-left sm:px-6">
             <DialogTitle className="font-heading text-lg font-black text-foreground">
               নথি খুঁজে পাওয়া যায়নি
@@ -308,7 +309,7 @@ export function DetailDialog({
                 variant="outline"
                 size="sm"
                 onClick={onBackToSearch}
-                className="cursor-pointer border-2 border-foreground shadow-hard-sm font-black gap-2"
+                className="gap-2"
               >
                 <ArrowLeft className="size-3.5" />
                 <span>সব নথিতে ফিরুন</span>
@@ -334,17 +335,24 @@ export function DetailDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[88vh] overflow-x-hidden overflow-y-auto! border-2 border-foreground bg-card p-0 shadow-hard-lg sm:max-w-2xl">
+      <DialogContent className="max-h-[88vh] overflow-x-hidden overflow-y-auto! p-0 sm:max-w-2xl">
         {/* Modal Header */}
         <DialogHeader className="border-b-2 border-foreground bg-muted/40 px-5 py-4 text-left sm:px-6">
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1 border-2 border-foreground bg-background px-2 py-0.5 text-xs font-black  tracking-wider text-foreground shadow-hard-sm" lang="en">
+            <Badge
+              variant="outline"
+              className="px-2 py-0.5 tracking-wider shadow-hard-sm"
+              lang="en"
+            >
               <FileText className="size-3 text-primary" />
               <span>{record.id}</span>
-            </span>
-            <span className="border border-foreground bg-primary/10 px-2 py-0.5 text-xs font-black uppercase tracking-wider text-foreground">
+            </Badge>
+            <Badge
+              variant="outline"
+              className="bg-primary/10 px-2 py-0.5 tracking-wider uppercase"
+            >
               নাগরিক নথি
-            </span>
+            </Badge>
           </div>
           <DialogTitle className="font-heading text-lg sm:text-xl font-black text-foreground leading-snug mt-1.5">
             {record.title}
@@ -387,7 +395,7 @@ export function DetailDialog({
               variant="ghost"
               size="sm"
               onClick={onBackToSearch}
-              className="cursor-pointer gap-1 text-xs text-foreground font-bold hover:bg-muted shrink-0"
+              className="shrink-0 text-xs"
             >
               <ArrowLeft className="size-3.5" />
               <span>নথি তালিকা</span>
@@ -401,20 +409,21 @@ export function DetailDialog({
               variant="outline"
               size="sm"
               onClick={handleCopyId}
-              className="cursor-pointer gap-1.5 text-xs font-black border-2 border-foreground bg-background shadow-hard-sm hover:bg-muted"
+              className="text-xs"
             >
               {copied ? <Check className="size-3.5 text-primary" /> : <Copy className="size-3.5" />}
               <span>{copied ? "কপি হয়েছে!" : "আইডি কপি"}</span>
             </Button>
 
-            <Link
-              href={`/reports/${record.slug || record.id}`}
-              onClick={() => onOpenChange(false)}
-              className="inline-flex items-center gap-1.5 border-2 border-foreground bg-primary px-3.5 py-1.5 text-xs font-black text-primary-foreground shadow-hard-sm hover:opacity-95 transition-opacity"
-            >
-              <span>সম্পূর্ণ নথি</span>
-              <ArrowUpRight className="size-3.5" />
-            </Link>
+            <Button asChild size="sm" className="text-xs">
+              <Link
+                href={`/reports/${record.slug || record.id}`}
+                onClick={() => onOpenChange(false)}
+              >
+                <span>সম্পূর্ণ নথি</span>
+                <ArrowUpRight className="size-3.5" />
+              </Link>
+            </Button>
           </div>
         </DialogFooter>
       </DialogContent>

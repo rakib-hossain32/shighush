@@ -27,7 +27,7 @@ export function LoginForm({ returnTo }: { returnTo?: string }) {
   const [showPassword, setShowPassword] = useState(false);
 
   return (
-    <div className="reveal delay-2 w-full max-w-md border border-border bg-card p-8 shadow-sm">
+    <div className="reveal delay-2 w-full max-w-md border-2 border-foreground bg-card p-8 shadow-hard">
       <div className="mb-8 text-center">
         <h2 className="mb-2 font-heading text-3xl font-bold tracking-tight text-card-foreground">
           স্বাগতম
@@ -50,7 +50,7 @@ export function LoginForm({ returnTo }: { returnTo?: string }) {
         {returnTo && <input name="next" type="hidden" value={returnTo} />}
 
         <div className="space-y-2">
-          <Label className="font-semibold text-foreground" htmlFor="email">
+          <Label htmlFor="email">
             ইমেইল
           </Label>
           <div className="group relative">
@@ -59,7 +59,7 @@ export function LoginForm({ returnTo }: { returnTo?: string }) {
               aria-describedby={state.fieldErrors?.email ? "email-error" : undefined}
               aria-invalid={Boolean(state.fieldErrors?.email)}
               autoComplete="email"
-              className="h-11 border border-border bg-background py-2 pl-10 pr-3 font-medium outline-none transition-all duration-200 hover:border-primary/50 focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-primary/20"
+              className="pl-10"
               defaultValue={state.values?.email || ""}
               id="email"
               key={state.values?.email}
@@ -77,7 +77,7 @@ export function LoginForm({ returnTo }: { returnTo?: string }) {
         </div>
 
         <div className="space-y-2">
-          <Label className="font-semibold text-foreground" htmlFor="password">
+          <Label htmlFor="password">
             পাসওয়ার্ড
           </Label>
           <div className="group relative">
@@ -88,21 +88,23 @@ export function LoginForm({ returnTo }: { returnTo?: string }) {
               }
               aria-invalid={Boolean(state.fieldErrors?.password)}
               autoComplete="current-password"
-              className="h-11 border border-border bg-background py-2 pl-10 pr-12 font-medium outline-none transition-all duration-200 hover:border-primary/50 focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-primary/20"
+              className="pl-10 pr-12"
               id="password"
               name="password"
               placeholder="••••••••"
               required
               type={showPassword ? "text" : "password"}
             />
-            <button
+            <Button
               aria-label={showPassword ? "পাসওয়ার্ড লুকান" : "পাসওয়ার্ড দেখুন"}
-              className="absolute right-3 top-3 text-muted-foreground transition-colors hover:text-primary focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+              className="absolute top-1/2 right-1 -translate-y-1/2"
               onClick={() => setShowPassword((visible) => !visible)}
+              size="icon-sm"
               type="button"
+              variant="ghost"
             >
-              {showPassword ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
-            </button>
+              {showPassword ? <EyeOff /> : <Eye />}
+            </Button>
           </div>
           {state.fieldErrors?.password && (
             <p className="mt-1 text-xs text-destructive" id="password-error">
@@ -111,14 +113,10 @@ export function LoginForm({ returnTo }: { returnTo?: string }) {
           )}
         </div>
 
-        <Button
-          className="h-11 w-full bg-primary text-primary-foreground transition-all duration-300 hover:bg-primary/90"
-          disabled={isPending}
-          type="submit"
-        >
+        <Button className="w-full" disabled={isPending} size="lg" type="submit">
           {isPending ? (
             <>
-              <Loader2 className="mr-2 size-5 animate-spin" />
+              <Loader2 className="animate-spin" />
               যাচাই করা হচ্ছে…
             </>
           ) : (

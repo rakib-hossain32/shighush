@@ -5,6 +5,7 @@ import { format } from "date-fns";
 import { bn } from "date-fns/locale";
 import { CalendarIcon, ChevronDownIcon } from "lucide-react";
 
+import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import {
   Popover,
@@ -67,19 +68,21 @@ export function DatePicker({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
-        aria-describedby={describedBy}
-        aria-invalid={hasError || undefined}
-        className={cn(
-          FIELD_TRIGGER,
-          "flex items-center justify-between px-3 font-medium outline-none transition-colors select-none",
-          "hover:border-foreground",
-          hasError && "border-destructive text-destructive",
-          disabled && "cursor-not-allowed opacity-50",
-          !selectedDate && "text-muted-foreground",
-        )}
-        disabled={disabled}
-        id={id}
-        type="button"
+        render={
+          <Button
+            aria-describedby={describedBy}
+            aria-invalid={hasError || undefined}
+            className={cn(
+              FIELD_TRIGGER,
+              "justify-between font-medium",
+              !selectedDate && "text-muted-foreground",
+            )}
+            disabled={disabled}
+            id={id}
+            type="button"
+            variant="outline"
+          />
+        }
       >
         <span className="flex min-w-0 items-center gap-2">
           <CalendarIcon aria-hidden="true" className="size-4 shrink-0 text-primary" />
@@ -92,14 +95,14 @@ export function DatePicker({
       </PopoverTrigger>
       <PopoverContent
         align="start"
-        className="w-auto p-0 border-2 border-foreground bg-card shadow-hard"
+        className="w-[calc(100vw-2rem)] max-w-sm p-0 sm:w-auto"
       >
         <Calendar
           mode="single"
           selected={selectedDate}
           onSelect={handleSelect}
           disabled={(date) => date > new Date() || date < new Date("1971-01-01")}
-          className="bg-background p-3"
+          className="w-full bg-background p-2 sm:p-3"
         />
       </PopoverContent>
     </Popover>

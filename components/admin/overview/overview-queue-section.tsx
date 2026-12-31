@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MetaBadge} from "@/components/ui/status-badge";
 import { REPORT_CATEGORY_META, REPORT_STATUS_META } from "@/lib/domain/enums";
 import { areaName } from "@/lib/domain/geo";
@@ -80,70 +81,23 @@ export function OverviewQueueSection({
     },
   ] as const;
 
-  const currentTabData = tabs.find((t) => t.id === activeTab) || tabs[0];
-
-  return (
-    <div className="border-2 border-foreground bg-card shadow-hard">
-      {/* Header with Tab Switcher */}
-      <div className="flex flex-col border-b-2 border-foreground p-5 lg:flex-row lg:items-center lg:justify-between gap-4">
-        <div>
-          <h2 className="font-heading text-lg font-bold text-foreground">
-            অভিযোগ ও মডারেশন কিউ
-          </h2>
-          <p className="text-xs text-muted-foreground">
-            আপনার দায়িত্বপ্রাপ্ত কাজ, অপেক্ষমাণ নতুন অভিযোগ এবং গোপনীয়তা সতর্কতা পর্যবেক্ষণ করুন
-          </p>
-        </div>
-
-        {/* Tab Buttons */}
-        <div className="flex flex-wrap items-center gap-1.5 border-2 border-border bg-muted/40 p-1">
-          {tabs.map((tab) => {
-            const Icon = tab.icon;
-            const isSelected = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold transition-all cursor-pointer ${
-                  isSelected
-                    ? "border border-foreground bg-primary text-primary-foreground shadow-hard-sm"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                <Icon className="size-3.5" />
-                <span>{tab.label}</span>
-                <span
-                  className={`ml-1 px-1.5 py-0.2 text-xs ${
-                    isSelected
-                      ? "bg-foreground text-background "
-                      : "bg-muted text-muted-foreground"
-                  }`}
-                >
-                  {formatBnNumber(tab.count)}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Reports List */}
+  const renderReports = (tab: (typeof tabs)[number]) => (
+    <>
       <div className="divide-y divide-border">
-        {currentTabData.reports.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-center px-4">
-            <span className="grid size-12 place-items-center border-2 border-border bg-muted text-muted-foreground mb-3">
+        {tab.reports.length === 0 ? (
+          <div className="flex flex-col items-center justify-center px-4 py-16 text-center">
+            <span className="mb-3 grid size-12 place-items-center border-2 border-foreground bg-muted text-muted-foreground">
               <Inbox className="size-6" />
             </span>
             <h3 className="font-heading text-base font-bold text-foreground">
-              {currentTabData.emptyTitle}
+              {tab.emptyTitle}
             </h3>
             <p className="mt-1 max-w-sm text-xs text-muted-foreground">
-              {currentTabData.emptyDesc}
+              {tab.emptyDesc}
             </p>
           </div>
         ) : (
-          currentTabData.reports.map((report) => {
+          tab.reports.map((report) => {
             const institutionName =
               report.institution?.nameBn || report.institutionName || "অজানা প্রতিষ্ঠান";
             const area = report.location?.area || "";
@@ -157,9 +111,9 @@ export function OverviewQueueSection({
                 key={report.id}
                 className="flex flex-col gap-4 p-4 transition-colors hover:bg-muted/25 sm:flex-row sm:items-center sm:justify-between"
               >
-                <div className="space-y-1.5 min-w-0 flex-1">
+                <div className="min-w-0 flex-1 space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className=" text-xs font-bold text-primary">
+                    <span className="text-xs font-bold text-primary">
                       {formatCaseId(report.publicId || report.id)}
                     </span>
 
@@ -182,7 +136,7 @@ export function OverviewQueueSection({
                       <span
                         className={`inline-flex items-center gap-1 border px-1.5 py-0.5 text-xs font-medium ${
                           isAssignedToMe
-                            ? "border-accent bg-accent/20 text-foreground font-bold"
+                            ? "border-accent bg-accent/20 font-bold text-foreground"
                             : "border-border bg-muted/60 text-muted-foreground"
                         }`}
                       >
@@ -191,7 +145,7 @@ export function OverviewQueueSection({
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1 border border-border/80 bg-muted/40 px-1.5 py-0.5 text-xs text-muted-foreground">
-                        দায়িত্ব বরাদ্দ নেই
+                        দায়িত্ব বরাদ্দ নেই
                       </span>
                     )}
                   </div>
@@ -199,7 +153,7 @@ export function OverviewQueueSection({
                   <h3 className="font-heading text-sm font-bold text-foreground">
                     <Link
                       href={`/admin/reports/${report.id}`}
-                      className="hover:underline hover:text-primary transition-colors"
+                      className="transition-colors hover:text-primary hover:underline"
                     >
                       {report.title || "শিরোনামহীন অভিযোগ"}
                     </Link>
@@ -226,14 +180,10 @@ export function OverviewQueueSection({
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
-                  <Button
-                    asChild
-                    size="sm"
-                    className="h-8 border-2 border-foreground bg-primary px-3 text-xs font-bold text-primary-foreground shadow-hard-sm transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
-                  >
+                <div className="flex shrink-0 items-center gap-2">
+                  <Button asChild size="sm">
                     <Link href={`/admin/reports/${report.id}`}>
-                      <Eye className="size-3.5" />
+                      <Eye />
                       পর্যালোচনা করুন
                     </Link>
                   </Button>
@@ -244,18 +194,59 @@ export function OverviewQueueSection({
         )}
       </div>
 
-      {/* Footer Link */}
       <div className="flex items-center justify-between border-t-2 border-foreground bg-muted/20 px-5 py-3 text-xs">
         <span className="text-muted-foreground">
-          সর্বমোট {formatBnNumber(currentTabData.count)}টি নথি তালিকাভুক্ত রয়েছে
+          সর্বমোট {formatBnNumber(tab.count)}টি নথি তালিকাভুক্ত রয়েছে
         </span>
         <Link
-          href={currentTabData.viewAllHref}
-          className="inline-flex items-center gap-1 font-bold text-foreground hover:text-primary underline transition-colors"
+          href={tab.viewAllHref}
+          className="inline-flex items-center gap-1 font-bold text-foreground underline transition-colors hover:text-primary"
         >
           সম্পূর্ণ তালিকা দেখুন <ArrowRight className="size-3.5" />
         </Link>
       </div>
+    </>
+  );
+
+  return (
+    <div className="border-2 border-foreground bg-card shadow-hard">
+      <Tabs
+        className="gap-0"
+        onValueChange={(value) => setActiveTab(value as typeof activeTab)}
+        value={activeTab}
+      >
+        <div className="flex flex-col gap-4 border-b-2 border-foreground p-5 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <h2 className="font-heading text-lg font-bold text-foreground">
+              অভিযোগ ও মডারেশন কিউ
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              আপনার দায়িত্বপ্রাপ্ত কাজ, অপেক্ষমাণ নতুন অভিযোগ এবং গোপনীয়তা সতর্কতা পর্যবেক্ষণ করুন
+            </p>
+          </div>
+
+          <TabsList className="h-auto flex-wrap">
+            {tabs.map((tab) => {
+              const Icon = tab.icon;
+              return (
+                <TabsTrigger className="py-2" key={tab.id} value={tab.id}>
+                  <Icon />
+                  <span>{tab.label}</span>
+                  <span className="border border-current px-1.5 text-xs">
+                    {formatBnNumber(tab.count)}
+                  </span>
+                </TabsTrigger>
+              );
+            })}
+          </TabsList>
+        </div>
+
+        {tabs.map((tab) => (
+          <TabsContent key={tab.id} value={tab.id}>
+            {renderReports(tab)}
+          </TabsContent>
+        ))}
+      </Tabs>
     </div>
   );
 }

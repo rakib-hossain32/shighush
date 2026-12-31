@@ -1,3 +1,4 @@
+import { DetailCard } from "@/components/admin/admin-primitives";
 import { History, MessageSquare, ShieldCheck, User } from "lucide-react";
 
 import { StatusDot } from "@/components/ui/status-badge";
@@ -10,23 +11,7 @@ export function ReportNotesTimeline({ report }: { report: ModerationReport }) {
   const timeline = report.timeline ?? [];
 
   return (
-    <div className="border-2 border-foreground bg-card shadow-hard">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-foreground bg-secondary/40 px-5 py-4">
-        <div className="flex items-center gap-2.5">
-          <div className="min-h-11 min-w-11 grid size-8 place-items-center border border-foreground bg-primary text-primary-foreground">
-            <History className="size-4" />
-          </div>
-          <div>
-            <h2 className="font-heading text-sm font-bold text-foreground sm:text-base">
-              মডারেশন নোট ও সময়রেখা (Audit & Notes)
-            </h2>
-            <p className="text-xs text-muted-foreground">
-              অভ্যন্তরীণ টিম নোট এবং নথির অগ্রগতি ইতিহাস
-            </p>
-          </div>
-        </div>
-      </div>
+    <DetailCard description="অভ্যন্তরীণ টিম নোট এবং নথির অগ্রগতি ইতিহাস" icon={History} title="মডারেশন নোট ও সময়রেখা (Audit & Notes)">
 
       <div className="grid gap-6 p-5 sm:p-6 lg:grid-cols-2">
         {/* Left: Moderator Notes */}
@@ -108,6 +93,6 @@ export function ReportNotesTimeline({ report }: { report: ModerationReport }) {
           )}
         </div>
       </div>
-    </div>
+    </DetailCard>
   );
 }

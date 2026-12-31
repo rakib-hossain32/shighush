@@ -1,70 +1,109 @@
-# শিঘুষ (Shighush) — Frontend
+<div align="center">
+
+<img src="docs/assets/readme-hero.svg" alt="শিঘুষ · Shighush — দুর্নীতি ও অনিয়মের বিরুদ্ধে নাগরিকের কণ্ঠ" width="100%" />
+
+# শিঘুষ · Shighush — Frontend
+
+**দুর্নীতি ও অনিয়মের বিরুদ্ধে নাগরিকের কণ্ঠ।**
+*A citizen voice against corruption and irregularity.*
 
 শিবচরকেন্দ্রিক দুর্নীতি/অনিয়ম রিপোর্টিং ও নাগরিক জবাবদিহিতা প্ল্যাটফর্মের
-frontend। নাগরিক নাম/অ্যাকাউন্ট ছাড়াই অভিযোগ জানাতে পারেন, প্রমাণ সংযুক্ত
+frontend। নাগরিক নাম বা অ্যাকাউন্ট ছাড়াই অভিযোগ জানাতে পারেন, প্রমাণ সংযুক্ত
 করতে পারেন, এবং Case ID + Secret Token দিয়ে নিজের কেসের অগ্রগতি দেখতে
-পারেন। মডারেশন শেষে প্রকাশিত রিপোর্ট, প্রতিষ্ঠান-রেকর্ড, এলাকাভিত্তিক
-মানচিত্র ও পরিসংখ্যান জনসাধারণের জন্য উন্মুক্ত।
+পারেন। মডারেশন শেষে প্রকাশিত রিপোর্ট, প্রতিষ্ঠান-রেকর্ড, ব্যক্তি-রেকর্ড,
+এলাকাভিত্তিক মানচিত্র ও পরিসংখ্যান জনসাধারণের জন্য উন্মুক্ত।
 
-> **সততার নীতি:** এই frontend কখনো অনুমানভিত্তিক সংখ্যা দেখায় না।
-> Backend পাওয়া না গেলে পরিসংখ্যান/home-এ স্পষ্ট Bengali error state
-> দেখা যায়, ভুয়া সংখ্যা নয়। Encryption/EXIF/no-log জাতীয় যাচাইহীন
+[![Next.js 16](https://img.shields.io/badge/Next.js-16-10221e?style=flat-square&logo=nextdotjs&logoColor=white)](https://nextjs.org)
+[![React 19](https://img.shields.io/badge/React-19-e95132?style=flat-square&logo=react&logoColor=white)](https://react.dev)
+[![TypeScript](https://img.shields.io/badge/TypeScript-strict-10221e?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
+[![Tailwind CSS 4](https://img.shields.io/badge/Tailwind_CSS-4-10221e?style=flat-square&logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
+[![shadcn/ui](https://img.shields.io/badge/shadcn%2Fui-primitives-a9d86e?style=flat-square&logoColor=10221e)](https://ui.shadcn.com)
+[![Vitest](https://img.shields.io/badge/tests-77%2B_passing-1e6b3a?style=flat-square&logo=vitest&logoColor=white)](#testing--verification)
+[![License](https://img.shields.io/badge/license-not_yet_declared-ece3ce?style=flat-square&logoColor=10221e)](#license)
+
+[Backend repo](https://github.com/rakib-hossain32/shighush_backend) ·
+[Design system](docs/DESIGN_SYSTEM.md) ·
+[Quick start](#quick-start) ·
+[Pages & routes](#pages--routes) ·
+[Deployment](#deployment-vercel)
+
+</div>
+
+> **সততার নীতি (honesty policy):** এই frontend কখনো অনুমানভিত্তিক সংখ্যা
+> দেখায় না। Backend পাওয়া না গেলে পরিসংখ্যান/home-এ স্পষ্ট Bengali error
+> state দেখা যায়, ভুয়া সংখ্যা নয়। Encryption/EXIF/no-log জাতীয় যাচাইহীন
 > দাবিও UI-তে লেখা হয় না।
 
-## Stack
+---
 
-- Next.js 16 (App Router, Server Components + Server Actions, `proxy.ts`)
-- React 19, TypeScript (strict), Tailwind CSS 4, shadcn/Base UI primitives
-- react-hook-form + zod, lucide-react, sonner
-- Font: Hind Siliguri (Bengali), Manrope (Latin), IBM Plex Mono
-- Design identity: neo-brutalist "civic dossier" — paper `#f7f3e9`,
-  ink `#10221e`, vermillion `#e95132`, lime `#a9d86e`, sand `#ece3ce`
-  (tokens in `app/globals.css`)
+## কেন শিঘুষ · Why Shighush
 
-## Prerequisites
-
-- Node.js 20+ and **pnpm** (`corepack enable` or `npm i -g pnpm`)
-- The Shighush backend running and reachable (separate repo:
-  `shighush_backend`, Express + MongoDB)
-
-## Setup
-
-```bash
-pnpm install
-cp .env.example .env.local   # then fill in the values below
-pnpm dev                     # http://localhost:3000
-```
-
-### Environment variables
-
-| Variable | Required | Notes |
+| নাগরিকের জন্য | জনসাধারণের জন্য | মডারেশন টিমের জন্য |
 |---|---|---|
-| `API_BASE_URL` | yes | Backend base URL **including `/api/v1`**, e.g. `http://localhost:4000/api/v1`. A bare origin gets `/api/v1` appended automatically, but write it explicitly. |
-| `NEXT_PUBLIC_SITE_URL` | yes (production) | Canonical/OG/sitemap origin, e.g. `https://your-site.example.com`. Defaults to `http://localhost:3000`. |
-| `JWT_SECRET` | yes | Staff JWT verification secret. Must be **identical** to the backend's `JWT_SECRET` and at least 16 characters. Generate: `openssl rand -hex 32`. |
-| `NEXT_PUBLIC_API_URL` | no | Legacy fallback for `API_BASE_URL` (same `/api/v1` rule). Prefer `API_BASE_URL`. |
-| `TRUSTED_PROXY_SECRET` | recommended | Server-only shared secret (identical on the backend). When set, server-side API calls carry `X-Shighush-Proxy-Secret` + `X-Shighush-Client-IP` (visitor IP) so backend rate limiting is per visitor, not per frontend server. Never expose to the browser. |
+| অ্যাকাউন্ট ছাড়াই রিপোর্ট জমা | প্রকাশিত রিপোর্টের উন্মুক্ত তালিকা ও বিস্তারিত | Assignment-scoped moderation queue |
+| প্রমাণ (ছবি/ডকুমেন্ট/অডিও/ভিডিও) সংযুক্তি | প্রতিষ্ঠান ও ব্যক্তি-রেকর্ড (registry) | Appeal, flag ও audit-log ব্যবস্থাপনা |
+| Case ID + Secret Token দিয়ে কেস ট্র্যাকিং | এলাকাভিত্তিক মানচিত্র (`/map`) | PII redaction ও institution right-to-reply |
+| আপিল ও সংশোধনের আবেদন | সার্ভার-সাইড পরিসংখ্যান (`/statistics`) | Role/capability-ভিত্তিক admin dashboard |
 
-See `.env.example` for placeholders. Never commit real secrets.
+### মূল বৈশিষ্ট্য · Feature highlights
 
-## Scripts
+| Feature | বিবরণ |
+|---|---|
+| **Anonymous reporting** | `/report/new` wizard — ক্যাটাগরি, প্রতিষ্ঠান search, প্রমাণ upload, সত্যতা ও নীতিমালা acknowledgement |
+| **Case tracking** | `/track` — Case ID + Secret Token; token কখনো URL-এ যায় না (`httpOnly` cookie → `X-Report-Token` header) |
+| **Public reports** | `/reports` ও `/reports/[slug]` — শুধু মডারেশন-প্রকাশিত রিপোর্ট, fail-closed adapter দিয়ে |
+| **Institutions** | `/institutions` ও `/institutions/[slug]` — registry, live published count, right-to-reply |
+| **People** | `/people` ও `/people/[slug]` — প্রকাশিত ব্যক্তি-রেকর্ড, search + pagination |
+| **Map** | `/map` — `GET /statistics/areas` server-side per-area aggregate; capped list থেকে client-side গণনা নয় |
+| **Statistics** | `/statistics` — published aggregate, period filter (`today｜7d｜30d｜year`) |
+| **Appeal & safety** | `/appeal`, `/safety`, `/methodology` — আপিল/সংশোধন, নিরাপত্তা নীতি, পদ্ধতি |
+| **Admin dashboard** | `/admin` — overview, reports, appeals, flags, institutions, people, users, audit logs |
+| **Bengali-first UI** | Hind Siliguri + Manrope + IBM Plex Mono; Bengali সংখ্যা/তারিখ formatting |
 
-```bash
-pnpm dev      # development server
-pnpm build    # production build (succeeds even if the backend is down)
-pnpm start    # serve the production build
-pnpm lint     # eslint
-pnpm exec tsc --noEmit   # typecheck (run after a build/dev once so
-                         # Next's generated LayoutProps types exist)
-```
+---
 
 ## Architecture
 
+```mermaid
+flowchart LR
+    Citizen["নাগরিক / Citizen<br/>(browser)"]
+    Staff["মডারেশন টিম<br/>(Admin / Moderator)"]
+
+    subgraph FE["Shighush Frontend — Next.js 16 (this repo)"]
+        Public["Public pages<br/>reports · map · statistics<br/>institutions · people"]
+        Wizard["Report wizard +<br/>case tracking"]
+        Admin["Admin dashboard<br/>(session-gated)"]
+        Services["services/* — server-only<br/>API layer + fail-closed adapters"]
+        Public --> Services
+        Wizard --> Services
+        Admin --> Services
+    end
+
+    subgraph BE["Shighush Backend — Express + MongoDB"]
+        API["REST API<br/>/api/v1"]
+        DB[("MongoDB")]
+        Store["Evidence storage<br/>Cloudinary / local disk"]
+        API --> DB
+        API --> Store
+    end
+
+    Citizen --> Public
+    Citizen --> Wizard
+    Staff --> Admin
+    Services -->|"server-side only<br/>JWT cookie / X-Report-Token"| API
 ```
+
+**মূল নীতি:** সব backend traffic server-side। Server Components ও Server
+Actions `services/*` ডাকে; browser কখনো Express API-তে সরাসরি যায় না — তাই
+CORS surface নেই, client JS-এ কোনো token-ও নেই।
+
+### Project structure
+
+```text
 app/
   layout.tsx              root: fonts, metadata, toaster
   (public)/               header+footer layout; home, reports, institutions,
-                          people/[slug], report/new, track, appeal, map,
+                          people, report/new, track, appeal, map,
                           statistics, methodology, safety
   (auth)/admin/login      staff login
   (dashboard)/admin/      moderation dashboard (session-gated layout)
@@ -75,6 +114,7 @@ components/
                           institutions, statistics, track, appeal, map…)
   admin/                  dashboard shell, overview, queue, appeals
   ui/                     shadcn/Base UI primitives + status badge
+  pagination.tsx          shared link-based Pagination (no client JS)
 services/                 canonical API layer (server-only)
   _shared/                api client, typed errors, envelope parsing, types
   reports/ institutions/ people/ statistics/ evidence/ admin/ appeals/ flags/
@@ -84,101 +124,249 @@ lib/
   domain/                 enums (single source), schemas, PII detection, geo
   evidence/ track/        shared evidence-file rules, tracking-token cookie
   seo.ts format.ts        metadata builder, Bengali number/date formatting
+docs/
+  DESIGN_SYSTEM.md        standing UI rules — read before touching UI
+  assets/readme-hero.svg  this README's banner (code-drawn)
 ```
 
-### Data flow & security boundaries
+---
 
-- **All backend traffic is server-side.** Server Components and Server
-  Actions call `services/*`; the browser never talks to the Express API
-  directly, so there is no CORS surface and no token in client JS.
+## Tech stack
+
+| Layer | Technology |
+|---|---|
+| Framework | Next.js 16 (App Router, Server Components + Server Actions, `proxy.ts`) |
+| UI runtime | React 19, TypeScript (strict) |
+| Styling | Tailwind CSS 4 — token-based, no raw CSS for controls |
+| Components | shadcn/ui primitives (`components/ui/`, Base UI + Radix Slot/Label) |
+| Forms & validation | react-hook-form + zod |
+| Icons & feedback | lucide-react, sonner |
+| Fonts | Hind Siliguri (Bengali), Manrope (Latin), IBM Plex Mono |
+| Tests | Vitest (77+ unit tests) |
+| Package manager | pnpm |
+
+Design identity: neo-brutalist **"civic dossier"** — paper `#f7f3e9`,
+ink `#10221e`, vermillion `#e95132`, lime `#a9d86e`, sand `#ece3ce`
+(tokens in `app/globals.css`).
+
+---
+
+## Quick start
+
+**Prerequisites:** Node.js 20+, **pnpm** (`corepack enable` or
+`npm i -g pnpm`), and the
+[Shighush backend](https://github.com/rakib-hossain32/shighush_backend)
+running and reachable (Express + MongoDB).
+
+```bash
+pnpm install
+cp .env.example .env.local   # then fill in the values below
+pnpm dev                     # http://localhost:3000
+```
+
+### Environment variables
+
+Names only — real values live in `.env.local` / the hosting platform,
+never in git. See `.env.example` for commented placeholders.
+
+| Variable | Required | Notes |
+|---|---|---|
+| `API_BASE_URL` | yes | Backend base URL **including `/api/v1`**, e.g. `http://localhost:4000/api/v1` |
+| `NEXT_PUBLIC_SITE_URL` | yes (production) | Canonical/OG/sitemap origin; defaults to `http://localhost:3000` |
+| `JWT_SECRET` | yes | Staff JWT verification secret; **identical** to the backend's, 32+ characters (`openssl rand -hex 32`) |
+| `NEXT_PUBLIC_API_URL` | no | Legacy fallback for `API_BASE_URL`; prefer `API_BASE_URL` |
+| `TRUSTED_PROXY_SECRET` | recommended | Server-only shared secret (identical on backend) so rate limiting is per visitor, not per frontend server. Never expose to the browser |
+
+### Scripts
+
+```bash
+pnpm dev        # development server
+pnpm build      # production build (succeeds even if the backend is down)
+pnpm start      # serve the production build
+pnpm lint       # eslint
+pnpm test       # vitest unit tests
+pnpm typecheck  # tsc --noEmit (run after a build/dev once so
+                # Next's generated LayoutProps types exist)
+```
+
+---
+
+## Pages & routes
+
+### Public — জনসাধারণ
+
+| Route | Page |
+|---|---|
+| `/` | Home — hero, live published statistics, latest reports |
+| `/reports` · `/reports/[slug]` | প্রকাশিত রিপোর্টের তালিকা ও বিস্তারিত |
+| `/report/new` | নতুন রিপোর্ট wizard (anonymous) |
+| `/track` · `/track/[caseId]` | Case ID + Secret Token দিয়ে অগ্রগতি |
+| `/institutions` · `/institutions/[slug]` | প্রতিষ্ঠান registry ও প্রোফাইল |
+| `/people` · `/people/[slug]` | ব্যক্তি-রেকর্ডের তালিকা ও প্রোফাইল |
+| `/map` | এলাকাভিত্তিক মানচিত্র (server-side area aggregates) |
+| `/statistics` | পরিসংখ্যান (published aggregates, period filters) |
+| `/appeal` | আপিল ও সংশোধন |
+| `/methodology` · `/safety` | পদ্ধতি ও নিরাপত্তা নীতি |
+
+### Admin — মডারেশন (session-gated)
+
+| Route | Page |
+|---|---|
+| `/admin/login` | Staff login |
+| `/admin` | Dashboard overview |
+| `/admin/reports` · `/admin/reports/[id]` | Moderation queue ও রিপোর্ট বিস্তারিত |
+| `/admin/appeals` · `/admin/flags` | Appeal ও flag handling |
+| `/admin/institutions` · `/admin/people` | Registry management + candidates |
+| `/admin/users` | Staff users (Admin) |
+| `/admin/audit-logs` | Audit trail (Admin) |
+
+---
+
+## Design system — standing rules
+
+পূর্ণ রেফারেন্স, token ও checklist: [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md)।
+সারসংক্ষেপ — এগুলো প্রকল্পের মালিকের স্থায়ী নিয়ম:
+
+1. **shadcn/ui সবসময়।** Button, Input, Select, Textarea, Checkbox,
+   RadioGroup, Switch, Tabs, Accordion, Dialog, AlertDialog, Badge, Card,
+   Table, Progress — সব common control আসবে `components/ui/` থেকে। Raw
+   HTML ট্যাগ (`<button>`, `<input>`, `<select>`…) দিয়ে পেজে হাতে বানানো
+   যাবে না। Primitive না থাকলে আগে `components/ui/`-তে যোগ করুন, তারপর
+   সর্বত্র সেটাই ব্যবহার করুন।
+2. **একটাই consistent স্টাইল, পুরো সাইটে।** সব কন্ট্রোলের ভিত্তি এক:
+   `rounded-none`, `border-2 border-foreground`, focus-এ ring নয় —
+   `focus-visible:outline-2 outline-offset-2 outline-ring`, invalid-এ
+   `aria-invalid:border-destructive`, default উচ্চতা `h-11`।
+   Input / SelectTrigger / Textarea-র border, outline ও shadow-আচরণ
+   হুবহু এক। পেজ-স্তরে `className` override দিয়ে border/shadow/focus
+   বদলাবেন না — layout class (`w-full`, `mt-4`) ঠিক আছে।
+3. **Tailwind CSS only।** বাটন/কন্ট্রোলের স্টাইল raw CSS দিয়ে নয়;
+   `app/globals.css`-এ শুধু design token, base layer, keyframe ও
+   documented hero ব্যতিক্রম। রং হার্ডকোড না করে token class
+   (`bg-primary`, `border-foreground`, `shadow-hard-sm` = `2px 2px 0`,
+   `shadow-hard` = `4px 4px 0`, `shadow-hard-lg` = `6px 6px 0`) ব্যবহার
+   করুন, যাতে dark mode নিজে থেকেই কাজ করে।
+4. **কোনো duplicated style definition নয়।** একটাই shared
+   component/variant, সর্বত্র reuse। Button variant: `default` (primary),
+   `outline`, `secondary`, `ghost`, `destructive`, `link`; size: `xs`
+   (`h-8`), `sm` (`h-9`), `default` (`h-11` = Input), `lg` (`h-12`)।
+   লিংক-বাটনে `<Button asChild><Link … /></Button>` — class কপি নয়।
+5. **সততার নীতি ডিজাইনেও প্রযোজ্য।** অনুমানভিত্তিক সংখ্যা বা ভুয়া "live"
+   পরিসংখ্যান UI-তে নয়; backend না পেলে স্পষ্ট Bengali error/empty state।
+
+একমাত্র সচেতন ব্যতিক্রম: home hero-র বড় editorial CTA/search
+(`docs/DESIGN_SYSTEM.md` §6) — শুধু hero-র ভেতরে, অন্য পেজে নয়।
+
+---
+
+## Security boundaries
+
 - **Staff auth:** login → JWT in an `httpOnly` cookie → `proxy.ts`
   optimistic redirect → admin layout `requireSession()` → per-page
   capability guard → per-action capability assert. Role → capability
-  matrix lives in `lib/auth/permissions.ts` (fail-closed for unknown
-  `/admin/*` routes).
-- **Reporter tracking:** the secret token is stored in an `httpOnly`,
-  `SameSite=strict` cookie scoped to `/track` and sent to the backend
-  only as the `X-Report-Token` header. It never appears in a URL.
-- **Evidence upload:** files are chosen in the report wizard, listed on
-  the review step, and uploaded after the report is created — one
-  multipart request per file through a Server Action (type/size
-  re-validated server-side, 10 MB cap, per-file progress/error/retry),
-  forwarded to the backend with the `X-Report-Token` header.
-- **Public data is fail-closed:** adapters allowlist fields, unknown
-  report status is never defaulted to `published`, title/summary are
-  never sliced from raw narrative, only `redacted_public` evidence and
-  explicitly approved person names reach public pages or metadata.
-- **Statistics:** public pages use published aggregates only
-  (`getPublicStatistics`); the staff all-reports view is a separate
-  authenticated call (`getAdminStatistics`, `scope=all`). Period
-  filters (`today|7d|30d|year`) are sent to the backend.
-- **Errors:** backend errors follow `{ success:false, message, code }`.
-  Only short Bengali 4xx validation messages are shown to users;
-  everything else becomes a Bengali message with a clear next step
-  (`userFacingError` in `services/_shared/api-error.ts`). Raw
-  exceptions/stacks are logged server-side only.
+  matrix: `lib/auth/permissions.ts` (fail-closed for unknown `/admin/*`).
+- **Reporter tracking:** secret token in an `httpOnly`, `SameSite=strict`
+  cookie scoped to `/track`, sent to the backend only as the
+  `X-Report-Token` header. It never appears in a URL.
+- **Evidence upload:** chosen in the wizard, uploaded after report
+  creation — one multipart request per file through a Server Action
+  (type/size re-validated server-side, 10 MB cap, per-file
+  progress/error/retry).
+- **Fail-closed public data:** adapters allowlist fields; unknown report
+  status is never defaulted to `published`; only `redacted_public`
+  evidence and explicitly approved person names reach public pages.
+- **Honest errors:** only short Bengali 4xx validation messages reach
+  users; everything else becomes a Bengali message with a clear next
+  step. Raw exceptions/stacks are logged server-side only.
 
-### Backend contract (canonical)
+### Backend contract (summary)
 
-- Base URL includes `/api/v1`.
-- Lists: `{ success:true, data:[...], meta:{ page, limit, total, totalPages } }`
-  (legacy nested shapes are parsed defensively and never crash the UI).
-- Errors: `{ success:false, message (Bengali), code }`; `429` may carry
-  `Retry-After` (seconds), shown to the user in Bengali.
-- Evidence upload accepts staff JWT **or** `X-Report-Token` header.
-- Tracking token is accepted via header/body, never required in query.
-- Public statistics contain published aggregates only; `scope=all`
-  requires staff authentication.
-- Rate-limit seam: with `TRUSTED_PROXY_SECRET` set on both sides,
-  requests carry `X-Shighush-Proxy-Secret` + `X-Shighush-Client-IP`; the
-  backend should only trust `X-Shighush-Client-IP` when the secret matches.
-- Candidates/mentions: `GET institutions/candidates` and
-  `GET people/candidates` are staff-authenticated aggregates of
-  unmatched names (`{ name, area?/designation?, reportCount, caseIds,
-  latestAt? }`); `GET institutions/mentions?search=` is the public
-  aggregate used by the report form's institution search. A missing
-  candidates endpoint degrades its admin section to a Bengali error
-  panel — it never crashes the page.
-- Canonical enums (frontend values in `lib/domain/enums.ts`):
-  appeal reason `incorrect_info|privacy_risk|institution_response|other`,
-  appeal status `received|in_review|upheld|rejected`,
-  flag reason `privacy_leak|misinformation|threat|harassment|copyright|other`,
-  flag status `open|reviewed|actioned|dismissed`,
-  date precision `exact|month|year|unknown`.
-  Legacy backend spellings in responses are normalised by adapters.
-- Appeal create body: `{ caseId, reason, description, contactEmail? }`
-  (`contactEmail` must be stored; decision email is only promised in
-  the UI as conditional on the backend email service being configured).
-- Flag create body: `{ reportId, reportSlug, caseId, reason, detail?,
-  contactEmail? }` from the public report page.
-- Institution response: `POST reports/{reportId}/institution-responses`
-  (staff) with `{ body, institutionId?, institutionSlug?,
-  institutionName?, verified }`; responses return inside the public
-  report's `responses` array and link to the institution record.
-- Report create accepts `institutionId`/`institutionSlug` (registry
-  pick from search) plus `institutionName`/`institutionGroup`, and
-  acknowledgement flags `truthAcknowledged`/`policyAcknowledged`.
-- `GET auth/me` returns the current staff user for the session JWT.
+Base URL includes `/api/v1`. Lists:
+`{ success:true, data:[...], meta:{ page, limit, total, totalPages } }`.
+Errors: `{ success:false, message (Bengali), code }`; `429` may carry
+`Retry-After`. Canonical enums live in `lib/domain/enums.ts` (appeal/flag
+reason + status, date precision); legacy backend spellings are normalised
+by adapters. Map counts come from `GET /statistics/areas`; public people
+from `GET /people` (published-only, no public `visibility` filter).
 
-## Deployment notes
+---
 
-- Set `API_BASE_URL`, `NEXT_PUBLIC_SITE_URL` and `JWT_SECRET` in the
-  hosting platform's environment (same `JWT_SECRET` as the backend).
-- The production build succeeds without a reachable backend; pages then
-  render honest error/empty states until the API is up.
-- Evidence Server Actions accept up to 12 MB bodies
-  (`experimental.serverActions.bodySizeLimit` in `next.config.ts`) to
-  fit one 10 MB file plus multipart overhead.
+## Testing & verification
 
-## Known limits (honest list)
+```bash
+pnpm test       # Vitest — 77+ unit tests (adapters, auth, domain, services)
+pnpm typecheck  # tsc --noEmit
+pnpm lint       # eslint
+pnpm build      # production build
+```
 
-- No test runner is wired yet (two domain test files exist under
-  `lib/domain/__tests__/`); no CI yet.
-- Institution response (right-to-reply) UI is wired to
-  `POST reports/{id}/institution-responses`; it needs the backend
-  endpoint live. Decision emails depend on backend email configuration
-  and are worded conditionally in the UI.
-- There is no comments feature (neither UI nor API); nothing dead is
-  rendered for it.
-- EXIF/metadata is **not** stripped automatically; the UI tells
+A CI workflow exists at `.github/workflows/ci.yml` (typecheck, lint,
+test, build). Confirm it is enabled on GitHub before relying on it — if
+the pushing integration lacks workflows permission, the file must be
+added once via the GitHub web UI.
+
+---
+
+## Deployment (Vercel)
+
+Deploy order matters: **backend first, then frontend.**
+
+1. Deploy the [backend](https://github.com/rakib-hossain32/shighush_backend)
+   and confirm `GET /api/v1/health/ready` returns 200.
+2. In this project's Vercel environment, set `API_BASE_URL`
+   (backend URL **with `/api/v1`**), `NEXT_PUBLIC_SITE_URL`
+   (the public site origin), `JWT_SECRET` (identical to the backend),
+   and `TRUSTED_PROXY_SECRET` (identical on both sides).
+3. Deploy the frontend, then verify the live site: home statistics load
+   from the real backend, `/map` and `/statistics` show honest data or
+   honest error states, and staff login reaches `/admin`.
+
+The production build succeeds without a reachable backend; pages then
+render honest error/empty states until the API is up. Evidence Server
+Actions accept up to 12 MB bodies (`next.config.ts`) to fit one 10 MB
+file plus multipart overhead.
+
+---
+
+## Roadmap & known limitations
+
+Honest list — যা এখনো হয়নি, তা লুকানো হয়নি:
+
+- **Evidence storage:** production uploads need `CLOUDINARY_URL` set on
+  the **backend**; until then evidence cannot persist on serverless
+  hosting (see backend README).
+- **CI workflow:** `.github/workflows/ci.yml` may need one manual add
+  via the GitHub web UI if the pushing integration lacks workflows
+  permission.
+- **Decision emails** depend on backend email configuration
+  (Resend/SMTP) and are worded conditionally in the UI until configured.
+- **EXIF/metadata is not stripped automatically**; the UI tells
   reporters to cover identifying details before uploading.
+- **No comments feature** (neither UI nor API); nothing dead is rendered
+  for it.
+
+---
+
+## Contributing
+
+1. Read [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md) before touching
+   any UI — shadcn primitives only, Tailwind only, one consistent style,
+   no duplicated style definitions.
+2. User-facing strings in Bengali; raw technical errors never reach users.
+3. Never invent numbers or claims in the UI — honest empty/error states.
+4. Run `pnpm test`, `pnpm typecheck`, `pnpm lint` and `pnpm build`
+   before pushing.
+
+## License
+
+No license has been declared for this repository yet (`package.json` is
+marked `private`). All rights reserved until the owner adds one.
+
+---
+
+<div align="center">
+
+**শিঘুষ · Shighush** — নাগরিকের কণ্ঠ, জবাবদিহিতার পথ।
+*Built for civic transparency in Bangladesh.*
+
+</div>

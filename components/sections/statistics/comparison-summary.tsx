@@ -1,4 +1,15 @@
-import { Banknote, Building2, FileText, ShieldCheck } from "lucide-react";
+import {
+  Banknote,
+  Building2,
+  FileText,
+  Minus,
+  ShieldCheck,
+  TrendingDown,
+  TrendingUp,
+} from "lucide-react";
+
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
 
 import { formatBnCurrency, formatBnNumber, formatBnPercent } from "@/lib/format";
 import type { Statistics } from "@/services/_shared/types";
@@ -15,6 +26,23 @@ export function ComparisonSummary({ statistics }: { statistics: Statistics }) {
     totals.reportedAmountBdt !== undefined && totals.reports > 0
       ? totals.reportedAmountBdt / totals.reports
       : undefined;
+
+  // Period delta from the returned trend buckets only: the latest bucket
+  // against the one before it. No bucket pair, no indicator — the page
+  // never invents a comparison the payload does not contain.
+  const trend = statistics.trend ?? [];
+  const latestBucket = trend[trend.length - 1];
+  const previousBucket = trend[trend.length - 2];
+  const bucketDelta =
+    latestBucket && previousBucket
+      ? latestBucket.count - previousBucket.count
+      : null;
+  const DeltaIcon =
+    bucketDelta === null || bucketDelta === 0
+      ? Minus
+      : bucketDelta > 0
+        ? TrendingUp
+        : TrendingDown;
 
   const cards = [
     {
@@ -51,25 +79,24 @@ export function ComparisonSummary({ statistics }: { statistics: Statistics }) {
   ];
 
   return (
-    <section className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+    <div className="space-y-3 sm:space-y-4">
+    <section className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 sm:gap-4 lg:grid-cols-4">
       {cards.map((item) => {
         const Icon = item.icon;
         return (
-          <div
-            className="flex flex-col justify-between border-2 border-border bg-card p-4 transition-all hover:-translate-y-0.5 hover:border-foreground hover:shadow-hard sm:p-5"
+          <Card
+            className="min-w-0 justify-between px-4 transition-transform hover:-translate-y-0.5 sm:px-5 sm:py-5"
             key={item.label}
           >
             <div>
-              <div className="flex items-center justify-between gap-2 border-b-2 border-border pb-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-border pb-3">
                 <span className="grid size-9 place-items-center border-2 border-border bg-background text-primary">
                   <Icon aria-hidden="true" className="size-4.5" />
                 </span>
-                <span className="border border-border bg-background px-2 py-0.5 text-xs font-bold text-muted-foreground">
-                  {item.badge}
-                </span>
+                <Badge variant="outline">{item.badge}</Badge>
               </div>
               <div className="mt-4">
-                <p className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
+                <p className="text-2xl font-extrabold tracking-tight break-words text-foreground sm:text-3xl">
                   {item.value}
                 </p>
                 <p className="mt-1 font-heading text-xs font-bold text-foreground">
@@ -80,9 +107,38 @@ export function ComparisonSummary({ statistics }: { statistics: Statistics }) {
             <p className="mt-4 border-t border-border/80 pt-3 text-[13px] text-muted-foreground">
               {item.subtext}
             </p>
-          </div>
+          </Card>
         );
       })}
     </section>
+
+    {bucketDelta !== null && latestBucket && previousBucket && (
+      <Card className="flex-row flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:px-5">
+        <span className="grid size-9 shrink-0 place-items-center border-2 border-border bg-background text-primary">
+          <DeltaIcon aria-hidden="true" className="size-4.5" />
+        </span>
+        <p className="min-w-0 flex-1 text-xs leading-relaxed text-muted-foreground">
+          <strong className="font-bold text-foreground">
+            সময়ের ধারা:
+          </strong>{" "}
+          সর্বশেষ খণ্ডে {formatBnNumber(latestBucket.count)}টি প্রকাশিত
+          রিপোর্ট, আগের খণ্ডে {formatBnNumber(previousBucket.count)}টি।
+        </p>
+        <Badge variant={bucketDelta === 0 ? "outline" : "secondary"}>
+          {bucketDelta === 0
+            ? "পরিবর্তন নেই"
+            : `${formatBnNumber(Math.abs(bucketDelta))}টি ${
+                bucketDelta > 0 ? "বেশি" : "কম"
+              }${
+                previousBucket.count > 0
+                  ? ` (${formatBnPercent(
+                      Math.abs(bucketDelta) / previousBucket.count,
+                    )})`
+                  : ""
+              }`}
+        </Badge>
+      </Card>
+    )}
+    </div>
   );
 }

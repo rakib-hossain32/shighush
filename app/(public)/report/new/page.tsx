@@ -2,9 +2,10 @@ import Link from "next/link";
 import { ShieldCheck } from "lucide-react";
 
 import { PageFrame } from "@/components/page-frame";
+import { Button } from "@/components/ui/button";
 import { ProcessGuide } from "@/components/sections/report-form/process-guide";
 import { ReportSubmissionForm } from "@/components/sections/report-form/report-submission-form";
-import { SafetyRail, TrackingCard } from "@/components/sections/report-form/safety-rail";
+import { SafetyRail, SafetyStrip, TrackingCard } from "@/components/sections/report-form/safety-rail";
 import { createPageMetadata } from "@/lib/seo";
 
 export const metadata = createPageMetadata({
@@ -24,13 +25,12 @@ export default function NewReportPage() {
       eyebrow="নিরাপদ অভিযোগ ফরম"
       title="নাগরিক অভিযোগ জমা দিন"
       action={
-        <Link
-          className="inline-flex cursor-pointer items-center gap-1.5 border-2 border-foreground bg-primary px-3.5 py-1.5 text-xs font-bold text-primary-foreground shadow-hard-sm transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
-          href="/safety"
-        >
-          <ShieldCheck aria-hidden="true" className="size-3.5" />
-          <span>সুরক্ষা নীতি</span>
-        </Link>
+        <Button asChild size="sm">
+          <Link href="/safety">
+            <ShieldCheck aria-hidden="true" />
+            <span>সুরক্ষা নীতি</span>
+          </Link>
+        </Button>
       }
     >
       <div className="flex flex-col gap-6 sm:gap-8">
@@ -38,6 +38,10 @@ export default function NewReportPage() {
         <div className="hidden lg:block">
           <ProcessGuide />
         </div>
+
+        {/* Below lg the rail is hidden, so the compact safety strip carries the
+            anonymity guarantee above the form instead of after it. */}
+        <SafetyStrip />
 
         <div className="grid items-start gap-6 sm:gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
           <div className="flex min-w-0 flex-col gap-6 sm:gap-8">

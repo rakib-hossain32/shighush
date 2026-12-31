@@ -1,6 +1,9 @@
 "use client";
 
-import { LogOutIcon, ShieldCheckIcon } from "lucide-react";
+import { useState } from "react";
+import { KeyRoundIcon, LogOutIcon, ShieldCheckIcon } from "lucide-react";
+
+import { ChangePasswordDialog } from "@/components/admin/change-password-dialog";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
@@ -30,13 +33,15 @@ import type { StaffUser } from "@/services/_shared/types";
  *     staff roster is itself sensitive.
  */
 export function AdminUserMenu({ user }: { user: StaffUser }) {
+  const [changePasswordOpen, setChangePasswordOpen] = useState(false);
   const roleMeta = USER_ROLE_META[user.role];
   const initial = user.name.trim().charAt(0) || "শ";
   const capabilityCount = capabilitiesFor(user.role).length;
 
   return (
+    <>
     <DropdownMenu>
-      <DropdownMenuTrigger className="rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      <DropdownMenuTrigger className="rounded-full outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
         <Avatar className="size-8 cursor-pointer">
           <AvatarFallback className="bg-foreground text-sm font-bold text-background">
             {initial}
@@ -65,9 +70,13 @@ export function AdminUserMenu({ user }: { user: StaffUser }) {
         <DropdownMenuSeparator />
 
         <DropdownMenuGroup>
-          <DropdownMenuItem className="cursor-default focus:bg-transparent" disabled>
-            <ShieldCheckIcon className="mr-2 size-4" />
+          <DropdownMenuItem disabled>
+            <ShieldCheckIcon />
             {formatBnNumber(capabilityCount)}টি অনুমতি সক্রিয়
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => setChangePasswordOpen(true)}>
+            <KeyRoundIcon />
+            পাসওয়ার্ড বদলান
           </DropdownMenuItem>
         </DropdownMenuGroup>
 
@@ -78,15 +87,24 @@ export function AdminUserMenu({ user }: { user: StaffUser }) {
           can do. It also means logout works without JavaScript.
         */}
         <form action={logoutAction}>
-          <button
-            className="flex min-h-11 w-full cursor-pointer items-center px-2 py-1.5 text-sm text-destructive transition-colors hover:bg-destructive/10"
-            type="submit"
+          <DropdownMenuItem
+            className="w-full"
+            render={<button type="submit" />}
+            variant="destructive"
           >
-            <LogOutIcon className="mr-2 size-4" />
+            <LogOutIcon />
             লগআউট
-          </button>
+          </DropdownMenuItem>
         </form>
       </DropdownMenuContent>
     </DropdownMenu>
+
+    {/* Sibling of the menu, not inside it: opening the dialog closes
+        the dropdown, and the dialog must survive that. */}
+    <ChangePasswordDialog
+      onOpenChange={setChangePasswordOpen}
+      open={changePasswordOpen}
+    />
+    </>
   );
 }

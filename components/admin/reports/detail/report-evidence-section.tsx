@@ -1,3 +1,4 @@
+import { DetailCard } from "@/components/admin/admin-primitives";
 import {
   Download,
   Eye,
@@ -35,30 +36,14 @@ export function ReportEvidenceSection({
   const evidenceList = report.evidence ?? [];
 
   return (
-    <div className="border-2 border-foreground bg-card shadow-hard">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-foreground bg-secondary/40 px-5 py-4">
-        <div className="flex items-center gap-2.5">
-          <div className="min-h-11 min-w-11 grid size-8 place-items-center border border-foreground bg-primary text-primary-foreground">
-            <FileCheck className="size-4" />
-          </div>
-          <div>
-            <h2 className="font-heading text-sm font-bold text-foreground sm:text-base">
-              সংযুক্ত প্রমাণ ও ফাইল ({formatBnNumber(evidenceList.length)})
-            </h2>
-            <p className="text-xs text-muted-foreground">
-              অভিযোগের সত্যতা যাচাইয়ের প্রমাণপত্র, অডিও, ভিডিও ও রসিদ
-            </p>
-          </div>
-        </div>
-
-        <Badge
-          className="border-2 border-foreground bg-background text-xs font-bold text-foreground"
-          variant="outline"
-        >
-          {evidenceList.length > 0 ? "প্রমাণ সংযুক্ত" : "প্রমাণহীন"}
-        </Badge>
-      </div>
+    <DetailCard
+      action={
+        <Badge variant="outline">{evidenceList.length > 0 ? "প্রমাণ সংযুক্ত" : "প্রমাণহীন"}</Badge>
+      }
+      description="অভিযোগের সত্যতা যাচাইয়ের প্রমাণপত্র, অডিও, ভিডিও ও রসিদ"
+      icon={FileCheck}
+      title={`সংযুক্ত প্রমাণ ও ফাইল (${formatBnNumber(evidenceList.length)})`}
+    >
 
       {/* Content */}
       <div className="p-5 sm:p-6">
@@ -101,7 +86,7 @@ export function ReportEvidenceSection({
           </div>
         </div>
       </div>
-    </div>
+    </DetailCard>
   );
 }
 

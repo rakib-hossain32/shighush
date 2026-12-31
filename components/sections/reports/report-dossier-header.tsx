@@ -90,67 +90,65 @@ export function ReportDossierHeader({ report }: { report: PublicReport }) {
 
   return (
     <section className="border-b-2 border-foreground bg-background">
-      <div className="mx-auto max-w-7xl px-3.5 py-3 sm:px-6 sm:py-4 lg:px-8 space-y-3">
+      <div className="mx-auto max-w-7xl space-y-3.5 px-4 py-4 sm:px-6 sm:py-5 lg:px-8">
         {/* 1. Top Breadcrumb & Back Navigation */}
-        <div className="flex items-center justify-between gap-2 border-b border-border/70 pb-2 text-xs">
-          <nav aria-label="ব্রেডক্রাম্ব" className="flex items-center gap-1.5 min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 pb-2 text-sm">
+          <nav aria-label="ব্রেডক্রাম্ব" className="flex min-w-0 flex-wrap items-center gap-1.5">
             <Link
               href="/"
-              className="inline-flex items-center gap-1 font-bold text-muted-foreground hover:text-primary transition-colors"
+              className="inline-flex min-h-11 items-center gap-1.5 px-1 font-bold text-muted-foreground transition-colors hover:text-primary"
             >
-              <Home className="size-3 sm:size-3.5" />
-              <span className="hidden xs:inline">হোম</span>
+              <Home aria-hidden="true" className="size-4" />
+              <span>হোম</span>
             </Link>
             <span className="text-muted-foreground/50">/</span>
             <Link
               href="/reports"
-              className="font-bold text-muted-foreground hover:text-primary transition-colors whitespace-nowrap"
+              className="inline-flex min-h-11 items-center px-1 font-bold whitespace-nowrap text-muted-foreground transition-colors hover:text-primary"
             >
               অভিযোগের রেকর্ড
             </Link>
             <span className="text-muted-foreground/50">/</span>
-            <span className="font-bold text-foreground bg-muted px-1.5 py-0.5 text-xs sm:text-xs truncate">
+            <span className="bg-muted px-2 py-1 text-sm font-bold break-words text-foreground">
               {formatCaseId(report.publicId)}
             </span>
           </nav>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
             <Button
+              onClick={handleCopyLink}
+              className="px-3.5"
               type="button"
               variant="outline"
-              size="sm"
-              onClick={handleCopyLink}
-              className="h-7 px-2 border border-foreground text-[13px] font-bold shadow-hard-sm hover:bg-muted gap-1 cursor-pointer"
             >
               {copied ? (
                 <>
-                  <Check className="size-3 text-success" />
+                  <Check aria-hidden="true" className="size-4 text-success" />
                   <span>কপি হয়েছে</span>
                 </>
               ) : (
                 <>
-                  <Copy className="size-3 text-primary" />
+                  <Copy aria-hidden="true" className="size-4 text-primary" />
                   <span>লিংক কপি</span>
                 </>
               )}
             </Button>
 
             <Button
+              className="hidden px-3.5 sm:inline-flex"
+              onClick={handlePrint}
               type="button"
               variant="outline"
-              size="sm"
-              onClick={handlePrint}
-              className="h-7 px-2 border border-foreground text-[13px] font-bold shadow-hard-sm hover:bg-muted gap-1 hidden sm:inline-flex cursor-pointer"
             >
-              <Printer className="size-3 text-foreground" />
+              <Printer aria-hidden="true" />
               <span>প্রিন্ট</span>
             </Button>
 
             <Link
               href="/reports"
-              className="inline-flex items-center gap-1 text-[13px] font-bold text-muted-foreground hover:text-foreground transition-colors ml-1"
+              className="inline-flex min-h-11 items-center gap-1.5 px-1 text-sm font-bold text-muted-foreground transition-colors hover:text-foreground"
             >
-              <ArrowLeft className="size-3" />
+              <ArrowLeft aria-hidden="true" className="size-4" />
               <span>সব নথি</span>
             </Link>
           </div>
@@ -160,17 +158,17 @@ export function ReportDossierHeader({ report }: { report: PublicReport }) {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             {/* Case ID Stamp */}
-            <span className="inline-flex items-center gap-1 border-2 border-foreground bg-background px-2 py-0.5 text-xs font-black tracking-wider text-foreground shadow-hard-sm">
-              <FileText className="size-3.5 text-primary shrink-0" />
+            <Badge className="text-[13px] tracking-wider" variant="outline">
+              <FileText aria-hidden="true" className="text-primary" />
               <span>নথি: {formatCaseId(report.publicId)}</span>
-            </span>
+            </Badge>
 
             {/* Category Badge */}
             <Badge
               variant="outline"
-              className="border border-foreground bg-primary/15 px-2 py-0.5 text-xs font-bold text-foreground"
+              className="bg-primary/15 text-[13px] whitespace-normal"
             >
-              <span className="size-1.5 bg-primary inline-block mr-1.5" />
+              <span aria-hidden="true" className="size-1.5 shrink-0 bg-primary" />
               <span>{category.label}</span>
             </Badge>
 
@@ -178,9 +176,10 @@ export function ReportDossierHeader({ report }: { report: PublicReport }) {
             <Badge
               variant="outline"
               className={cn(
-                "border px-2 py-0.5 text-xs font-bold",
+                "text-[13px] whitespace-normal",
+                
                 report.verificationLevel === "official_record"
-                  ? "border-foreground bg-accent text-accent-foreground shadow-hard-sm"
+                  ? "bg-accent text-accent-foreground"
                   : report.verificationLevel === "corroborated" ||
                       report.verificationLevel === "evidence_attached"
                     ? "border-success bg-success text-success-foreground dark:bg-success/50 dark:text-success-foreground"
@@ -198,8 +197,8 @@ export function ReportDossierHeader({ report }: { report: PublicReport }) {
 
           {/* Published Time */}
           {report.publishedAt && (
-            <span className="inline-flex items-center gap-1 text-xs text-muted-foreground font-medium">
-              <Calendar className="size-3.5 text-muted-foreground/70" />
+            <span className="inline-flex flex-wrap items-center gap-1.5 text-sm font-medium text-muted-foreground">
+              <Calendar aria-hidden="true" className="size-4 text-muted-foreground/70" />
               <span>প্রকাশ: {formatBnDate(report.publishedAt)}</span>
               <span className="hidden sm:inline text-muted-foreground/60">
                 ({formatBnPublishedAge(report.publishedAt)})
@@ -209,19 +208,19 @@ export function ReportDossierHeader({ report }: { report: PublicReport }) {
         </div>
 
         {/* 3. Main Case Title */}
-        <h1 className="font-heading text-lg sm:text-2xl lg:text-3xl font-black tracking-tight text-foreground leading-snug">
+        <h1 className="font-heading text-[22px] leading-snug font-black tracking-tight text-foreground sm:text-3xl lg:text-4xl">
           {report.title}
         </h1>
 
         {/* 4. Compact Single-Row Context Chips (No giant empty duplicate boxes) */}
-        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs pt-0.5">
+        <div className="flex flex-wrap items-center gap-2 pt-0.5 text-sm">
           {/* Institution Chip */}
-          <div className="inline-flex items-center gap-1 border border-foreground/30 bg-muted/30 px-2 py-1 font-medium text-foreground">
-            <Building2 className="size-3 text-primary shrink-0" />
+          <div className="inline-flex max-w-full flex-wrap items-center gap-1.5 border border-foreground/30 bg-muted/30 px-2.5 py-1.5 font-medium break-words text-foreground">
+            <Building2 aria-hidden="true" className="size-4 shrink-0 text-primary shrink-0" />
             {report.institution?.slug ? (
               <Link
                 href={`/institutions/${report.institution.slug}`}
-                className="font-bold hover:text-primary transition-colors underline underline-offset-2"
+                className="font-bold break-words underline underline-offset-2 transition-colors hover:text-primary"
               >
                 {institutionName}
               </Link>
@@ -234,15 +233,15 @@ export function ReportDossierHeader({ report }: { report: PublicReport }) {
           </div>
 
           {/* Area Chip */}
-          <div className="inline-flex items-center gap-1 border border-foreground/30 bg-muted/30 px-2 py-1 font-medium text-foreground">
-            <MapPin className="size-3 text-primary shrink-0" />
+          <div className="inline-flex max-w-full flex-wrap items-center gap-1.5 border border-foreground/30 bg-muted/30 px-2.5 py-1.5 font-medium break-words text-foreground">
+            <MapPin aria-hidden="true" className="size-4 shrink-0 text-primary shrink-0" />
             <span>{areaLabel}, শিবচর</span>
           </div>
 
           {/* Money Chip (if involved) */}
           {moneyAmount !== undefined && moneyAmount !== null && (
-            <div className="inline-flex items-center gap-1 border border-destructive/40 bg-destructive/5 px-2 py-1 font-bold text-destructive">
-              <Coins className="size-3 shrink-0" />
+            <div className="inline-flex max-w-full flex-wrap items-center gap-1.5 border border-destructive/40 bg-destructive/5 px-2.5 py-1.5 font-bold break-words text-destructive">
+              <Coins aria-hidden="true" className="size-4 shrink-0 shrink-0" />
               <span>
                 {money?.type === "paid" ? "পরিশোধিত: " : "দাবিকৃত: "}
                 {formatBnCurrency(moneyAmount)}
@@ -252,16 +251,16 @@ export function ReportDossierHeader({ report }: { report: PublicReport }) {
 
           {/* Evidence Chip (if attached) */}
           {hasEvidence && (
-            <div className="inline-flex items-center gap-1 border border-success/40 bg-success/10 px-2 py-1 font-bold text-success dark:text-success">
-              <FileCheck2 className="size-3 shrink-0" />
+            <div className="inline-flex max-w-full flex-wrap items-center gap-1.5 border border-success/40 bg-success/10 px-2.5 py-1.5 font-bold break-words text-success dark:text-success">
+              <FileCheck2 aria-hidden="true" className="size-4 shrink-0 shrink-0" />
               <span>{formatBnNumber(evidenceCount)}টি প্রমাণ সংযুক্ত</span>
             </div>
           )}
 
           {/* Reported Person Chip (if present) */}
           {report.reportedPerson?.name && (
-            <div className="inline-flex items-center gap-1 border border-foreground/30 bg-muted/30 px-2 py-1 font-medium text-foreground">
-              <UserRound className="size-3 text-primary shrink-0" />
+            <div className="inline-flex max-w-full flex-wrap items-center gap-1.5 border border-foreground/30 bg-muted/30 px-2.5 py-1.5 font-medium break-words text-foreground">
+              <UserRound aria-hidden="true" className="size-4 shrink-0 text-primary shrink-0" />
               <span className="font-bold">{report.reportedPerson.name}</span>
               {report.reportedPerson.designation && (
                 <span className="text-muted-foreground">({report.reportedPerson.designation})</span>

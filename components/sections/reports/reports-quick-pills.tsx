@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Sparkles } from "lucide-react";
 
-import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import type { ReportFilterInput } from "@/lib/domain/schemas";
 
 type Props = {
@@ -47,27 +47,28 @@ const PRESETS = [
 
 export function ReportsQuickPills({ filters }: Props) {
   return (
-    <div className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto pb-0.5 text-xs scrollbar-none whitespace-nowrap">
-      <span className="shrink-0 flex items-center gap-1 font-bold text-muted-foreground mr-0.5 text-xs sm:text-xs">
-        <Sparkles className="size-3 text-primary shrink-0" />
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="flex items-center gap-1.5 font-bold text-muted-foreground text-sm">
+        <Sparkles aria-hidden="true" className="size-4 text-primary shrink-0" />
         <span className="hidden min-[380px]:inline">ফিল্টার:</span>
       </span>
 
       {PRESETS.map((preset) => {
         const active = preset.isActive(filters);
         return (
-          <Link
+          <Button
+            asChild
+            className="px-3.5"
             key={preset.label}
-            href={preset.href}
-            className={cn(
-              "shrink-0 border-2 px-2.5 py-1 text-[13px] sm:text-xs font-bold transition-all",
-              active
-                ? "border-foreground bg-primary text-primary-foreground shadow-hard-sm"
-                : "border-foreground/30 bg-background text-muted-foreground hover:border-foreground hover:text-foreground hover:shadow-hard-sm"
-            )}
+            variant={active ? "default" : "outline"}
           >
-            {preset.label}
-          </Link>
+            <Link
+              aria-current={active ? "page" : undefined}
+              href={preset.href}
+            >
+              {preset.label}
+            </Link>
+          </Button>
         );
       })}
     </div>

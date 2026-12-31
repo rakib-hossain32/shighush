@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
 import { PageFrame } from "@/components/page-frame";
+import { Button } from "@/components/ui/button";
 import { AnalyticsFilterBar } from "@/components/sections/statistics/analytics-filter-bar";
 import { ComparisonSummary } from "@/components/sections/statistics/comparison-summary";
 import { DataNotice } from "@/components/sections/statistics/data-notice";
@@ -11,6 +12,7 @@ import {
   StatisticsEmptyState,
   StatisticsErrorState,
 } from "@/components/sections/statistics/statistics-state";
+import { TrendChart } from "@/components/sections/statistics/trend-chart";
 import { UnionComparisonSection } from "@/components/sections/statistics/union-comparison-section";
 import { formatBnDate } from "@/lib/format";
 import { createPageMetadata } from "@/lib/seo";
@@ -61,16 +63,15 @@ export default async function StatisticsPage({
       eyebrow="পরিসংখ্যান / তুলনামূলক বিশ্লেষণ"
       title="কোথায়, কীভাবে, কত টাকার রিপোর্ট?"
       action={
-        <Link
-          href="/map"
-          className="inline-flex cursor-pointer items-center gap-1.5 border-2 border-foreground bg-primary px-4 py-2 text-xs font-bold text-primary-foreground shadow-hard transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
-        >
-          <span>এলাকা ম্যাপ দেখুন</span>
-          <ArrowRight aria-hidden="true" className="ml-1 size-3.5" />
-        </Link>
+        <Button asChild size="sm">
+          <Link href="/map">
+            <span>এলাকা ম্যাপ দেখুন</span>
+            <ArrowRight aria-hidden="true" />
+          </Link>
+        </Button>
       }
     >
-      <div className="grid gap-8">
+      <div className="grid min-w-0 gap-5 sm:gap-8">
         <AnalyticsFilterBar
           generatedAtLabel={generatedAtLabel}
           period={period}
@@ -86,6 +87,7 @@ export default async function StatisticsPage({
         ) : (
           <>
             <ComparisonSummary statistics={statistics} />
+            <TrendChart statistics={statistics} />
             <UnionComparisonSection statistics={statistics} />
             <FactorAndMoneySection statistics={statistics} />
           </>

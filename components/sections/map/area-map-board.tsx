@@ -1,303 +1,424 @@
 "use client";
 
 import * as React from "react";
-import {
-  ArrowRight,
-  Coins,
-  Layers,
-  MapPinned,
-  Search,
-  ShieldCheck,
-  TrendingUp,
-} from "lucide-react";
+import dynamic from "next/dynamic";
+import { ArrowRight, Search, SearchX, X } from "lucide-react";
 
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Progress } from "@/components/ui/progress";
 import {
-  formatBnCurrency,
-  toBnDigits,
-} from "@/lib/format";
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
+import { formatBnCurrency, toBnDigits } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import type { PublicReport } from "@/services/_shared/types";
-import { buildTerritoryAnalytics, type AreaStats } from "@/services/map/map.service";
-import { InteractiveShibcharMap } from "./interactive-shibchar-map";
+import type { AreaStatistics } from "@/services";
+import { buildMapAnalytics, type MapAreaStats } from "./area-stats";
 import { AreaDossierPanel } from "./area-dossier-panel";
 import { AreaMapMobileSheet } from "./area-map-mobile-sheet";
+import { mapCanvasClass, mapEyebrowClass, mapPanelClass } from "./map-styles";
+
+/**
+ * The map canvas is the heaviest part of the page; load it lazily behind a
+ * skeleton of exactly the same height so first paint is the summary +
+ * toolbar and nothing shifts when the map arrives.
+ */
+const InteractiveShibcharMap = dynamic(
+  () =>
+    import("./interactive-shibchar-map").then(
+      (mod) => mod.InteractiveShibcharMap,
+    ),
+  {
+    loading: () => (
+      <Skeleton
+        aria-label="ম্যাপ লোড হচ্ছে"
+        className={cn("w-full border-2 border-foreground", mapCanvasClass)}
+      />
+    ),
+  },
+);
 
 interface AreaMapBoardProps {
-  initialReports?: PublicReport[];
+  /** Server-side per-area aggregate (GET /statistics/areas) — never a
+      client-side count over a capped report list. */
+  statistics: AreaStatistics;
 }
 
-export function AreaMapBoard({ initialReports = [] }: AreaMapBoardProps) {
+const SORT_OPTIONS = [
+  { value: "reports", label: "অভিযোগের সংখ্যা" },
+  { value: "verified", label: "যাচাইয়ের হার" },
+  { value: "name", label: "নামের ক্রম" },
+] as const;
+type SortBy = (typeof SORT_OPTIONS)[number]["value"];
+
+type AreaTypeFilter = "all" | "পৌরসভা" | "ইউনিয়ন";
+
+export function AreaMapBoard({ statistics }: AreaMapBoardProps) {
   const analytics = React.useMemo(
-    () => buildTerritoryAnalytics(initialReports),
-    [initialReports]
+    () => buildMapAnalytics(statistics),
+    [statistics],
   );
 
   const [searchQuery, setSearchQuery] = React.useState("");
-  const [filterType, setFilterType] = React.useState<"all" | "পৌরসভা" | "ইউনিয়ন">("all");
-  const [sortBy, setSortBy] = React.useState<"reports" | "verified" | "name">("reports");
+  const [filterType, setFilterType] = React.useState<AreaTypeFilter>("all");
+  const [sortBy, setSortBy] = React.useState<SortBy>("reports");
+  const [selectedSlug, setSelectedSlug] = React.useState<string | null>(
+    () =>
+      analytics.topHotspot?.slug ??
+      analytics.areas.find((a) => a.slug === "shibchar-municipality")?.slug ??
+      analytics.areas[0]?.slug ??
+      null,
+  );
+  const [hoveredArea, setHoveredArea] = React.useState<MapAreaStats | null>(
+    null,
+  );
+  const [isSheetOpen, setIsSheetOpen] = React.useState(false);
 
-  // Select Shibchar Municipality by default or top hotspot
-  const defaultArea =
-    analytics.topHotspot ||
-    analytics.areas.find((a) => a.slug === "shibchar-municipality") ||
-    analytics.areas[0];
+  const selectedArea =
+    analytics.areas.find((a) => a.slug === selectedSlug) ?? null;
 
-  const [selectedArea, setSelectedArea] = React.useState<AreaStats | null>(defaultArea);
-  const [hoveredArea, setHoveredArea] = React.useState<AreaStats | null>(null);
-  const [isMobileSheetOpen, setIsMobileSheetOpen] = React.useState(false);
-
-  // Filtered and sorted area list
   const filteredAreas = React.useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
     return analytics.areas
       .filter((area) => {
         if (filterType !== "all" && area.type !== filterType) return false;
-        if (searchQuery.trim()) {
-          const q = searchQuery.toLowerCase().trim();
-          return (
-            area.nameBn.toLowerCase().includes(q) ||
-            area.slug.toLowerCase().includes(q)
-          );
-        }
-        return true;
+        if (!query) return true;
+        return (
+          area.nameBn.toLowerCase().includes(query) ||
+          area.slug.toLowerCase().includes(query)
+        );
       })
       .sort((a, b) => {
         if (sortBy === "reports") return b.reportCount - a.reportCount;
-        if (sortBy === "verified") return b.verifiedRate - a.verifiedRate;
+        if (sortBy === "verified")
+          return (b.verifiedRate ?? -1) - (a.verifiedRate ?? -1);
         return a.nameBn.localeCompare(b.nameBn, "bn");
       });
   }, [analytics.areas, filterType, searchQuery, sortBy]);
 
-  const handleSelectArea = (area: AreaStats) => {
-    setSelectedArea(area);
+  const maxReports = Math.max(
+    ...analytics.areas.map((a) => a.reportCount),
+    1,
+  );
+  const isFiltering = searchQuery.trim() !== "" || filterType !== "all";
+
+  const handleSelectArea = (area: MapAreaStats) => {
+    setSelectedSlug(area.slug);
+    // Below lg the dossier lives in a bottom sheet; on desktop/tablet-wide
+    // it is already visible beside the map, so selecting just updates it.
     if (typeof window !== "undefined" && window.innerWidth < 1024) {
-      setIsMobileSheetOpen(true);
+      setIsSheetOpen(true);
     }
   };
 
+  const clearFilters = () => {
+    setSearchQuery("");
+    setFilterType("all");
+  };
+
+  const summary = [
+    {
+      label: "কাভার্ড এলাকা",
+      value: `${toBnDigits(analytics.areas.length)}টি`,
+      hint: "১ পৌরসভা · ১৮ ইউনিয়ন",
+    },
+    {
+      label: "মোট অভিযোগ",
+      value: `${toBnDigits(analytics.totalReports)}টি`,
+      hint: "প্রকাশিত নথি",
+    },
+    {
+      label: "যাচাইকৃত হার",
+      value:
+        analytics.averageVerifiedRate !== null
+          ? `${toBnDigits(analytics.averageVerifiedRate)}%`
+          : "—",
+      hint:
+        analytics.totalVerified !== null
+          ? `${toBnDigits(analytics.totalVerified)}টি যাচাইকৃত`
+          : "তথ্য পাওয়া যায়নি",
+    },
+    {
+      label: "আর্থিক স্কেল",
+      value:
+        analytics.totalMoney !== null && analytics.totalMoney > 0
+          ? formatBnCurrency(analytics.totalMoney)
+          : "—",
+      hint: "রিপোর্টকৃত অনিয়ম",
+    },
+  ];
+
+  const typeFilters: Array<{ value: AreaTypeFilter; label: string }> = [
+    { value: "all", label: `সব (${toBnDigits(analytics.areas.length)})` },
+    { value: "পৌরসভা", label: "পৌরসভা (১)" },
+    { value: "ইউনিয়ন", label: "ইউনিয়ন (১৮)" },
+  ];
+
   return (
-    <div className="space-y-6">
-      {/* 1. Top Civic Overview Metrics Ribbon */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div className="border-2 border-foreground bg-card p-3.5 sm:p-4 shadow-hard space-y-1">
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-bold">
-            <MapPinned className="size-3.5 text-primary shrink-0" />
-            <span>কাভার্ড এলাকা</span>
+    <div className="space-y-5 sm:space-y-6">
+      {/* Summary — one quiet strip, not four competing cards */}
+      <dl
+        className={cn(
+          mapPanelClass,
+          "grid grid-cols-2 divide-x divide-border lg:grid-cols-4",
+        )}
+      >
+        {summary.map((item, index) => (
+          <div
+            className={cn(
+              "px-4 py-3.5 sm:px-5",
+              index >= 2 && "border-t border-border lg:border-t-0",
+              index === 2 && "border-l-0 lg:border-l",
+            )}
+            key={item.label}
+          >
+            <dt className={mapEyebrowClass}>{item.label}</dt>
+            <dd className="mt-1 font-mono text-xl leading-none font-black text-foreground sm:text-2xl">
+              {item.value}
+            </dd>
+            <dd className="mt-1 text-xs text-muted-foreground">{item.hint}</dd>
           </div>
-          <div className="text-xl sm:text-2xl font-black text-foreground font-mono">
-            {toBnDigits(analytics.areas.length)}টি
-          </div>
-          <span className="text-xs text-muted-foreground block">
-            ১টি পৌরসভা ও ১৮টি ইউনিয়ন
-          </span>
+        ))}
+      </dl>
+
+      {/* Toolbar — search, type filter, sort in one row (stacks on mobile) */}
+      <div
+        className={cn(
+          mapPanelClass,
+          "flex flex-col gap-3 p-3 sm:p-4 lg:flex-row lg:items-center",
+        )}
+      >
+        <div className="relative min-w-0 flex-1">
+          <Search
+            aria-hidden
+            className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+          />
+          <Input
+            aria-label="ইউনিয়ন বা পৌরসভার নাম দিয়ে খুঁজুন"
+            className="pr-10 pl-9"
+            onChange={(event) => setSearchQuery(event.target.value)}
+            placeholder="এলাকার নাম দিয়ে খুঁজুন…"
+            type="search"
+            value={searchQuery}
+          />
+          {searchQuery && (
+            <Button
+              aria-label="খোঁজ মুছে ফেলুন"
+              className="absolute top-1/2 right-1 -translate-y-1/2"
+              onClick={() => setSearchQuery("")}
+              size="icon-sm"
+              type="button"
+              variant="ghost"
+            >
+              <X aria-hidden />
+            </Button>
+          )}
         </div>
 
-        <div className="border-2 border-foreground bg-card p-3.5 sm:p-4 shadow-hard space-y-1">
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-bold">
-            <TrendingUp className="size-3.5 text-primary shrink-0" />
-            <span>মোট নথিভুক্ত অভিযোগ</span>
-          </div>
-          <div className="text-xl sm:text-2xl font-black text-foreground font-mono">
-            {toBnDigits(analytics.totalReports)}টি
-          </div>
-          <span className="text-xs text-muted-foreground block">
-            নাগরিক যাচাইকৃত রেকর্ড
-          </span>
+        <div
+          aria-label="এলাকার ধরন"
+          className="flex shrink-0 items-center gap-2 overflow-x-auto pb-0.5 lg:pb-0"
+          role="group"
+        >
+          {typeFilters.map((filter) => (
+            <Button
+              aria-pressed={filterType === filter.value}
+              className="shrink-0"
+              key={filter.value}
+              onClick={() => setFilterType(filter.value)}
+              size="sm"
+              type="button"
+              variant={filterType === filter.value ? "default" : "outline"}
+            >
+              {filter.label}
+            </Button>
+          ))}
         </div>
 
-        <div className="border-2 border-foreground bg-card p-3.5 sm:p-4 shadow-hard space-y-1">
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-bold">
-            <Coins className="size-3.5 text-primary shrink-0" />
-            <span>চিহ্নিত আর্থিক স্কেল</span>
-          </div>
-          <div className="text-xl sm:text-2xl font-black text-foreground font-mono">
-            {analytics.totalMoney > 0 ? formatBnCurrency(analytics.totalMoney) : "—"}
-          </div>
-          <span className="text-xs text-muted-foreground block">
-            রিপোর্টকৃত আর্থিক অনিয়ম
-          </span>
-        </div>
-
-        <div className="border-2 border-foreground bg-card p-3.5 sm:p-4 shadow-hard space-y-1">
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-bold">
-            <ShieldCheck className="size-3.5 text-success shrink-0" />
-            <span>গড় প্রমাণ ও জবাবদিহিতা</span>
-          </div>
-          <div className="text-xl sm:text-2xl font-black text-foreground font-mono">
-            {toBnDigits(analytics.averageVerifiedRate)}%
-          </div>
-          <span className="text-xs text-muted-foreground block">
-            {toBnDigits(analytics.totalVerified)}টি যাচাইকৃত নথি
-          </span>
-        </div>
-      </div>
-
-      {/* 2. Search, Filter & Quick Sort Strip */}
-      <div className="border-2 border-foreground bg-card p-3 sm:p-4 shadow-hard space-y-3">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-          {/* Search Field */}
-          <div className="relative flex-1 max-w-md">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-            <Input
-              type="text"
-              placeholder="ইউনিয়ন বা পৌরসভার নাম দিয়ে খুঁজুন..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="h-9.5 pl-9 border-2 border-foreground bg-background text-xs font-medium shadow-hard-sm placeholder:text-muted-foreground"
-            />
-          </div>
-
-          {/* Sort (state existed without any control) */}
-          <label className="flex items-center gap-2 text-xs font-bold">
+        <div className="flex shrink-0 items-center gap-2">
+          <Label className="text-sm font-bold" htmlFor="area-sort">
             সাজান
-            <select
+          </Label>
+          <Select
+            onValueChange={(value) => {
+              if (value) setSortBy(value as SortBy);
+            }}
+            value={sortBy}
+          >
+            <SelectTrigger
               aria-label="এলাকা সাজানোর ক্রম"
-              className="min-h-11 border-2 border-foreground bg-background px-2 text-xs font-bold"
-              onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-              value={sortBy}
+              className="w-full min-w-44 sm:w-44"
+              id="area-sort"
             >
-              <option value="reports">অভিযোগের সংখ্যা</option>
-              <option value="verified">যাচাইয়ের হার</option>
-              <option value="name">নামের ক্রম</option>
-            </select>
-          </label>
-
-          {/* Filter Chips */}
-          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="এলাকার ধরন">
-            <Button
-              variant={filterType === "all" ? "default" : "outline"}
-              size="sm"
-              onClick={() => setFilterType("all")}
-              className={cn(
-                "h-8 border-2 border-foreground text-xs font-bold cursor-pointer",
-                filterType === "all"
-                  ? "bg-primary text-primary-foreground shadow-hard-sm"
-                  : "bg-background text-foreground hover:bg-muted"
-              )}
-            >
-              সব এলাকা ({toBnDigits(analytics.areas.length)})
-            </Button>
-            <Button
-              variant={filterType === "পৌরসভা" ? "default" : "outline"}
-              size="sm"
-              onClick={() => setFilterType("পৌরসভা")}
-              className={cn(
-                "h-8 border-2 border-foreground text-xs font-bold cursor-pointer",
-                filterType === "পৌরসভা"
-                  ? "bg-primary text-primary-foreground shadow-hard-sm"
-                  : "bg-background text-foreground hover:bg-muted"
-              )}
-            >
-              পৌরসভা (১)
-            </Button>
-            <Button
-              variant={filterType === "ইউনিয়ন" ? "default" : "outline"}
-              size="sm"
-              onClick={() => setFilterType("ইউনিয়ন")}
-              className={cn(
-                "h-8 border-2 border-foreground text-xs font-bold cursor-pointer",
-                filterType === "ইউনিয়ন"
-                  ? "bg-primary text-primary-foreground shadow-hard-sm"
-                  : "bg-background text-foreground hover:bg-muted"
-              )}
-            >
-              ইউনিয়ন (১৮)
-            </Button>
-          </div>
+              <SelectValue>
+                {SORT_OPTIONS.find((o) => o.value === sortBy)?.label}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {SORT_OPTIONS.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
       </div>
 
-      {/* 3. Main Geospatial Dossier Board (Desktop Split Screen, Mobile Stacked) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* Left Side: Interactive Vector Map (7 Cols) */}
-        <div className="lg:col-span-7 space-y-3">
+      {/* Map + dossier. Tablet: stacked with dossier below the map at
+          natural height. Desktop (lg+): side by side, dossier sticky. */}
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
+        <div className="space-y-3 lg:col-span-7">
           <InteractiveShibcharMap
             areas={filteredAreas}
-            selectedArea={selectedArea}
-            onSelectArea={handleSelectArea}
+            filterType={filterType}
             hoveredArea={hoveredArea}
             onHoverArea={setHoveredArea}
-            filterType={filterType}
+            onSelectArea={handleSelectArea}
+            selectedArea={selectedArea}
           />
 
-          {/* Mobile Quick Action Strip when an area is tapped */}
-          <div className="lg:hidden">
-            {selectedArea && (
-              <div className="border-2 border-foreground bg-card p-3 shadow-hard-sm flex items-center justify-between gap-2">
-                <div>
-                  <span className="text-xs text-muted-foreground block font-bold">
-                    নির্বাচিত এলাকা:
+          {/* Mobile/tablet selected-area bar — always visible, one tap to
+              the full dossier sheet. */}
+          {selectedArea && (
+            <div
+              className={cn(
+                mapPanelClass,
+                "flex items-center justify-between gap-3 p-3 shadow-hard-sm lg:hidden",
+              )}
+            >
+              <div className="min-w-0">
+                <span className={cn(mapEyebrowClass, "block")}>
+                  নির্বাচিত এলাকা
+                </span>
+                <span className="block truncate font-heading text-base font-black text-foreground">
+                  {selectedArea.nameBn}
+                  <span className="ml-2 font-mono text-sm font-bold text-muted-foreground">
+                    {toBnDigits(selectedArea.reportCount)}টি অভিযোগ
                   </span>
-                  <span className="font-heading font-black text-sm text-foreground">
-                    {selectedArea.nameBn} ({toBnDigits(selectedArea.reportCount)}টি অভিযোগ)
-                  </span>
-                </div>
-                <Button
-                  size="sm"
-                  onClick={() => setIsMobileSheetOpen(true)}
-                  className="border-2 border-foreground bg-primary text-primary-foreground font-bold text-xs shadow-hard-sm hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition-all cursor-pointer"
-                >
-                  <span>ডসিয়ার খুলুন</span>
-                  <ArrowRight className="size-3 ml-1" />
-                </Button>
+                </span>
               </div>
-            )}
-          </div>
+              <Button
+                className="shrink-0"
+                onClick={() => setIsSheetOpen(true)}
+                type="button"
+              >
+                বিবরণ
+                <ArrowRight aria-hidden />
+              </Button>
+            </div>
+          )}
         </div>
 
-        {/* Right Side: Area Dossier Panel (5 Cols - Desktop Only) */}
-        <div className="hidden lg:block lg:col-span-5 h-[620px]">
+        <div className="hidden lg:sticky lg:top-24 lg:col-span-5 lg:block lg:h-[38rem]">
           <AreaDossierPanel area={selectedArea} />
         </div>
       </div>
 
-      {/* 4. Quick Area Direct Selector Grid (All 19 Areas) */}
-      <div className="border-2 border-foreground bg-card p-4 shadow-hard space-y-3">
-        <div className="flex items-center justify-between border-b border-border pb-2">
-          <div className="flex items-center gap-2 font-bold text-xs text-foreground">
-            <Layers className="size-3.5 text-primary" />
-            <span>সকল ইউনিয়ন ও পৌরসভার তালিকা</span>
-          </div>
-          <span className="text-[13px] text-muted-foreground font-mono">
-            মোট {toBnDigits(filteredAreas.length)}টি এলাকা
-          </span>
-        </div>
-
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2">
-          {filteredAreas.map((area) => {
-            const isSelected = selectedArea?.slug === area.slug;
-            return (
-              <button
-                key={area.slug}
-                onClick={() => handleSelectArea(area)}
-                className={cn(
-                  "p-2 text-left border-2 text-xs transition-all cursor-pointer flex flex-col justify-between gap-1",
-                  isSelected
-                    ? "border-foreground bg-primary text-primary-foreground font-bold shadow-hard-sm"
-                    : "border-border bg-background hover:border-foreground hover:bg-muted/30 text-foreground"
-                )}
+      {/* Ranked area list — the precise, scannable companion to the map.
+          Rows are ≥48px touch targets with a share bar, so ranking reads
+          at a glance on every device. */}
+      <section aria-label="সকল এলাকার তালিকা" className={cn(mapPanelClass, "p-3 sm:p-4")}>
+        <div className="flex flex-wrap items-baseline justify-between gap-2 px-1 pb-3">
+          <h2 className="font-heading text-base font-black tracking-tight text-foreground">
+            এলাকাভিত্তিক তালিকা
+          </h2>
+          <p className="text-xs text-muted-foreground" role="status">
+            {toBnDigits(filteredAreas.length)}টি এলাকা দেখানো হচ্ছে
+            {isFiltering && (
+              <Button
+                className="ml-2 h-auto px-1 py-0 text-xs"
+                onClick={clearFilters}
+                type="button"
+                variant="link"
               >
-                <span className="truncate font-semibold text-[13px]">
-                  {area.nameBn}
-                </span>
-                <div className="flex items-center justify-between text-xs text-muted-foreground font-mono">
-                  <span>{area.type}</span>
-                  <span className={cn("font-bold", area.reportCount > 0 && "text-foreground")}>
-                    {toBnDigits(area.reportCount)}
-                  </span>
-                </div>
-              </button>
-            );
-          })}
+                ফিল্টার মুছুন
+              </Button>
+            )}
+          </p>
         </div>
-      </div>
 
-      {/* 5. Mobile Drawer Bottom Sheet */}
+        {filteredAreas.length === 0 ? (
+          <div className="flex flex-col items-center gap-3 border border-dashed border-border px-4 py-10 text-center">
+            <SearchX aria-hidden className="size-8 text-muted-foreground" />
+            <p className="text-sm text-muted-foreground">
+              এই খোঁজে কোনো এলাকা পাওয়া যায়নি।
+            </p>
+            <Button onClick={clearFilters} type="button" variant="outline">
+              সব এলাকা দেখুন
+            </Button>
+          </div>
+        ) : (
+          <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
+            {filteredAreas.map((area, index) => {
+              const isSelected = selectedArea?.slug === area.slug;
+              const share = Math.round((area.reportCount / maxReports) * 100);
+              return (
+                <li key={area.slug}>
+                  <Button
+                    aria-pressed={isSelected}
+                    className={cn(
+                      "h-auto min-h-14 w-full flex-col items-stretch justify-center gap-1.5 px-3 py-2.5 text-left whitespace-normal",
+                      !isSelected && "shadow-none hover:shadow-hard-sm",
+                    )}
+                    onClick={() => handleSelectArea(area)}
+                    type="button"
+                    variant={isSelected ? "default" : "outline"}
+                  >
+                    <span className="flex w-full items-center gap-2">
+                      <span
+                        className={cn(
+                          "w-6 shrink-0 font-mono text-xs font-bold",
+                          isSelected
+                            ? "text-primary-foreground/80"
+                            : "text-muted-foreground",
+                        )}
+                      >
+                        {toBnDigits(index + 1)}
+                      </span>
+                      <span className="min-w-0 flex-1 truncate text-sm font-bold">
+                        {area.nameBn}
+                      </span>
+                      {area.type === "পৌরসভা" && (
+                        <Badge
+                          className="shrink-0"
+                          variant={isSelected ? "secondary" : "outline"}
+                        >
+                          পৌরসভা
+                        </Badge>
+                      )}
+                      <span className="shrink-0 font-mono text-sm font-black">
+                        {toBnDigits(area.reportCount)}টি
+                      </span>
+                    </span>
+                    <Progress
+                      aria-hidden
+                      className={cn(
+                        "w-full",
+                        isSelected &&
+                          "[&_[data-slot=progress-indicator]]:bg-primary-foreground",
+                      )}
+                      value={share}
+                    />
+                  </Button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
       <AreaMapMobileSheet
         area={selectedArea}
-        isOpen={isMobileSheetOpen}
-        onOpenChange={setIsMobileSheetOpen}
+        isOpen={isSheetOpen}
+        onOpenChange={setIsSheetOpen}
       />
     </div>
   );

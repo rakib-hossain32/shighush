@@ -1,6 +1,8 @@
 import { EyeOff, FileCheck2, Scale, ShieldCheck, CheckCircle2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { CardIconTile, HomeSection, MutedChip, homeCardClassName } from "./home-shared";
 import { SectionHeader } from "./section-header";
+import { SectionContainer } from "@/components/sections/shared/section-primitives";
 
 const principles = [
   {
@@ -46,8 +48,8 @@ const principles = [
 
 export function PlatformIntroSection() {
   return (
-    <section className="relative border-b-2 border-border bg-background py-14 sm:py-20 lg:py-28">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <HomeSection>
+      <SectionContainer>
         {/* Reusable Section Header */}
         <SectionHeader
           badgeIcon={ShieldCheck}
@@ -75,22 +77,19 @@ export function PlatformIntroSection() {
               <article
                 key={item.title}
                 className={cn(
-                  "group relative flex flex-col justify-between border-2 border-border bg-card transition-all duration-300",
+                  homeCardClassName,
                   "p-3 min-[400px]:p-4 sm:p-6 lg:p-7",
-                  "hover:-translate-y-1 hover:border-foreground hover:shadow-hard sm:hover:shadow-hard",
                   isLastOnMobile && "col-span-2 lg:col-span-1",
                 )}
               >
                 <div>
                   {/* Card Top: Icon & Number */}
                   <div className="flex items-center justify-between">
-                    <div className="grid size-7 min-[400px]:size-8 sm:size-10 lg:size-11 place-items-center border border-border bg-background text-primary transition-colors group-hover:border-primary group-hover:bg-primary/10">
-                      <Icon className="size-3.5 min-[400px]:size-4 sm:size-5" />
-                    </div>
+                    <CardIconTile icon={Icon} className="lg:size-11" />
                     <div className="flex items-center gap-1.5 sm:gap-2">
-                      <span className="bg-muted px-1.5 py-0.5 text-xs min-[400px]:text-xs sm:text-[13px] font-bold text-muted-foreground">
+                      <MutedChip className="font-bold sm:text-[13px]">
                         {item.badge}
-                      </span>
+                      </MutedChip>
                       <span className=" text-xs sm:text-xs font-bold text-muted-foreground/70">
                         {item.number}
                       </span>
@@ -125,7 +124,7 @@ export function PlatformIntroSection() {
             );
           })}
         </div>
-      </div>
-    </section>
+      </SectionContainer>
+    </HomeSection>
   );
 }

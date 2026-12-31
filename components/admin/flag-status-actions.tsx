@@ -4,12 +4,17 @@ import { useTransition } from "react";
 import { toast } from "sonner";
 
 import { updateFlagStatusAction } from "@/app/(dashboard)/admin/flags/actions";
+import { Button } from "@/components/ui/button";
 import type { FlagStatus } from "@/lib/domain/enums";
 
-const ACTIONS: Array<{ status: "reviewed" | "actioned" | "dismissed"; label: string }> = [
-  { status: "reviewed", label: "পর্যালোচিত" },
-  { status: "actioned", label: "ব্যবস্থা নেওয়া হয়েছে" },
-  { status: "dismissed", label: "খারিজ" },
+const ACTIONS: Array<{
+  status: "reviewed" | "actioned" | "dismissed";
+  label: string;
+  variant: "outline" | "default" | "ghost";
+}> = [
+  { status: "reviewed", label: "পর্যালোচিত", variant: "outline" },
+  { status: "actioned", label: "ব্যবস্থা নেওয়া হয়েছে", variant: "default" },
+  { status: "dismissed", label: "খারিজ", variant: "ghost" },
 ];
 
 export function FlagStatusActions({
@@ -26,8 +31,7 @@ export function FlagStatusActions({
   return (
     <span className="inline-flex flex-wrap gap-1.5">
       {ACTIONS.filter((action) => action.status !== status).map((action) => (
-        <button
-          className="border border-foreground bg-background px-2 py-1 text-[13px] font-bold shadow-hard-sm transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none disabled:opacity-50"
+        <Button
           disabled={pending}
           key={action.status}
           onClick={() =>
@@ -37,10 +41,12 @@ export function FlagStatusActions({
               else toast.error(result.error ?? "অবস্থা বদলানো যায়নি।");
             })
           }
+          size="sm"
           type="button"
+          variant={action.variant}
         >
           {action.label}
-        </button>
+        </Button>
       ))}
     </span>
   );

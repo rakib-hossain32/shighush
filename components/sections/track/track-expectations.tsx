@@ -3,6 +3,7 @@ import {
   MessageSquareText,
   ShieldCheck,
 } from "lucide-react";
+import { Eyebrow } from "@/components/sections/shared/section-primitives";
 
 const capabilities = [
   {
@@ -32,9 +33,9 @@ export function TrackExpectations() {
   return (
     <section className="mt-12 space-y-6">
       <div className="border-b-2 border-border pb-4">
-        <span className="font-mono text-xs font-bold uppercase tracking-wider text-primary">
+        <Eyebrow>
           PRIVATE CASE CAPABILITIES
-        </span>
+        </Eyebrow>
         <h2 className="text-2xl font-extrabold tracking-tight text-foreground font-heading mt-1">
           গোপন কেস স্পেসে আপনি কী কী দেখতে পাবেন
         </h2>

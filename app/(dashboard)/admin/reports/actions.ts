@@ -13,6 +13,7 @@ import {
   redactReport,
   getModerationReport,
   createInstitutionResponse,
+  setInstitutionResponseVisibility,
   verifyEvidence,
   deleteEvidence,
 } from "@/services";
@@ -249,6 +250,60 @@ export async function addInstitutionResponseAction(input: {
   return { ok: true };
 }
 
+const institutionResponseVisibilitySchema = z.object({
+  reportId: z.string().trim().min(1).max(128),
+  responseId: z.string().trim().min(1).max(128),
+  status: z.enum(["published", "hidden"]),
+  institutionSlug: z.string().trim().max(200).optional(),
+});
+
+/**
+ * Hide or re-publish an institution's right-to-reply. A hidden
+ * response disappears from every public payload but stays visible to
+ * staff on this detail page, so the decision is reversible and the
+ * record is never erased. Same `report:review` gate as recording a
+ * response; backend scope errors (another moderator's report) arrive
+ * as Bengali messages for `userFacingError`.
+ */
+export async function setInstitutionResponseVisibilityAction(input: {
+  reportId: string;
+  responseId: string;
+  status: "published" | "hidden";
+  institutionSlug?: string;
+}): Promise<ModerationState> {
+  const parsed = institutionResponseVisibilitySchema.safeParse(input);
+  if (!parsed.success) return { error: "অনুরোধটি সঠিক নয়।" };
+  try {
+    await assertCapability("report:review");
+    await setInstitutionResponseVisibility(
+      parsed.data.responseId,
+      parsed.data.status,
+    );
+  } catch (err: unknown) {
+    console.error("setInstitutionResponseVisibilityAction error:", err);
+    return {
+      error:
+        err instanceof Error && err.message.startsWith("FORBIDDEN")
+          ? "জবাবের দৃশ্যমানতা বদলানোর অনুমতি আপনার নেই।"
+          : userFacingError(
+              err,
+              parsed.data.status === "hidden"
+                ? "জবাবটি লুকানো যায়নি। আবার চেষ্টা করুন।"
+                : "জবাবটি আবার প্রকাশ করা যায়নি। আবার চেষ্টা করুন।",
+            ),
+    };
+  }
+  revalidatePath(`/admin/reports/${parsed.data.reportId}`);
+  revalidatePath("/reports");
+  revalidateTag("reports", { expire: 0 });
+  revalidateTag(`report:${parsed.data.reportId}`, { expire: 0 });
+  if (parsed.data.institutionSlug) {
+    revalidatePath(`/institutions/${parsed.data.institutionSlug}`);
+    revalidateTag(`institution:${parsed.data.institutionSlug}`, { expire: 0 });
+  }
+  return { ok: true };
+}
+
 export async function verifyEvidenceAction(
   reportId: string,
   evidenceId: string,
@@ -305,4 +360,66 @@ export async function deleteEvidenceAction(
   revalidatePath(`/admin/reports/${parsed.data.reportId}`);
   revalidateTag("reports", { expire: 0 });
   return { ok: true };
+}
+
+export type BulkAssignState = {
+  ok?: boolean;
+  error?: string;
+  /** How many reports actually changed / failed, for honest partial reporting. */
+  succeeded?: number;
+  failed?: number;
+};
+
+const bulkAssignSchema = z.object({
+  reportIds: z
+    .array(z.string().regex(/^[a-f0-9]{24}$/i))
+    .min(1)
+    .max(50),
+  // A moderator id, "auto" for round-robin, or "" to clear assignment.
+  moderatorId: z.string().trim().max(128),
+});
+
+/**
+ * Bulk assignment without a bulk backend endpoint: the existing per-report
+ * assign call is looped sequentially server-side under the same
+ * `user:write` (Admin-only) gate as single assignment, and the caller is
+ * told exactly how many succeeded and how many failed. Round-robin
+ * ("auto") advances once per report, which is the desired spread.
+ */
+export async function bulkAssignModeratorAction(
+  reportIds: string[],
+  moderatorId: string,
+): Promise<BulkAssignState> {
+  const parsed = bulkAssignSchema.safeParse({
+    reportIds: [...new Set(reportIds)],
+    moderatorId,
+  });
+  if (!parsed.success) return { error: "নির্বাচনটি সঠিক নয়।" };
+  try {
+    await assertCapability("user:write");
+  } catch (error) {
+    console.error("bulkAssignModeratorAction error:", error);
+    return {
+      error:
+        error instanceof Error && error.message.startsWith("FORBIDDEN")
+          ? "শুধু অ্যাডমিন মডারেটর নির্বাচন করতে পারবেন।"
+          : userFacingError(error, "মডারেটর নির্বাচন করা যায়নি। আবার চেষ্টা করুন।"),
+    };
+  }
+
+  let succeeded = 0;
+  let failed = 0;
+  for (const reportId of parsed.data.reportIds) {
+    try {
+      await assignReport(reportId, parsed.data.moderatorId || null);
+      succeeded += 1;
+    } catch (error) {
+      console.error(`bulkAssignModeratorAction report ${reportId} error:`, error);
+      failed += 1;
+    }
+  }
+
+  revalidatePath("/admin/reports");
+  revalidateTag("moderation-queue", { expire: 0 });
+  return { ok: failed === 0, succeeded, failed };
 }

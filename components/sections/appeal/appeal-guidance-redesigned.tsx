@@ -8,6 +8,9 @@ import {
   Zap,
 } from "lucide-react";
 
+import { CardContent } from "@/components/ui/card";
+import { Eyebrow, MutedText, PanelHeader, PanelHeading, SectionCard, StatTile, StrongText } from "@/components/sections/shared/section-primitives";
+
 const PROCESS_STEPS = [
   {
     icon: FileSearch,
@@ -78,62 +81,62 @@ export function AppealGuidanceRedesigned() {
   return (
     <aside className="space-y-5 lg:sticky lg:top-6 lg:self-start">
       {/* How it Works */}
-      <div className="border-2 border-border bg-card shadow-hard">
-        <div className="border-b-2 border-border bg-muted/30 p-5">
-          <span className="font-mono text-xs font-bold tracking-wider uppercase text-primary">
+      <SectionCard flush>
+        <PanelHeader tone="soft" density="spacious">
+          <Eyebrow>
             HOW IT WORKS
-          </span>
-          <h3 className="text-base sm:text-lg font-black font-heading mt-1 text-foreground">
+          </Eyebrow>
+          <PanelHeading className="mt-1 sm:text-lg">
             আপিল প্রক্রিয়া কীভাবে কাজ করে
-          </h3>
-        </div>
-        <div className="p-5 space-y-5">
+          </PanelHeading>
+        </PanelHeader>
+        <CardContent className="p-5 space-y-5">
           {PROCESS_STEPS.map((item) => {
             const Icon = item.icon;
             return (
               <div key={item.step} className="flex items-start gap-3">
-                <span className="grid size-9 shrink-0 place-items-center border-2 border-border bg-background text-xs font-bold text-foreground shadow-[2px_2px_0_rgba(0,0,0,0.1)]">
+                <StatTile className="size-9 px-0 py-0">
                   {item.step}
-                </span>
+                </StatTile>
                 <div className="space-y-1.5 flex-1">
                   <div className="flex items-center gap-2">
                     <Icon className="size-4 text-primary shrink-0" />
-                    <span className="text-sm font-bold text-foreground">{item.title}</span>
+                    <StrongText>{item.title}</StrongText>
                   </div>
-                  <p className="text-xs leading-relaxed text-muted-foreground">
+                  <MutedText size="small">
                     {item.description}
-                  </p>
+                  </MutedText>
                 </div>
               </div>
             );
           })}
-        </div>
-      </div>
+        </CardContent>
+      </SectionCard>
 
       {/* Service Guarantees */}
-      <div className="border-2 border-border bg-card shadow-hard">
-        <div className="border-b-2 border-border bg-muted/30 p-5">
-          <span className="font-mono text-xs font-bold tracking-wider uppercase text-primary">
+      <SectionCard flush>
+        <PanelHeader tone="soft" density="spacious">
+          <Eyebrow>
             SERVICE PLEDGE
-          </span>
-          <h3 className="text-sm sm:text-base font-black font-heading mt-1 text-foreground">
+          </Eyebrow>
+          <PanelHeading size="base" className="mt-1 text-sm sm:text-base">
             পরিষেবা প্রতিশ্রুতি
-          </h3>
-        </div>
-        <div className="p-5 space-y-3">
+          </PanelHeading>
+        </PanelHeader>
+        <CardContent className="p-5 space-y-3">
           {SERVICE_GUARANTEES.map((g) => {
             const Icon = g.icon;
             const bgColor =
               g.variant === "priority"
-                ? "bg-primary/10 border-primary/30"
+                ? "bg-primary/10 border-primary"
                 : g.variant === "secure"
-                  ? "bg-success/10 border-success/30"
+                  ? "bg-success/10 border-success"
                   : "bg-muted/50 border-border";
 
             return (
               <div
                 key={g.label}
-                className={`flex items-center justify-between gap-3 border p-3 ${bgColor}`}
+                className={`flex items-center justify-between gap-3 border-2 p-3 ${bgColor}`}
               >
                 <div className="flex items-center gap-2.5">
                   <Icon className="size-4 text-primary shrink-0" />
@@ -144,81 +147,76 @@ export function AppealGuidanceRedesigned() {
                     <p className="text-[13px] text-muted-foreground">{g.note}</p>
                   </div>
                 </div>
-                <span className="border-2 border-foreground bg-background px-2.5 py-1 text-xs font-bold text-foreground tabular-nums shrink-0 shadow-[2px_2px_0_rgba(0,0,0,0.1)]">
+                <StatTile className="tabular-nums">
                   {g.value}
-                </span>
+                </StatTile>
               </div>
             );
           })}
-        </div>
-      </div>
+        </CardContent>
+      </SectionCard>
 
       {/* Guidelines */}
-      <div className="border-2 border-border bg-card shadow-hard">
-        <div className="border-b-2 border-border bg-muted/30 p-5">
-          <span className="font-mono text-xs font-bold tracking-wider uppercase text-primary">
+      <SectionCard flush>
+        <PanelHeader tone="soft" density="spacious">
+          <Eyebrow>
             GUIDELINES
-          </span>
-          <h3 className="text-sm sm:text-base font-black font-heading mt-1 text-foreground">
+          </Eyebrow>
+          <PanelHeading size="base" className="mt-1 text-sm sm:text-base">
             আবেদন করার নির্দেশিকা
-          </h3>
-        </div>
-        <div className="p-5 space-y-4">
+          </PanelHeading>
+        </PanelHeader>
+        <CardContent className="p-5 space-y-4">
           {GUIDELINES.map((guideline) => {
             const Icon = guideline.icon;
             return (
               <div key={guideline.title} className="flex items-start gap-3">
-                <div className="grid size-8 shrink-0 place-items-center border border-border bg-primary/10">
+                <div className="grid size-8 shrink-0 place-items-center border-2 border-foreground bg-primary/10">
                   <Icon className="size-4 text-primary" />
                 </div>
                 <div>
-                  <h4 className="text-xs font-bold text-foreground">{guideline.title}</h4>
-                  <p className="text-[13px] text-muted-foreground leading-relaxed mt-0.5">
+                  <StrongText as="h4" size="xs">{guideline.title}</StrongText>
+                  <MutedText size="meta" className="mt-0.5">
                     {guideline.text}
-                  </p>
+                  </MutedText>
                 </div>
               </div>
             );
           })}
-        </div>
-      </div>
+        </CardContent>
+      </SectionCard>
 
       {/* Privacy Notice */}
-      <div className="border-2 border-primary/50 bg-primary/5 p-4">
+      <div className="border-2 border-primary bg-primary/10 p-4 shadow-hard-sm">
         <div className="flex items-start gap-2.5">
           <Shield className="size-5 text-primary shrink-0 mt-0.5" />
           <div>
             <h4 className="text-xs font-bold text-primary">আপিল প্রকাশ্য নয়</h4>
-            <p className="text-[13px] text-muted-foreground leading-relaxed mt-1">
+            <MutedText size="meta" className="mt-1">
               আপনার আপিল শুধুমাত্র মডারেশন টিম দেখবে। এটি কখনো ওয়েবসাইটে প্রকাশ করা হবে না এবং
               আপনার পরিচয় সুরক্ষিত রাখা হবে।
-            </p>
+            </MutedText>
           </div>
         </div>
       </div>
 
       {/* Quick Tips */}
-      <div className="border border-border bg-muted/30 p-4">
-        <h4 className="text-xs font-bold text-foreground uppercase tracking-wider mb-3">
+      <div className="border-2 border-foreground bg-muted/30 p-4 shadow-hard-sm">
+        <StrongText as="h4" size="xs" className="uppercase tracking-wider mb-3">
           দ্রুত টিপস
-        </h4>
+        </StrongText>
         <ul className="space-y-2 text-[13px] text-muted-foreground">
-          <li className="flex items-start gap-2">
-            <span className="text-primary font-bold mt-0.5">•</span>
-            <span>রিপোর্টের URL বা শিরোনাম থেকে Case ID খুঁজে নিন</span>
-          </li>
-          <li className="flex items-start gap-2">
-            <span className="text-primary font-bold mt-0.5">•</span>
-            <span>সংক্ষিপ্ত ও স্পষ্ট ভাষায় লিখুন</span>
-          </li>
-          <li className="flex items-start gap-2">
-            <span className="text-primary font-bold mt-0.5">•</span>
-            <span>প্রমাণ থাকলে লিংক বা রেফারেন্স যুক্ত করুন</span>
-          </li>
-          <li className="flex items-start gap-2">
-            <span className="text-primary font-bold mt-0.5">•</span>
-            <span>ব্যক্তিগত আক্রমণ এড়িয়ে তথ্যে মনোনিবেশ করুন</span>
-          </li>
+          {[
+            "রিপোর্টের URL বা শিরোনাম থেকে Case ID খুঁজে নিন",
+            "সংক্ষিপ্ত ও স্পষ্ট ভাষায় লিখুন",
+            "প্রমাণ থাকলে লিংক বা রেফারেন্স যুক্ত করুন",
+            "ব্যক্তিগত আক্রমণ এড়িয়ে তথ্যে মনোনিবেশ করুন",
+          ].map((tip) => (
+            <li key={tip} className="flex items-start gap-2">
+              <span aria-hidden="true" className="mt-0.5 font-bold text-primary">•</span>
+              <span>{tip}</span>
+            </li>
+          ))}
         </ul>
       </div>
     </aside>

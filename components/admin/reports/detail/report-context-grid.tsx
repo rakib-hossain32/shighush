@@ -1,3 +1,4 @@
+import { DetailCard } from "@/components/admin/admin-primitives";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import {
@@ -29,16 +30,7 @@ export function ReportContextGrid({ report }: { report: ModerationReport }) {
       : undefined;
 
   return (
-    <div className="border-2 border-foreground bg-card shadow-hard">
-      {/* Header */}
-      <div className="border-b-2 border-foreground bg-secondary/40 px-5 py-4">
-        <h2 className="font-heading text-sm font-bold text-foreground sm:text-base">
-          নথির বিশদ তথ্য (Incident & Institutional Context)
-        </h2>
-        <p className="text-xs text-muted-foreground">
-          দপ্তরের তথ্য, ঘটনার সময়কাল, আর্থিক দাবি ও জড়িত ব্যক্তিদের বিবরণ
-        </p>
-      </div>
+    <DetailCard description="দপ্তরের তথ্য, ঘটনার সময়কাল, আর্থিক দাবি ও জড়িত ব্যক্তিদের বিবরণ" title="নথির বিশদ তথ্য (Incident & Institutional Context)">
 
       {/* Grid of Context Blocks */}
       <div className="grid gap-px bg-border sm:grid-cols-2">
@@ -173,7 +165,7 @@ export function ReportContextGrid({ report }: { report: ModerationReport }) {
           )}
         </ContextBlock>
       </div>
-    </div>
+    </DetailCard>
   );
 }
 
