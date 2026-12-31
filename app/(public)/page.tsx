@@ -1,15 +1,12 @@
 import { CategoryOverviewSection } from "@/components/sections/home/category-overview-section";
-import { ComparisonPreviewSection } from "@/components/sections/home/comparison-preview-section";
+import { DataExplorerSection } from "@/components/sections/home/data-explorer-section";
 import { FinalCtaSection } from "@/components/sections/home/final-cta-section";
 import { InstitutionPreviewSection } from "@/components/sections/home/institution-preview-section";
-import { LocationSection } from "@/components/sections/home/location-section";
 import { FaqSection } from "@/components/sections/home/faq-section";
-import { PlatformIntroSection } from "@/components/sections/home/platform-intro-section";
 import { ProcessSection } from "@/components/sections/home/process-section";
 import { RecentReportsSection } from "@/components/sections/home/recent-reports-section";
-import { VerificationSection } from "@/components/sections/home/verification-section";
+import { TrustBlockSection } from "@/components/sections/home/trust-block-section";
 import { createPageMetadata } from "@/lib/seo";
-import { StatisticsSection } from "@/components/sections/home/statistics-section";
 import HeroSection from "@/components/sections/home/hero-section";
 import { getPublicStatistics, getReports } from "@/services";
 import type { PublicReport, Statistics } from "@/services/_shared/types";
@@ -21,16 +18,44 @@ export const metadata = createPageMetadata({
   path: "/",
 });
 
+/**
+ * Hero featured-record gate: the board is the site's proof-of-life slot, so
+ * a test/gibberish title must never headline it. Prefer a meaningfully
+ * titled report with evidence (or a higher verification level); fall back
+ * to the latest meaningful title, then to the labelled sample board.
+ */
+function isMeaningfulTitle(report: PublicReport): boolean {
+  const title = (report.title || report.summary || "").trim();
+  return title.length >= 10 && /[\u0980-\u09FF]/.test(title);
+}
+
+function pickFeaturedReport(reports: PublicReport[]): PublicReport | null {
+  const meaningful = reports.filter(isMeaningfulTitle);
+  return (
+    meaningful.find(
+      (report) =>
+        report.verificationLevel !== "unverified" ||
+        (report.evidence?.length ?? 0) > 0,
+    ) ??
+    meaningful[0] ??
+    null
+  );
+}
+
 export default async function HomePage() {
-  // One statistics payload feeds every number on the home page, so the
+  // One fetch feeds hero, recent reports and the published total, so the
   // sections can never contradict each other. A failed fetch becomes an
-  // honest error state in each section — never invented numbers.
+  // honest error/empty state — never invented numbers.
   const [reportsResult, statisticsResult] = await Promise.allSettled([
     getReports({ limit: 50 }),
     getPublicStatistics("30d"),
   ]);
   const reports: PublicReport[] =
     reportsResult.status === "fulfilled" ? reportsResult.value.data : [];
+  const totalPublished: number | null =
+    reportsResult.status === "fulfilled"
+      ? (reportsResult.value.meta?.total ?? reports.length)
+      : null;
   if (reportsResult.status === "rejected") {
     console.error("Failed to fetch reports for homepage:", reportsResult.reason);
   }
@@ -43,23 +68,26 @@ export default async function HomePage() {
     );
   }
 
-  const latestReport = reports.length > 0 ? reports[0] : null;
-
   return (
     <div className="overflow-hidden">
-      <HeroSection latestReport={latestReport} reports={reports} />
-      <StatisticsSection statistics={statistics} />
-      <PlatformIntroSection />
-      <RecentReportsSection />
-      <CategoryOverviewSection />
-      <ComparisonPreviewSection statistics={statistics} />
+      {/* ০১ Hero → ০২ Process → ০৩ Recent → ০৪ Category → ০৫ Trust →
+          ০৬ Data explorer → ০৭ Institutions+People → ০৮ FAQ → ০৯ CTA */}
+      <HeroSection
+        latestReport={pickFeaturedReport(reports)}
+        reports={reports}
+        totalPublished={totalPublished}
+      />
       <ProcessSection />
+      <RecentReportsSection
+        reports={reports.slice(0, 3)}
+        loadFailed={reportsResult.status === "rejected"}
+      />
+      <CategoryOverviewSection />
+      <TrustBlockSection />
+      <DataExplorerSection statistics={statistics} />
       <InstitutionPreviewSection />
-      <VerificationSection />
-      <LocationSection statistics={statistics} />
       <FaqSection />
       <FinalCtaSection />
     </div>
   );
 }
-

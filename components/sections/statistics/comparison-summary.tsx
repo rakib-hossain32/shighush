@@ -22,10 +22,8 @@ export function ComparisonSummary({ statistics }: { statistics: Statistics }) {
   const { totals, byArea } = statistics;
   const evidenceRate =
     totals.reports > 0 ? totals.evidenceAttachedReports / totals.reports : null;
-  const averageAmount =
-    totals.reportedAmountBdt !== undefined && totals.reports > 0
-      ? totals.reportedAmountBdt / totals.reports
-      : undefined;
+  const money = totals.money;
+  const smallSample = totals.reports > 0 && totals.reports < 10;
 
   // Period delta from the returned trend buckets only: the latest bucket
   // against the one before it. No bucket pair, no indicator — the page
@@ -54,27 +52,50 @@ export function ComparisonSummary({ statistics }: { statistics: Statistics }) {
     },
     {
       icon: Building2,
-      value: formatBnNumber(totals.institutions),
+      value: formatBnNumber(
+        totals.institutionsWithReports ?? totals.institutions,
+      ),
       label: "রিপোর্টে উল্লিখিত প্রতিষ্ঠান",
       badge: `${formatBnNumber(byArea.length)}টি এলাকায় রিপোর্ট`,
-      subtext: "প্রকাশিত রিপোর্ট আছে এমন প্রতিষ্ঠান",
+      subtext:
+        totals.registryInstitutions !== undefined
+          ? `রেজিস্ট্রিতে মোট ${formatBnNumber(totals.registryInstitutions)}টি প্রতিষ্ঠান আছে`
+          : "এই সময়সীমায় প্রকাশিত রিপোর্ট আছে এমন প্রতিষ্ঠান",
     },
     {
       icon: Banknote,
-      value: formatBnCurrency(totals.reportedAmountBdt),
+      value: formatBnCurrency(totals.reportedAmountBdt ?? money?.total),
       label: "রিপোর্টে উল্লিখিত অর্থ",
       badge:
-        averageAmount !== undefined
-          ? `গড় ${formatBnCurrency(Math.round(averageAmount))}`
-          : "অঙ্ক পাওয়া যায়নি",
-      subtext: "নাগরিকের বক্তব্যে উল্লিখিত পরিমাণ, প্রমাণিত লেনদেন নয়",
+        money?.median !== undefined
+          ? `মধ্যমা ${formatBnCurrency(money.median)}${money.average !== undefined ? ` · গড় ${formatBnCurrency(Math.round(money.average))}` : ""}`
+          : money?.moneyReports !== undefined
+            ? `${formatBnNumber(money.moneyReports)}টি রিপোর্টে অঙ্ক উল্লেখ`
+            : totals.reportedAmountBdt !== undefined
+              ? "চাওয়া/দেওয়া বিভাজন পাওয়া যায়নি"
+              : "অঙ্ক পাওয়া যায়নি",
+      subtext:
+        money?.requested !== undefined || money?.paid !== undefined
+          ? [
+              money.requested !== undefined
+                ? `চাওয়া ${formatBnCurrency(money.requested)}`
+                : null,
+              money.paid !== undefined
+                ? `দেওয়া ${formatBnCurrency(money.paid)}`
+                : null,
+            ]
+              .filter(Boolean)
+              .join(" · ") + " — প্রমাণিত লেনদেন নয়"
+          : "নাগরিকের বক্তব্যে উল্লিখিত পরিমাণ, প্রমাণিত লেনদেন নয়",
     },
     {
       icon: ShieldCheck,
       value: evidenceRate === null ? "—" : formatBnPercent(evidenceRate),
       label: "প্রমাণ সংযুক্তির হার",
       badge: `${formatBnNumber(totals.evidenceAttachedReports)}টি রিপোর্টে প্রমাণ`,
-      subtext: "প্রকাশিত রিপোর্টের মধ্যে প্রমাণ সংযুক্ত আছে যেগুলোতে",
+      subtext: smallSample
+        ? "নমুনা ছোট — শতাংশের বদলে সংখ্যাটাই বেশি নির্ভরযোগ্য"
+        : "প্রকাশিত রিপোর্টের মধ্যে প্রমাণ সংযুক্ত আছে যেগুলোতে",
     },
   ];
 
@@ -121,8 +142,11 @@ export function ComparisonSummary({ statistics }: { statistics: Statistics }) {
           <strong className="font-bold text-foreground">
             সময়ের ধারা:
           </strong>{" "}
-          সর্বশেষ খণ্ডে {formatBnNumber(latestBucket.count)}টি প্রকাশিত
-          রিপোর্ট, আগের খণ্ডে {formatBnNumber(previousBucket.count)}টি।
+          সর্বশেষ সময়খণ্ডে {formatBnNumber(latestBucket.count)}টি প্রকাশিত
+          রিপোর্ট, তার আগের খণ্ডে {formatBnNumber(previousBucket.count)}টি।
+          {previousBucket.count < 10
+            ? " সংখ্যা ছোট বলে শতাংশে পরিবর্তন দেখানো হয়নি।"
+            : ""}
         </p>
         <Badge variant={bucketDelta === 0 ? "outline" : "secondary"}>
           {bucketDelta === 0
@@ -130,7 +154,7 @@ export function ComparisonSummary({ statistics }: { statistics: Statistics }) {
             : `${formatBnNumber(Math.abs(bucketDelta))}টি ${
                 bucketDelta > 0 ? "বেশি" : "কম"
               }${
-                previousBucket.count > 0
+                previousBucket.count >= 10
                   ? ` (${formatBnPercent(
                       Math.abs(bucketDelta) / previousBucket.count,
                     )})`

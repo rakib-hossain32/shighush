@@ -115,8 +115,15 @@ export function AdminSidebar({
                       <Icon />
                       <span>{item.title}</span>
                     </SidebarMenuButton>
-                    {count !== undefined && count > 0 && (
-                      <SidebarMenuBadge>{formatBnNumber(count)}</SidebarMenuBadge>
+                    {count === null ? (
+                      <SidebarMenuBadge aria-label="সংখ্যা লোড হয়নি" title="সংখ্যা লোড হয়নি — backend থেকে উত্তর আসেনি">
+                        —
+                      </SidebarMenuBadge>
+                    ) : (
+                      count !== undefined &&
+                      count > 0 && (
+                        <SidebarMenuBadge>{formatBnNumber(count)}</SidebarMenuBadge>
+                      )
                     )}
                   </SidebarMenuItem>
                 );

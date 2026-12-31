@@ -7,21 +7,21 @@ import { SectionContainer } from "@/components/sections/shared/section-primitive
 const steps = [
   {
     step: "০১",
-    title: "সত্য ঘটনা নির্ভয়ে দাখিল করুন",
+    title: "ঘটনাটি স্পষ্টভাবে দাখিল করুন",
     icon: FileEdit,
-    badge: "গোপনীয়",
+    badge: "নাম ছাড়া",
     description:
-      "কী ঘটেছে, সংশ্লিষ্ট দপ্তর কোনটি এবং সময়—বাস্তব সত্যটুকু পরিষ্কার ভাষায় লিখুন। নিজের নাম বা ঠিকানা লেখার প্রয়োজন নেই।",
+      "কী ঘটেছে, সংশ্লিষ্ট দপ্তর কোনটি এবং সময়—পরিষ্কার ভাষায় লিখুন। নাম, ফোন বা অ্যাকাউন্ট লাগবে না; নিজের পরিচয় বিবরণে লিখবেন না।",
     tip: "টিপস: বস্তুনিষ্ঠ তথ্য প্রদান করুন।",
   },
   {
     step: "০২",
-    title: "প্রমাণ সংযুক্তি ও তথ্য মাস্কিং",
+    title: "প্রমাণ যুক্ত করুন, নিজে ঢেকে দিন",
     icon: ScanSearch,
-    badge: "সুরক্ষিত",
+    badge: "সতর্কতা",
     description:
-      "ফি রশিদ, অডিও ক্লিপ বা ছবি থাকলে আপলোড করুন। সিস্টেমে ব্যক্তিগত সংবেদনশীল তথ্য সতর্কতার সঙ্গে ঢেকে দেওয়া হয়।",
-    tip: "টিপস: প্রমাণ সংযুক্তিতে বিশ্বাসযোগ্যতা বাড়ে।",
+      "ফি রশিদ, অডিও ক্লিপ বা ছবি থাকলে আপলোড করুন। আপলোডের আগে মুখ, স্বাক্ষর ও নম্বর নিজে ঢেকে দিন — ছবির EXIF/GPS স্বয়ংক্রিয়ভাবে মোছা হয় না।",
+    tip: "টিপস: ঢেকে দেওয়ার পরই প্রমাণ আপলোড করুন।",
   },
   {
     step: "০৩",
@@ -29,7 +29,7 @@ const steps = [
     icon: BadgeCheck,
     badge: "আর্কাইভ",
     description:
-      "নীতিমালার আলোকে পর্যালোচনা শেষে ইউনিক পাবলিক আইডি (যেমন: শি-০০৪২) সহ নথি প্রকাশিত হয়। সিক্রেট টোকেন দিয়ে ট্র্যাক করুন।",
+      "নীতিমালা অনুযায়ী রিভিউ শেষে Case IDসহ নথি প্রকাশিত হতে পারে। Case ID ও Secret Token দিয়ে অগ্রগতি ট্র্যাক করুন।",
     tip: "টিপস: সিক্রেট টোকেনটি সংরক্ষণ করুন।",
   },
 ];
@@ -41,11 +41,11 @@ export function ProcessSection() {
         {/* Reusable Section Header */}
         <SectionHeader
           badgeIcon={ShieldCheck}
-          badgeText="০৭ — কাজের ধারা / একটি অভিযোগের রূপান্তর"
+          badgeText="০২ — কীভাবে কাজ করে / একটি অভিযোগের রূপান্তর"
           title={
             <>
               একটি সাধারণ অভিযোগ যেভাবে<br className="hidden sm:inline" />
-              আইনসঙ্গত নাগরিক নথি হয়ে ওঠে।
+              একটি নাগরিক নথি হয়ে ওঠে।
             </>
           }
           action={{
@@ -112,12 +112,17 @@ export function ProcessSection() {
               আপনার কাছে কি কোনো সেবামূলক অনিয়মের অভিজ্ঞতা আছে?
             </p>
             <p className="mt-0.5 text-[13px] sm:text-xs text-muted-foreground">
-              আপনার একটি নির্ভীক তথ্য অন্য শত শত নাগরিকের অধিকার সুরক্ষিত করতে পারে।
+              সতর্কভাবে দেওয়া একটি তথ্যই অন্য নাগরিকদের একই ভোগান্তি থেকে সচেতন করতে পারে। আগের কেস থাকলে Case ID ও Secret Token দিয়ে ট্র্যাক করুন।
             </p>
           </div>
-          <CtaLink href="/report/new" size="default" className="text-xs sm:text-sm">
-            অভিযোগ নথিভুক্ত করুন
-          </CtaLink>
+          <div className="flex flex-wrap items-center gap-3">
+            <CtaLink href="/report/new" size="default" className="text-xs sm:text-sm">
+              অভিযোগ নথিভুক্ত করুন
+            </CtaLink>
+            <CtaLink href="/track" size="default" variant="outline" className="text-xs sm:text-sm">
+              কেস ট্র্যাক করুন
+            </CtaLink>
+          </div>
         </div>
       </SectionContainer>
     </HomeSection>

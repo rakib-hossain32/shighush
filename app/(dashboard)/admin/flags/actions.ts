@@ -7,27 +7,38 @@ import { assertCapability } from "@/lib/auth/dal";
 import { updateFlagStatus } from "@/services";
 import { userFacingError } from "@/services/_shared/api-error";
 
-export type FlagActionState = { ok?: boolean; error?: string };
+export type FlagActionState = { ok?: boolean; error?: string; message?: string };
 
 const flagDecisionSchema = z.object({
   flagId: z.string().trim().min(1).max(128),
   status: z.enum(["reviewed", "actioned", "dismissed"]),
   resolution: z.string().trim().max(1000).optional(),
+  reportAction: z.enum(["remove", "redact_review", "none"]).optional(),
 });
 
 export async function updateFlagStatusAction(
   flagId: string,
   status: string,
   resolution?: string,
+  reportAction?: "remove" | "redact_review" | "none",
 ): Promise<FlagActionState> {
-  const parsed = flagDecisionSchema.safeParse({ flagId, status, resolution });
+  const parsed = flagDecisionSchema.safeParse({ flagId, status, resolution, reportAction });
   if (!parsed.success) return { error: "সিদ্ধান্তটি সঠিক নয়।" };
+  let message: string | undefined;
   try {
     await assertCapability("flag:handle");
-    await updateFlagStatus(parsed.data.flagId, {
+    const result = await updateFlagStatus(parsed.data.flagId, {
       status: parsed.data.status,
       resolution: parsed.data.resolution,
+      // Backend rejects reportAction unless actioned — only forward it then.
+      reportAction:
+        parsed.data.status === "actioned" ? parsed.data.reportAction : undefined,
     });
+    const effect = result.data.reportEffect;
+    message =
+      parsed.data.status === "actioned" && effect && effect.from !== effect.to
+        ? `ফ্ল্যাগ কার্যকর হয়েছে — নথিটি এখন “${effect.to}” অবস্থায়।`
+        : "ফ্ল্যাগের অবস্থা হালনাগাদ হয়েছে।";
   } catch (error) {
     console.error("updateFlagStatusAction error:", error);
     return {
@@ -36,7 +47,7 @@ export async function updateFlagStatusAction(
   }
   revalidatePath("/admin/flags");
   revalidateTag("flags", { expire: 0 });
-  return { ok: true };
+  return { ok: true, message };
 }
 
 export type BulkFlagActionState = {

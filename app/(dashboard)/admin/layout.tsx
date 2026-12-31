@@ -25,8 +25,9 @@ export default async function DashboardLayout({ children }: LayoutProps<"/admin"
 
   // Badge counts are resolved here, once, and passed down — the sidebar stays a pure
   // presentation component and cannot start fetching on the client.
-  // A failing badge call must never take the whole dashboard down:
-  // each count degrades to 0 independently.
+  // A failing badge call must never take the whole dashboard down, but it
+  // must not read as "queue clear" either: failures degrade to `null`
+  // (sidebar renders "—"), never to a fabricated 0.
   const [statsResult, appealsResult, flagsResult] = await Promise.allSettled([
     getDashboardStats(),
     getAppeals({ status: ["received", "in_review"], limit: 1 }),
@@ -37,20 +38,22 @@ export default async function DashboardLayout({ children }: LayoutProps<"/admin"
     queue:
       statsResult.status === "fulfilled"
         ? (statsResult.value.data.metrics.find((metric) => metric.key === "queue")
-            ?.value ?? 0)
-        : 0,
+            ?.value ?? null)
+        : null,
+    // Backend caps the PII alert list (limit 10), so this is a floor, not
+    // a total — the overview card labels it "অন্তত" when the cap is hit.
     pii:
       statsResult.status === "fulfilled"
         ? statsResult.value.data.piiAlerts.length
-        : 0,
+        : null,
     flags:
       flagsResult.status === "fulfilled"
         ? (flagsResult.value.meta?.total ?? flagsResult.value.data.length)
-        : 0,
+        : null,
     appeals:
       appealsResult.status === "fulfilled"
         ? (appealsResult.value.meta?.total ?? appealsResult.value.data.length)
-        : 0,
+        : null,
   };
 
   return (

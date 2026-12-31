@@ -31,6 +31,11 @@ export function toBnDigits(input: string | number): string {
   return String(input).replace(/\d/g, (d) => BN_DIGITS[Number(d)]);
 }
 
+/** Replace every Bengali digit with its ASCII counterpart. Leaves other chars alone. */
+export function fromBnDigits(input: string | number): string {
+  return String(input).replace(/[০-৯]/g, (d) => String(BN_DIGITS.indexOf(d as (typeof BN_DIGITS)[number])));
+}
+
 /**
  * Group with the Bangladeshi convention: rightmost three digits, then pairs.
  *   2500      → "২,৫০০"
@@ -171,7 +176,7 @@ export function formatBnPublishedAge(
  */
 export function formatCaseId(publicId: number | string | null | undefined): string {
   if (publicId === null || publicId === undefined || publicId === "") return "—";
-  const digits = String(publicId).replace(/\D/g, "");
+  const digits = fromBnDigits(publicId).replace(/\D/g, "");
   if (!digits) return String(publicId);
   return `শি-${toBnDigits(digits.padStart(4, "0"))}`;
 }

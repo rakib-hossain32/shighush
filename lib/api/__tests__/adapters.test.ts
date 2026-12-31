@@ -14,6 +14,12 @@ describe("adaptPublicReport fail-closed", () => {
     expect(adaptPublicReport(null).status).toBe("archived");
   });
 
+  test("Bengali-digit caseId parses to its numeric publicId", () => {
+    expect(adaptPublicReport({ caseId: "শি-০০০১" }).publicId).toBe(1);
+    expect(adaptPublicReport({ caseId: "শি-০০৪২" }).publicId).toBe(42);
+    expect(adaptPublicReport({ publicId: "SHI-0042" }).publicId).toBe(42);
+  });
+
   test("legacy status aliases normalize", () => {
     expect(adaptPublicReport({ status: "received" }).status).toBe("submitted");
     expect(adaptPublicReport({ status: "pending" }).status).toBe("submitted");

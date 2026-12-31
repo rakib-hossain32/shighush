@@ -9,7 +9,8 @@ const periods: Array<{ value: StatisticsPeriod; label: string }> = [
   { value: "today", label: "আজ" },
   { value: "7d", label: "গত ৭ দিন" },
   { value: "30d", label: "গত ৩০ দিন" },
-  { value: "year", label: "চলতি বছর" },
+  { value: "90d", label: "গত ৯০ দিন" },
+  { value: "year", label: "গত ১ বছর" },
 ];
 
 export function AnalyticsFilterBar({

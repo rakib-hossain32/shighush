@@ -22,6 +22,8 @@ import { areaName } from "@/lib/domain/geo";
 import { officeNameBn } from "@/lib/domain/office-name";
 import {
   formatBnCurrency,
+  formatBnDate,
+  formatBnDateWithPrecision,
   formatBnNumber,
   formatBnPublishedAge,
   formatCaseId,
@@ -42,8 +44,24 @@ export function ReportListCard({ report }: { report: PublicReport }) {
     tone: "neutral" as const,
   };
 
-  const hasEvidence = Boolean(report.evidence && report.evidence.length > 0);
-  const evidenceCount = report.evidence?.length ?? 0;
+  const evidenceCount =
+    report.publicEvidenceCount ?? report.evidence?.length ?? 0;
+  const hasEvidence = evidenceCount > 0;
+  // "প্রমাণ সংযুক্ত" verification with no public file: evidence exists but is
+  // not publicly visible — say so instead of implying there is none.
+  const evidenceAttachedNotPublic =
+    !hasEvidence && report.verificationLevel === "evidence_attached";
+  const evidenceLabel = hasEvidence
+    ? `${formatBnNumber(evidenceCount)}টি প্রকাশ্য প্রমাণ`
+    : evidenceAttachedNotPublic
+      ? "প্রমাণ সংযুক্ত (অপ্রকাশ্য)"
+      : "প্রকাশ্য প্রমাণ নেই";
+  const incidentLabel = report.incidentDate
+    ? formatBnDateWithPrecision(
+        report.incidentDate.from,
+        report.incidentDate.precision,
+      )
+    : "সময় জানা নেই";
   const moneyAmount = report.money?.amount;
   const institutionName =
     report.institution?.nameBn ||
@@ -65,16 +83,14 @@ export function ReportListCard({ report }: { report: PublicReport }) {
     moneyAmount !== undefined && moneyAmount !== null
       ? report.money?.type === "paid"
         ? "পরিশোধিত অর্থ"
-        : "দাবিকৃত অর্থ"
-      : hasEvidence
-        ? "প্রমাণপত্র"
-        : "রেকর্ড";
+        : report.money?.type === "requested"
+          ? "দাবিকৃত অর্থ"
+          : "উল্লিখিত অর্থ"
+      : "প্রমাণপত্র";
   const moneyValue =
     moneyAmount !== undefined && moneyAmount !== null
       ? formatBnCurrency(moneyAmount)
-      : hasEvidence
-        ? `${formatBnNumber(evidenceCount)}টি প্রমাণ`
-        : "নাগরিক নথি";
+      : evidenceLabel;
 
   return (
     <article className="group relative flex flex-col justify-between overflow-hidden border-2 border-foreground bg-card shadow-hard transition-all duration-200 hover:-translate-y-1 hover:shadow-hard-lg">
@@ -110,7 +126,10 @@ export function ReportListCard({ report }: { report: PublicReport }) {
         {report.publishedAt && (
           <span className="ml-auto inline-flex items-center gap-1 text-[13px] font-medium whitespace-nowrap text-muted-foreground">
             <Calendar aria-hidden="true" className="size-3.5 shrink-0" />
-            <span>{formatBnPublishedAge(report.publishedAt)}</span>
+            <span>
+              প্রকাশ: {formatBnDate(report.publishedAt)} (
+              {formatBnPublishedAge(report.publishedAt)})
+            </span>
           </span>
         )}
       </div>
@@ -182,6 +201,26 @@ export function ReportListCard({ report }: { report: PublicReport }) {
                   ? "text-success"
                   : undefined,
             )}
+          />
+          <MetaBox
+            icon={<Calendar aria-hidden="true" className="size-3.5 shrink-0 text-primary" />}
+            label="ঘটনার সময়"
+            value={incidentLabel}
+          />
+          <MetaBox
+            className={hasEvidence ? "border-success/30 bg-success/5" : undefined}
+            icon={
+              <FileCheck2
+                aria-hidden="true"
+                className={cn(
+                  "size-3.5 shrink-0",
+                  hasEvidence ? "text-success" : "text-muted-foreground",
+                )}
+              />
+            }
+            label="প্রমাণ"
+            value={evidenceLabel}
+            valueClassName={hasEvidence ? "text-success" : undefined}
           />
         </div>
       </div>

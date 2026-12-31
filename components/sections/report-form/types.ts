@@ -262,6 +262,8 @@ export const STEP_FIELDS: ReadonlyArray<ReadonlyArray<keyof ReportSubmitInput>> 
     "title",
     "category",
     "institutionName",
+    "institutionNameUnknown",
+    "area",
     "officeName",
     "incidentDate",
     "incidentDatePrecision",

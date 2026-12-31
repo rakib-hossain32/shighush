@@ -1,22 +1,17 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import {
   FileText,
   MapPinned,
   Building2,
   ShieldCheck,
-  ArrowUpRight,
-  Sparkles,
 } from "lucide-react";
 import { formatBnPercent, toBnDigits } from "@/lib/format";
 import type { Statistics } from "@/services/_shared/types";
 import { DataError } from "@/components/data-state";
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { CardIconTile, CtaLink, HomeEmptyState, HomeSection, SectionHeading, homeCardClassName } from "./home-shared";
-import { SectionContainer } from "@/components/sections/shared/section-primitives";
+import { CardIconTile, HomeEmptyState, homeCardClassName } from "./home-shared";
 
 // Animated counter component with smooth easing and Bengali numeral translation
 function CountUp({
@@ -34,7 +29,9 @@ function CountUp({
   suffix?: string;
   padZero?: boolean;
 }) {
-  const [count, setCount] = useState(start);
+  // SSR/no-JS/crawler view must show the real value, never ০: start from
+  // `end` and only replay the count-up as progressive enhancement.
+  const [count, setCount] = useState(end);
   const ref = useRef<HTMLSpanElement>(null);
   const hasAnimated = useRef(false);
 
@@ -48,8 +45,6 @@ function CountUp({
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     if (prefersReducedMotion) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setCount(end);
       return;
     }
 
@@ -57,6 +52,7 @@ function CountUp({
       (entries) => {
         if (entries[0].isIntersecting && !hasAnimated.current) {
           hasAnimated.current = true;
+          setCount(start);
           const startTime = performance.now();
 
           const animate = (now: number) => {
@@ -87,11 +83,16 @@ function CountUp({
   const rawNumberStr = padZero && count < 10 ? `0${count}` : String(count);
   const bnNumber = toBnDigits(rawNumberStr);
 
+  const realValue = `${prefix}${toBnDigits(
+    padZero && end < 10 ? `0${end}` : String(end),
+  )}${suffix}`;
   return (
-    <span ref={ref} className="tabular-nums">
-      {prefix}
-      {bnNumber}
-      {suffix}
+    <span ref={ref} className="tabular-nums" aria-label={realValue}>
+      <span aria-hidden="true">
+        {prefix}
+        {bnNumber}
+        {suffix}
+      </span>
     </span>
   );
 }
@@ -118,7 +119,7 @@ function buildStats(statistics: Statistics): HomeStat[] {
     {
       target: totals.reports,
       suffix: "টি",
-      label: "প্রকাশিত নাগরিক রিপোর্ট",
+      label: "গত ৩০ দিনে প্রকাশিত রিপোর্ট",
       category: "নাগরিক রিপোর্ট",
       description: "মডারেশন শেষে প্রকাশিত প্রতিবেদন — অপ্রকাশিত রিপোর্ট এই সংখ্যায় নেই",
       icon: FileText,
@@ -146,14 +147,22 @@ function buildStats(statistics: Statistics): HomeStat[] {
       badge: "প্রতিষ্ঠান রেকর্ড",
     },
     {
-      target: evidenceRate,
-      suffix: "%",
-      label: "প্রমাণ সংযুক্তির হার",
+      // A % on a handful of reports misleads: below 10, show the count
+      // with its denominator instead of a rate.
+      target:
+        totals.reports >= 10 ? evidenceRate : totals.evidenceAttachedReports,
+      suffix: totals.reports >= 10 ? "%" : "টি",
+      label:
+        totals.reports >= 10
+          ? "প্রমাণ সংযুক্তির হার"
+          : "প্রমাণ সংযুক্ত রিপোর্ট",
       category: "যাচাই সূচক",
       description:
         totals.reports > 0
-          ? `প্রকাশিত রিপোর্টের ${formatBnPercent(totals.evidenceAttachedReports / totals.reports)}-এ প্রমাণ সংযুক্ত আছে`
-          : "প্রকাশিত রিপোর্ট জমা হলে এই হার হিসাব করা হবে",
+          ? totals.reports >= 10
+            ? `গত ৩০ দিনের প্রকাশিত রিপোর্টের ${formatBnPercent(totals.evidenceAttachedReports / totals.reports)}-এ প্রমাণ সংযুক্ত আছে`
+            : `গত ৩০ দিনের ${toBnDigits(totals.reports)}টি প্রকাশিত রিপোর্টের মধ্যে ${toBnDigits(totals.evidenceAttachedReports)}টিতে প্রমাণ সংযুক্ত আছে`
+          : "প্রকাশিত রিপোর্ট জমা হলে এই হিসাব দেখানো হবে",
       icon: ShieldCheck,
       accent: "border-success/40 text-success dark:text-success",
       badge: "প্রমাণভিত্তিক",
@@ -161,47 +170,20 @@ function buildStats(statistics: Statistics): HomeStat[] {
   ];
 }
 
-export function StatisticsSection({
+/** Counter strip (গত ৩০ দিন) — inside the merged data explorer (০৬). */
+export function StatisticsCounters({
   statistics,
 }: {
   statistics: Statistics | null;
 }) {
   const statsData = statistics ? buildStats(statistics) : [];
   return (
-    <HomeSection id="statistics" tone="card-strong" className="lg:py-24">
-      <SectionContainer>
-        {/* Section Header */}
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-          <div className="max-w-2xl">
-            <SectionHeading
-              icon={Sparkles}
-              eyebrow="০২ — শিবচরের নাগরিক ডেটা ড্যাশবোর্ড"
-              title="সংখ্যায় তুলে ধরা বাস্তব চিত্র।"
-              description="শিবচরের বিভিন্ন ইউনিয়ন থেকে জমা হওয়া নাগরিক অভিযোগ, সেবা ভোগান্তি ও দাপ্তরিক অনিয়মের তথ্যভিত্তিক পরিসংখ্যান।"
-            />
-          </div>
-
-          <div className="shrink-0">
-            <Button asChild variant="outline">
-              <Link href="/statistics">
-                <span>পূর্ণাঙ্গ তুলনামূলক বিশ্লেষণ</span>
-                <ArrowUpRight className="size-4" />
-              </Link>
-            </Button>
-          </div>
-        </div>
-
+    <>
         {statistics === null ? (
           <div className="mt-8 sm:mt-10">
             <DataError
               title="পরিসংখ্যান এখন লোড করা যাচ্ছে না"
               message="সার্ভারের সঙ্গে সংযোগ করা যায়নি, তাই কোনো সংখ্যা দেখানো হচ্ছে না। অনুমানভিত্তিক সংখ্যা প্রকাশ করা হয় না।"
-              action={
-                <CtaLink href="/statistics" size="sm" className="text-xs">
-                  পরিসংখ্যান পাতায় যান
-                  <ArrowUpRight aria-hidden="true" className="size-3.5" />
-                </CtaLink>
-              }
             />
           </div>
         ) : (
@@ -277,29 +259,6 @@ export function StatisticsSection({
             message="এখনো কোনো রিপোর্ট প্রকাশিত হয়নি — প্রকাশিত রিপোর্ট জমা হলেই সংখ্যাগুলো হালনাগাদ হবে।"
           />
         ) : null}
-
-        {/* Section Bottom Assurance Banner */}
-        <div className="mt-8 flex flex-col items-start justify-between gap-4 border border-dashed border-border bg-muted/40 p-4 sm:flex-row sm:items-center sm:p-5">
-          <div className="flex items-center gap-3">
-            <span className="grid size-6 shrink-0 place-items-center rounded-full bg-primary/20 text-xs font-bold text-primary">
-              i
-            </span>
-            <p className="text-xs sm:text-sm text-muted-foreground">
-              <strong className="text-foreground">তথ্যসূত্র ও যাচাই:</strong>{" "}
-              প্রতিটি সংখ্যা নাগরিক প্রতিবেদনের ওপর ভিত্তি করে সংকলিত; এটি কোনো
-              আদালতের চূড়ান্ত আইনি রায় নয়।
-            </p>
-          </div>
-          <Button
-            asChild
-            variant="link"
-            size="xs"
-            className="h-auto shrink-0 px-0 whitespace-nowrap"
-          >
-            <Link href="/methodology">যাচাই পদ্ধতি পড়ুন →</Link>
-          </Button>
-        </div>
-      </SectionContainer>
-    </HomeSection>
+    </>
   );
 }

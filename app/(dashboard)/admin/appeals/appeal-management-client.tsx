@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { FileX } from "lucide-react";
-import { AppealDetailSheet, AppealFilters, AppealStats, AppealsTable } from "@/components/admin/appeals";
+import { AppealDetailSheet, AppealFilters, AppealStats, AppealsTable, type AppealCounts } from "@/components/admin/appeals";
 import { Pagination } from "@/components/pagination";
 import { getAppealDetailAction, updateAppealStatusAction } from "./actions";
 import { toast } from "sonner";
@@ -14,10 +14,12 @@ import type { AppealDecisionStatus } from "./actions";
 interface AppealManagementClientProps {
   appeals: Appeal[];
   meta: PaginationMeta;
+  counts: AppealCounts;
 }
 
-export function AppealManagementClient({ appeals, meta }: AppealManagementClientProps) {
+export function AppealManagementClient({ appeals, meta, counts }: AppealManagementClientProps) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [selectedAppeal, setSelectedAppeal] = useState<Appeal | null>(null);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
 
@@ -33,8 +35,8 @@ export function AppealManagementClient({ appeals, meta }: AppealManagementClient
     });
   };
 
-  const handleStatusUpdate = async (appealId: string, status: AppealDecisionStatus, resolution?: string) => {
-    const result = await updateAppealStatusAction(appealId, status, resolution);
+  const handleStatusUpdate = async (appealId: string, status: AppealDecisionStatus, resolution?: string, reportAction?: "remove" | "redact_review" | "none") => {
+    const result = await updateAppealStatusAction(appealId, status, resolution, reportAction);
     
     if (result.success) {
       toast.success(result.message);
@@ -51,7 +53,7 @@ export function AppealManagementClient({ appeals, meta }: AppealManagementClient
   return (
     <TooltipProvider><>
       {/* Stats Cards */}
-      <AppealStats appeals={appeals} total={meta.total} />
+      <AppealStats counts={counts} />
 
       {/* Filters */}
       <AppealFilters />
@@ -79,6 +81,7 @@ export function AppealManagementClient({ appeals, meta }: AppealManagementClient
               <Pagination
                 basePath="/admin/appeals"
                 meta={meta}
+                params={Object.fromEntries(searchParams.entries())}
                 showSinglePage={false}
               />
             </div>
@@ -91,7 +94,7 @@ export function AppealManagementClient({ appeals, meta }: AppealManagementClient
         appeal={selectedAppeal}
         open={isSheetOpen}
         onOpenChange={setIsSheetOpen}
-        onStatusUpdate={async (id, status, resolution) => Boolean(await handleStatusUpdate(id, status, resolution))}
+        onStatusUpdate={async (id, status, resolution, reportAction) => Boolean(await handleStatusUpdate(id, status, resolution, reportAction))}
       />
     </></TooltipProvider>
   );

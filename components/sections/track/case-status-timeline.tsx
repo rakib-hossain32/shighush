@@ -13,9 +13,14 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CardContent, CardDescription } from "@/components/ui/card";
 import {
+  PUBLIC_REPORT_STATUSES,
+  REPORT_CATEGORY_META,
   REPORT_STATUS_META,
   VERIFICATION_LEVEL_META,
+  type ReportCategory,
 } from "@/lib/domain/enums";
+import { areaName } from "@/lib/domain/geo";
+import { TrackMessageReply } from "./track-message-reply";
 import type { CaseTrackResult } from "@/services/reports/reports.service";
 import { DashedEmpty, Eyebrow, MutedText, PanelFooter, PanelHeader, PanelTitle, SectionCard } from "@/components/sections/shared/section-primitives";
 
@@ -97,8 +102,8 @@ export function CaseStatusTimeline({ report }: { report: CaseTrackResult }) {
           </div>
 
           <CardDescription className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-            <span>বিভাগ: <strong className="text-foreground">{report.category}</strong></span>
-            <span>এলাকা: <strong className="text-foreground">{report.area}</strong></span>
+            <span>বিভাগ: <strong className="text-foreground">{REPORT_CATEGORY_META[report.category as ReportCategory]?.label ?? report.category}</strong></span>
+            <span>এলাকা: <strong className="text-foreground">{areaName(report.area)}</strong></span>
             <span>বর্তমান অবস্থা: <strong className="text-primary">{statusMeta.label}</strong></span>
           </CardDescription>
         </PanelHeader>
@@ -196,15 +201,62 @@ export function CaseStatusTimeline({ report }: { report: CaseTrackResult }) {
               </div>
             ) : null}
 
-            <div className="space-y-1.5 border-2 border-border bg-secondary/20 p-3.5">
-              <div className="flex items-center justify-between text-[13px] text-muted-foreground">
-                <span className="font-semibold text-foreground">মডারেশন ডেস্ক (স্বয়ংক্রিয়)</span>
-                <span>{formatDateBn(report.submittedAt)}</span>
+            {report.messages.length > 0 ? (
+              <ol aria-live="polite" className="space-y-2.5">
+                {[...report.messages]
+                  .sort((a, b) => a.at.localeCompare(b.at))
+                  .map((message, index) => (
+                    <li
+                      className={
+                        message.from === "moderator"
+                          ? "space-y-1.5 border-2 border-foreground bg-secondary/40 p-3.5 shadow-hard-sm"
+                          : "space-y-1.5 border-2 border-border bg-background p-3.5"
+                      }
+                      key={message.id || `${message.from}-${message.at}-${index}`}
+                    >
+                      <div className="flex items-center justify-between gap-2 text-[13px] text-muted-foreground">
+                        <span className="font-semibold text-foreground">
+                          {message.from === "moderator"
+                            ? "মডারেটর"
+                            : "আপনার উত্তর"}
+                        </span>
+                        {message.at ? <span>{formatDateBn(message.at)}</span> : null}
+                      </div>
+                      <p className="text-sm leading-relaxed whitespace-pre-wrap text-foreground/90">
+                        {message.body}
+                      </p>
+                    </li>
+                  ))}
+              </ol>
+            ) : (
+              <div className="space-y-1.5 border-2 border-border bg-secondary/20 p-3.5">
+                <p className="text-xs leading-relaxed text-foreground/90">
+                  {report.enableAnonymousInbox
+                    ? "মডারেটরের কাছ থেকে এখনো কোনো বার্তা আসেনি। অতিরিক্ত তথ্য প্রয়োজন হলে বার্তাটি এখানেই দেখা যাবে এবং এখান থেকেই উত্তর দিতে পারবেন।"
+                    : "জমা দেওয়ার সময় গোপন Inbox বন্ধ রাখা হয়েছিল, তাই মডারেটর এই কেসে বার্তা পাঠাতে পারবেন না। অবস্থার পরিবর্তন উপরের সময়রেখায় দেখা যাবে।"}
+                </p>
               </div>
-              <p className="text-xs leading-relaxed text-foreground/90">
-                আপনার প্রতিবেদনটি পর্যালোচনা তালিকায় অন্তর্ভুক্ত হয়েছে। স্ট্যাটাস আপডেট এখানে স্বয়ংক্রিয়ভাবে দৃশ্যমান হবে।
-              </p>
-            </div>
+            )}
+
+            {currentStatus === "needs_info" ? (
+              <Alert variant="warning">
+                <ShieldAlert className="size-4" />
+                <AlertTitle className="text-xs font-bold">
+                  আপনার উত্তর প্রয়োজন
+                </AlertTitle>
+                <AlertDescription className="mt-1 text-[13px] leading-relaxed">
+                  মডারেটর অতিরিক্ত তথ্য চেয়েছেন। উপরের বার্তাটি পড়ে নিচে
+                  উত্তর পাঠান — উত্তর না পেলে পর্যালোচনা এগোতে পারবে না।
+                </AlertDescription>
+              </Alert>
+            ) : null}
+
+            {report.enableAnonymousInbox || currentStatus === "needs_info" ? (
+              <TrackMessageReply
+                caseId={report.caseId}
+                needsInfo={currentStatus === "needs_info"}
+              />
+            ) : null}
 
             <p className="text-[13px] text-muted-foreground">
               এই পাতা শুধু আপনার Case ID ও Secret Token দিয়েই খোলা যায়। টোকেনটি কারও সঙ্গে শেয়ার করবেন না।
@@ -212,20 +264,41 @@ export function CaseStatusTimeline({ report }: { report: CaseTrackResult }) {
           </CardContent>
         </SectionCard>
 
-        {/* Security & Action reminder */}
-        <Alert variant="info">
-          <ShieldAlert className="size-4 text-primary" />
-          <AlertTitle className="text-xs font-bold">
-            সংশোধনী প্রয়োজন?
-          </AlertTitle>
-          <AlertDescription className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
-            যদি আপনার দাখিল করা তথ্যে কোনো ভুল থাকে বা আপনি কোনো ভুলবশত ব্যক্তিগত তথ্য জমা দিয়ে থাকেন, তবে দ্রুত{" "}
-            <Link href="/appeal" className="font-bold text-primary underline">
-              আপিল বা সংশোধনী ডেস্কে
-            </Link>{" "}
-            অনুরোধ পাঠান।
-          </AlertDescription>
-        </Alert>
+        {/* Appeal is only accepted for publicly visible reports; showing the
+            CTA earlier guaranteed a confusing failure (audit 08-F2). */}
+        {(PUBLIC_REPORT_STATUSES as readonly string[]).includes(
+          currentStatus,
+        ) ? (
+          <Alert variant="info">
+            <ShieldAlert className="size-4 text-primary" />
+            <AlertTitle className="text-xs font-bold">
+              সংশোধনী বা আপিল প্রয়োজন?
+            </AlertTitle>
+            <AlertDescription className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
+              প্রকাশিত নথিতে ভুল থাকলে বা ভুলবশত ব্যক্তিগত তথ্য থেকে গেলে{" "}
+              <Link
+                href={`/appeal?caseId=${encodeURIComponent(report.caseId)}`}
+                className="font-bold text-primary underline"
+              >
+                আপিল বা সংশোধনী ডেস্কে
+              </Link>{" "}
+              অনুরোধ পাঠান — আপনার Case ID সেখানে আগে থেকেই বসানো থাকবে।
+            </AlertDescription>
+          </Alert>
+        ) : (
+          <Alert variant="info">
+            <ShieldAlert className="size-4 text-primary" />
+            <AlertTitle className="text-xs font-bold">
+              তথ্যে ভুল থাকলে
+            </AlertTitle>
+            <AlertDescription className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
+              নথিটি এখনো প্রকাশিত হয়নি, তাই আপিলের প্রয়োজন নেই।
+              {report.enableAnonymousInbox || currentStatus === "needs_info"
+                ? " সংশোধন বা ব্যক্তিগত তথ্য সরানোর অনুরোধ উপরের বার্তা-বাক্সে মডারেটরকে পাঠান।"
+                : " গোপন Inbox বন্ধ থাকায় এখান থেকে সংশোধনের অনুরোধ পাঠানো যাচ্ছে না; প্রকাশের পর আপিলের সুযোগ এখানেই দেখা যাবে।"}
+            </AlertDescription>
+          </Alert>
+        )}
       </div>
     </div>
   );

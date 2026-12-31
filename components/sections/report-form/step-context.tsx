@@ -210,6 +210,7 @@ export function StepContext() {
                 form.setValue("institutionName", "", { shouldValidate: true });
                 form.setValue("institutionId", undefined);
                 form.setValue("institutionSlug", undefined);
+                form.setValue("area", "unknown");
               }
             },
           })}

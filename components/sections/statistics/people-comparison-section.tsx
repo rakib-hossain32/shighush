@@ -5,8 +5,16 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Eyebrow, SectionCard } from "@/components/sections/shared/section-primitives";
+import { formatBnNumber } from "@/lib/format";
+import type { Statistics } from "@/services/_shared/types";
 
-export function PeopleComparisonSection() {
+export function PeopleComparisonSection({
+  statistics,
+}: {
+  statistics?: Statistics;
+}) {
+  const peopleCount = statistics?.totals.people;
+  const responsesCount = statistics?.totals.responses;
   return (
     <SectionCard flush>
       <div className="border-b-2 border-border bg-card p-4 sm:p-6">
@@ -17,7 +25,7 @@ export function PeopleComparisonSection() {
             </span>
             <div>
               <Eyebrow>
-                PERSONNEL & INTEGRITY BENCHMARKS
+                ব্যক্তি ও জবাবদিহিতা
               </Eyebrow>
               <h3 className="font-heading text-lg font-extrabold break-words text-foreground sm:text-xl">
                 ব্যক্তি সংক্রান্ত রিপোর্ট ও দায়িত্বশীলতার মানদণ্ড
@@ -42,6 +50,18 @@ export function PeopleComparisonSection() {
             <p className="text-xs text-muted-foreground leading-relaxed">
               নাম প্রকাশের নীতিগত শর্ত পূরণ না হলে কোনো ব্যক্তির নাম এই প্ল্যাটফর্মে দেখানো হয় না। ভুল তথ্যের ক্ষেত্রে সংশোধনী ও আপিলের পথ খোলা আছে।
             </p>
+
+            {(peopleCount !== undefined || responsesCount !== undefined) && (
+              <p className="text-sm font-bold text-foreground">
+                {peopleCount !== undefined &&
+                  `অনুমোদিত ব্যক্তি-রেকর্ড: ${formatBnNumber(peopleCount)}টি`}
+                {peopleCount !== undefined && responsesCount !== undefined
+                  ? " · "
+                  : ""}
+                {responsesCount !== undefined &&
+                  `প্রতিষ্ঠানের প্রকাশিত জবাব: ${formatBnNumber(responsesCount)}টি`}
+              </p>
+            )}
 
             <Alert className="mt-4">
               <ShieldAlert aria-hidden="true" />

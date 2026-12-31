@@ -8,6 +8,7 @@ import {
   toNonNegativeInt,
 } from "@/services/_shared/envelope";
 import { adaptPersonCandidate, adaptPublicReport } from "@/lib/api/adapters";
+import { parseMetrics } from "@/services/_shared/metrics";
 import { PUBLIC_REPORT_STATUSES, type NameVisibility } from "@/lib/domain/enums";
 import type {
   ApiListResponse,
@@ -34,22 +35,45 @@ function adaptPerson(value: unknown, options: { staff?: boolean } = {}): PublicP
   // Public adaptation is fail-closed; the staff registry view may show
   // the recorded name because it never leaves the authenticated admin.
   const nameVisible = options.staff === true || nameVisibility !== "hidden";
-  const institution = asRecord(person.institution);
   const reportsRaw = Array.isArray(person.reports) ? person.reports : [];
+  // Institution arrives as a populated object (`institution` or a
+  // populated `institutionId`), as flat name/slug fields, or as a plain
+  // name string — accept all, since the card/detail are designed around
+  // showing it and the old single-shape read silently dropped it.
+  const institutionRecord =
+    asRecord(person.institution) ?? asRecord(person.institutionId);
+  const institutionName =
+    pickString(institutionRecord, "nameBn", "name") ??
+    pickString(person, "institutionName") ??
+    (typeof person.institution === "string" && person.institution.trim() !== ""
+      ? person.institution
+      : undefined);
+  const institution = institutionName
+    ? {
+        id:
+          pickString(institutionRecord, "id", "_id") ??
+          (typeof person.institutionId === "string" ? person.institutionId : ""),
+        nameBn: institutionName,
+        slug:
+          pickString(institutionRecord, "slug") ??
+          pickString(person, "institutionSlug") ??
+          "",
+        nameEn: pickString(institutionRecord, "nameEn"),
+        area:
+          pickString(institutionRecord, "area") ??
+          pickString(asRecord(institutionRecord?.location), "area"),
+      }
+    : undefined;
 
   return {
     id: pickString(person, "id", "_id") ?? "",
     slug: pickString(person, "slug") ?? "",
     fullName: nameVisible ? pickString(person, "fullName", "name") : undefined,
     nameVisibility,
-    designation: nameVisible ? pickString(person, "designation") : undefined,
-    institution: institution
-      ? {
-          id: pickString(institution, "id", "_id") ?? "",
-          nameBn: pickString(institution, "nameBn", "name") ?? "",
-          slug: pickString(institution, "slug") ?? "",
-        }
+    designation: nameVisible
+      ? pickString(person, "designation", "title", "position")
       : undefined,
+    institution,
     publicNote: nameVisible ? pickString(person, "publicNote") : undefined,
     sourceLinks: Array.isArray(person.sourceLinks)
       ? person.sourceLinks.filter(
@@ -63,6 +87,34 @@ function adaptPerson(value: unknown, options: { staff?: boolean } = {}): PublicP
       .filter((report) =>
         (PUBLIC_REPORT_STATUSES as readonly string[]).includes(report.status),
       ),
+    metrics: parseMetrics(person),
+    institutionsInvolved: Array.isArray(person.institutionsInvolved)
+      ? person.institutionsInvolved
+          .map((entry) => {
+            const item = asRecord(entry);
+            const name = pickString(item, "name", "nameBn");
+            return item && name
+              ? {
+                  name,
+                  slug: pickString(item, "slug"),
+                  linked: item.linked === true,
+                  count: toNonNegativeInt(item.count),
+                }
+              : null;
+          })
+          .filter((item): item is NonNullable<typeof item> => item !== null)
+      : undefined,
+    areasInvolved: Array.isArray(person.areasInvolved)
+      ? person.areasInvolved
+          .map((entry) => {
+            const item = asRecord(entry);
+            const area = pickString(item, "area");
+            return item && area
+              ? { area, count: toNonNegativeInt(item.count) }
+              : null;
+          })
+          .filter((item): item is NonNullable<typeof item> => item !== null)
+      : undefined,
   };
 }
 

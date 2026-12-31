@@ -37,6 +37,7 @@ import { MetaBadge, StatusBadge } from "@/components/ui/status-badge";
 import {
   REPORT_CATEGORY_META,
   REPORT_STATUS_META,
+  VERIFICATION_LEVEL_META,
 } from "@/lib/domain/enums";
 import { areaName } from "@/lib/domain/geo";
 import { officeNameBn } from "@/lib/domain/office-name";
@@ -275,6 +276,7 @@ export function AdminReportsTable({
               <AdminTableHead className="pl-4">শিরোনাম ও প্রতিষ্ঠান</AdminTableHead>
               <AdminTableHead>প্রশাসনিক এলাকা</AdminTableHead>
               <AdminTableHead>ধরন</AdminTableHead>
+              <AdminTableHead>প্রমাণ / যাচাই</AdminTableHead>
               <AdminTableHead>গোপনীয়তা (PII)</AdminTableHead>
               <AdminTableHead>অর্থ</AdminTableHead>
               <AdminTableHead>দায়িত্বে</AdminTableHead>
@@ -370,6 +372,24 @@ export function AdminReportsTable({
                     ) : (
                       <span className="text-xs text-muted-foreground">{report.category}</span>
                     )}
+                  </AdminTableCell>
+
+                  {/* Evidence + verification: prioritise corroborated cases */}
+                  <AdminTableCell>
+                    <span className="flex flex-col items-start gap-1">
+                      <span className="text-xs font-bold">
+                        {(report.evidence?.length ?? 0) > 0
+                          ? `${formatBnNumber(report.evidence.length)}টি প্রমাণ`
+                          : (report.publicEvidenceCount ?? 0) > 0
+                            ? `${formatBnNumber(report.publicEvidenceCount ?? 0)}টি প্রকাশ্য প্রমাণ`
+                            : "প্রমাণ নেই"}
+                      </span>
+                      <MetaBadge
+                        meta={VERIFICATION_LEVEL_META[report.verificationLevel]}
+                        short
+                        size="sm"
+                      />
+                    </span>
                   </AdminTableCell>
 
                   {/* Privacy / PII Findings */}

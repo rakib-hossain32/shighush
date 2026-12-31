@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 
 import { REPORT_CATEGORY_META } from "@/lib/domain/enums";
-import { areaName } from "@/lib/domain/geo";
+import { AREAS, areaName } from "@/lib/domain/geo";
 import { formatBnNumber, formatBnPercent } from "@/lib/format";
 import type { Statistics } from "@/services/_shared/types";
 import { Eyebrow, MutedText, RowTitle, SectionCard, StrongText } from "@/components/sections/shared/section-primitives";
@@ -19,6 +19,12 @@ export function UnionComparisonSection({
   const areas = statistics.byArea.slice(0, 8);
   const total = statistics.totals.reports;
   const max = areas[0]?.count ?? 0;
+  const shownCount = areas.reduce((sum, area) => sum + area.count, 0);
+  const restAreas = statistics.byArea.slice(8);
+  const restCount = restAreas.reduce((sum, area) => sum + area.count, 0);
+  const canonicalWithReports = statistics.byArea.filter(
+    (row) => row.count > 0 && AREAS.some((area) => area.slug === row.area),
+  ).length;
 
   return (
     <SectionCard flush>
@@ -28,7 +34,7 @@ export function UnionComparisonSection({
             <div className="flex items-center gap-1.5">
               <BarChart3 aria-hidden="true" className="size-4 text-primary" />
               <Eyebrow>
-                Area breakdown
+                এলাকাভিত্তিক বিভাজন
               </Eyebrow>
             </div>
             <h3 className="mt-1 font-heading text-lg font-extrabold break-words text-foreground sm:text-xl">
@@ -49,7 +55,9 @@ export function UnionComparisonSection({
         </div>
         <MutedText size="small" className="mt-1">
           কোন এলাকায় কতগুলো প্রকাশিত রিপোর্ট আছে। এটি এলাকার নৈতিক বা আইনি
-          রায় নয় — রিপোর্ট দাখিলের চিত্র মাত্র।
+          রায় নয় — রিপোর্ট দাখিলের চিত্র মাত্র।{" "}
+          {statistics.byArea.length > 0 &&
+            `${formatBnNumber(AREAS.length)}টি এলাকার মধ্যে ${formatBnNumber(canonicalWithReports)}টিতে এই সময়সীমায় রিপোর্ট আছে।`}
         </MutedText>
       </div>
 
@@ -77,7 +85,12 @@ export function UnionComparisonSection({
                   <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                     <MapPin aria-hidden="true" className="size-3.5 text-primary" />
                     <RowTitle>
-                      {areaName(item.area)}
+                      <Link
+                        className="transition-colors hover:text-primary hover:underline"
+                        href={`/reports?area=${encodeURIComponent(item.area)}`}
+                      >
+                        {areaName(item.area)}
+                      </Link>
                     </RowTitle>
                     {item.topCategory ? (
                       <span className="text-xs text-muted-foreground">
@@ -100,6 +113,18 @@ export function UnionComparisonSection({
               </div>
             );
           })
+        )}
+        {restAreas.length > 0 && (
+          <p className="text-xs text-muted-foreground">
+            শীর্ষ {formatBnNumber(areas.length)}টি এলাকা দেখানো হচ্ছে (
+            {formatBnNumber(shownCount)}টি রিপোর্ট)। বাকি{" "}
+            {formatBnNumber(restAreas.length)}টি এলাকায় আরও{" "}
+            {formatBnNumber(restCount)}টি রিপোর্ট আছে —{" "}
+            <Link className="font-bold text-primary hover:underline" href="/map">
+              ম্যাপে সব এলাকা দেখুন
+            </Link>
+            ।
+          </p>
         )}
       </div>
     </SectionCard>

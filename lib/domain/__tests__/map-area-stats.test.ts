@@ -200,7 +200,7 @@ describe("buildMapAnalytics breakdown fallbacks", () => {
     expect(area.verifiedRate).toBeNull();
   });
 
-  test("a hotspot tie resolves deterministically to AREAS order", () => {
+  test("a hotspot tie is not presented as a finding", () => {
     const result = buildMapAnalytics({
       areas: [
         { area: "kutubpur", total: 6 },
@@ -208,7 +208,19 @@ describe("buildMapAnalytics breakdown fallbacks", () => {
       ],
       total: 12,
     });
-    // nilkhi precedes kutubpur in AREAS, whichever order rows arrive in.
-    expect(result.topHotspot?.slug).toBe("nilkhi");
+    expect(result.topHotspot).toBeNull();
+    expect(result.tiedTopCount).toBe(2);
+  });
+
+  test("unmapped reports reconcile the grand total", () => {
+    const result = buildMapAnalytics({
+      areas: [
+        { area: "nilkhi", total: 3 },
+        { area: "unknown", total: 2 },
+      ],
+      total: 5,
+    });
+    expect(result.unmappedReports).toBe(2);
+    expect(result.areasWithReports).toBe(1);
   });
 });

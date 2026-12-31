@@ -1,6 +1,6 @@
 import "server-only";
 import { apiRequest } from "@/services/_shared/server-api-client";
-import { parseDataRecord, parseListEnvelope } from "@/services/_shared/envelope";
+import { asRecord, parseDataRecord, parseListEnvelope, pickString } from "@/services/_shared/envelope";
 import { adaptAppeal } from "@/lib/api/adapters";
 import type { AppealReason, AppealStatus } from "@/lib/domain/enums";
 import type {
@@ -15,7 +15,7 @@ import type {
  *   reason: incorrect_info | privacy_risk | institution_response | other
  *   status: received | in_review | upheld | rejected
  *   create body: { caseId, reason, description, contactEmail? }
- *   decision body: { status: in_review|upheld|rejected, resolution? }
+ *   decision body: { status: in_review|upheld|rejected, resolution?, reportAction? }
  * Legacy backend spellings in responses are normalised by adaptAppeal.
  */
 export type AppealListParams = {
@@ -72,13 +72,36 @@ export async function submitAppeal(
   return { success: true, data: adaptAppeal(parseDataRecord(response)) };
 }
 
+export type AppealDecisionResult = Appeal & {
+  /** Backend mail outcome: sent | failed | not_configured | skipped_no_recipient. */
+  notification?: string;
+  /** Report status change the decision caused, when the backend reports it. */
+  reportEffect?: { from: string; to: string } | null;
+};
+
 export async function updateAppealStatus(
   appealId: string,
-  payload: { status: "in_review" | "upheld" | "rejected"; resolution?: string },
-): Promise<ApiSuccessResponse<Appeal>> {
+  payload: {
+    status: "in_review" | "upheld" | "rejected";
+    resolution?: string;
+    /** Only with upheld; backend rejects it otherwise. */
+    reportAction?: "remove" | "redact_review" | "none";
+  },
+): Promise<ApiSuccessResponse<AppealDecisionResult>> {
   const response = await apiRequest<unknown>(
     `appeals/${encodeURIComponent(appealId)}/status`,
     { method: "PATCH", body: payload, revalidate: false, includeSession: true },
   );
-  return { success: true, data: adaptAppeal(parseDataRecord(response)) };
+  const record = parseDataRecord(response);
+  const effect = asRecord(record?.reportEffect);
+  return {
+    success: true,
+    data: {
+      ...adaptAppeal(record),
+      notification: pickString(record, "notification"),
+      reportEffect: effect
+        ? { from: pickString(effect, "from") ?? "", to: pickString(effect, "to") ?? "" }
+        : null,
+    },
+  };
 }

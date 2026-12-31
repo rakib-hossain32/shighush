@@ -74,3 +74,52 @@ describe("getAdminPeople", () => {
     expect(mockApi.mock.calls[1][1]?.query).toEqual({ visibility: "redacted" });
   });
 });
+
+describe("people institution + metrics", () => {
+  test("populated institutionId, flat name, and metrics all resolve", async () => {
+    mockApi.mockResolvedValue({
+      success: true,
+      data: [
+        {
+          id: "1",
+          slug: "a",
+          name: "ব্যক্তি ক",
+          nameVisibility: "published",
+          designation: "কর্মকর্তা",
+          institutionId: { id: "i1", nameBn: "উপজেলা পরিষদ", slug: "upazila" },
+          reportCount: 5,
+          metrics: {
+            totalReports: 5,
+            recentReports: 2,
+            evidenceRate: 0.6,
+            byCategory: [{ category: "bribery", count: 5 }],
+            money: { requested: 20000, paid: 10000, median: 5000 },
+          },
+        },
+        {
+          id: "2",
+          slug: "b",
+          name: "ব্যক্তি খ",
+          nameVisibility: "published",
+          institutionName: "ভূমি অফিস",
+          institutionSlug: "land-office",
+          reportCount: 1,
+        },
+      ],
+      meta: { page: 1, limit: 20, total: 2, totalPages: 1 },
+    });
+    const result = await getPeople();
+    expect(result.data[0].institution).toMatchObject({
+      nameBn: "উপজেলা পরিষদ",
+      slug: "upazila",
+    });
+    expect(result.data[0].metrics?.recentReports).toBe(2);
+    expect(result.data[0].metrics?.money?.paid).toBe(10000);
+    expect(result.data[1].institution).toMatchObject({
+      nameBn: "ভূমি অফিস",
+      slug: "land-office",
+    });
+    // No aggregate sent for the second person beyond the count.
+    expect(result.data[1].metrics?.evidenceRate).toBeUndefined();
+  });
+});

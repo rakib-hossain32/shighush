@@ -60,13 +60,26 @@ export default async function AdminAppealsPage({ searchParams }: AppealsPageProp
     );
   }
 
-  const pending = appeals.filter(
-    (appeal) => appeal.status === "received" || appeal.status === "in_review"
-  ).length;
-
-  const priority = appeals.filter(
-    (appeal) => appeal.reason === "privacy_risk" && (appeal.status === "received" || appeal.status === "in_review")
-  ).length;
+  // True totals via limit:1 meta queries — page-local counts understated
+  // urgent privacy appeals once the list passed one page.
+  const countOf = async (params: Parameters<typeof getAppeals>[0]) => {
+    try {
+      const res = await getAppeals({ ...params, page: 1, limit: 1 });
+      return res.meta?.total ?? res.data.length;
+    } catch {
+      return null;
+    }
+  };
+  const [receivedCount, inReviewCount, urgentCount] = await Promise.all([
+    countOf({ status: "received" }),
+    countOf({ status: "in_review" }),
+    countOf({ status: ["received", "in_review"], reason: "privacy_risk" }),
+  ]);
+  const pending =
+    receivedCount === null || inReviewCount === null
+      ? null
+      : receivedCount + inReviewCount;
+  const priority = urgentCount;
 
   return (
     <div className="space-y-6">
@@ -74,13 +87,13 @@ export default async function AdminAppealsPage({ searchParams }: AppealsPageProp
       <AdminPageHeader
         actions={
           <div className="flex items-center gap-2">
-            {priority > 0 && (
+            {priority !== null && priority > 0 && (
               <div className="inline-flex items-center gap-1.5 border-2 border-destructive bg-destructive text-destructive-foreground px-3 py-1.5 text-xs font-bold shadow-[2px_2px_0_rgba(0,0,0,0.2)]">
                 <Shield className="size-3.5" />
                 <span>{priority}টি জরুরি</span>
               </div>
             )}
-            {pending > 0 && (
+            {pending !== null && pending > 0 && (
               <div className="inline-flex items-center gap-1.5 border-2 border-warning bg-warning dark:bg-warning/30 text-warning-foreground dark:text-warning-foreground px-3 py-1.5 text-xs font-bold shadow-[2px_2px_0_rgba(0,0,0,0.1)]">
                 <AlertTriangle className="size-3.5" />
                 <span>{pending}টি অপেক্ষমাণ</span>
@@ -88,12 +101,12 @@ export default async function AdminAppealsPage({ searchParams }: AppealsPageProp
             )}
           </div>
         }
-        description="ভুল তথ্য, গোপনীয়তার ঝুঁকি বা প্রতিষ্ঠানের জবাব যুক্ত করার আবেদন। গোপনীয়তা-সংক্রান্ত আপিল ২৪-৪৮ ঘণ্টার মধ্যে অগ্রাধিকার পায়।"
+        description="ভুল তথ্য, গোপনীয়তার ঝুঁকি বা প্রতিষ্ঠানের জবাব যুক্ত করার আবেদন। গোপনীয়তা-সংক্রান্ত আপিল সবার আগে দেখুন — ২৪-৪৮ ঘণ্টার মধ্যে পর্যালোচনার লক্ষ্য রাখুন (স্বয়ংক্রিয় SLA নেই)।"
         title="আপিল ও সংশোধনী ব্যবস্থাপনা"
       />
 
       {/* Priority Alert Banner */}
-      {priority > 0 && (
+      {priority !== null && priority > 0 && (
         <div className="flex items-start gap-3 border-2 border-destructive bg-destructive/5 p-4 shadow-hard">
           <Shield className="size-5 text-destructive shrink-0 mt-0.5" />
           <div className="text-sm">
@@ -111,7 +124,16 @@ export default async function AdminAppealsPage({ searchParams }: AppealsPageProp
       {loadError && <SectionError message={loadError} title="আপিল তালিকা লোড হয়নি" />}
 
       {/* Client Component with all interactive features */}
-      <AppealManagementClient appeals={appeals} meta={meta} />
+      <AppealManagementClient
+        appeals={appeals}
+        counts={{
+          total: loadError ? null : meta.total,
+          received: receivedCount,
+          inReview: inReviewCount,
+          urgentPrivacy: urgentCount,
+        }}
+        meta={meta}
+      />
     </div>
   );
 }

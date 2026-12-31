@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, Building2, Landmark, MapPin, Stethoscope, Shield, Zap } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Building2, Landmark, MapPin, Stethoscope, Shield, Users, Zap } from "lucide-react";
 import { getInstitutions } from "@/services";
 import type { Institution } from "@/services/_shared/types";
 import { toBnDigits } from "@/lib/format";
@@ -33,6 +33,12 @@ export async function InstitutionPreviewSection() {
     });
     institutions = response.data || [];
     totalCount = response.meta?.total ?? institutions.length;
+    // Surface institutions with published reports first when the backend
+    // sends metrics; without metrics keep registry order and show no
+    // invented counts.
+    institutions = [...institutions].sort(
+      (a, b) => (b.metrics?.totalReports ?? -1) - (a.metrics?.totalReports ?? -1),
+    );
   } catch (error) {
     loadFailed = true;
     console.error("Failed to fetch institutions:", error);
@@ -46,14 +52,14 @@ export async function InstitutionPreviewSection() {
           <div>
             <SectionHeading
               icon={Building2}
-              eyebrow={`০৮ — জবাবদিহিতার রেকর্ড${totalCount !== null ? ` / ${toBnDigits(totalCount)}টি দপ্তর` : ""}`}
+              eyebrow={`০৭ — জবাবদিহিতার রেকর্ড${totalCount !== null ? ` / তালিকায় ${toBnDigits(totalCount)}টি দপ্তর` : ""}`}
               title={
                 <>
                   প্রতিষ্ঠান ধরে<br className="hidden sm:inline" />
                   চিত্র দেখুন।
                 </>
               }
-              description="শিবচরের ভূমি অফিস, হাসপাতাল, থানা কিংবা বিদ্যুৎ সরবরাহ—প্রতিটি পাবলিক দপ্তরের নিজস্ব প্রোফাইলে দাখিলকৃত রিপোর্ট, প্রমাণপত্রের অনুপাত এবং কর্তৃপক্ষের লিখিত উত্তর সংরক্ষিত থাকে।"
+              description="শিবচরের ভূমি অফিস, হাসপাতাল, থানা কিংবা বিদ্যুৎ সরবরাহ—প্রতিটি দপ্তরের প্রোফাইলে ওই দপ্তর নিয়ে প্রকাশিত নথি দেখা যায়। তালিকায় থাকা মানেই ওই দপ্তরের বিরুদ্ধে রিপোর্ট আছে, এমন নয়।"
             />
 
             <div className="mt-8">
@@ -99,7 +105,11 @@ export async function InstitutionPreviewSection() {
                       </div>
 
                       <div className="mt-3 min-[400px]:mt-4 sm:mt-6 flex items-center justify-between border-t border-border/70 pt-2 sm:pt-3 text-xs min-[400px]:text-[13px] sm:text-xs font-semibold text-foreground">
-                        <span className="text-muted-foreground">রেকর্ড</span>
+                        <span className="text-muted-foreground">
+                          {typeof inst.metrics?.totalReports === "number"
+                            ? `প্রকাশিত নথি ${toBnDigits(inst.metrics.totalReports)}টি`
+                            : "রেকর্ড"}
+                        </span>
                         <span className="inline-flex items-center gap-0.5 group-hover:text-primary">
                           দেখুন <ArrowRight className="size-2.5 sm:size-3 transition-transform group-hover:translate-x-0.5" />
                         </span>
@@ -115,7 +125,7 @@ export async function InstitutionPreviewSection() {
                 title={
                   loadFailed
                     ? "প্রতিষ্ঠানের তথ্য এখন লোড করা যাচ্ছে না"
-                    : "এখনো কোনো প্রতিষ্ঠানের নামে প্রকাশিত রিপোর্ট নেই"
+                    : "এখনো কোনো প্রতিষ্ঠান তালিকায় নেই"
                 }
                 message={
                   loadFailed
@@ -125,6 +135,28 @@ export async function InstitutionPreviewSection() {
               />
             )}
           </div>
+        </div>
+
+        {/* People registry entry — names appear only where the disclosure
+            threshold is met; the strip makes no claim about any person. */}
+        <div className="mt-10 flex flex-col items-start justify-between gap-4 border border-dashed border-border bg-background p-4 sm:flex-row sm:items-center sm:p-6">
+          <div className="flex items-start gap-3">
+            <span className="grid size-10 shrink-0 place-items-center border border-border bg-muted/40 text-primary">
+              <Users aria-hidden="true" className="size-5" />
+            </span>
+            <div>
+              <h3 className="text-sm font-bold text-foreground sm:text-base">
+                ব্যক্তি রেকর্ড
+              </h3>
+              <p className="mt-0.5 max-w-xl text-xs leading-relaxed text-muted-foreground sm:text-sm">
+                প্রকাশের শর্ত পূরণ হলেই কেবল কোনো ব্যক্তির নামসহ রেকর্ড
+                দেখানো হয়; শর্ত পূরণ না হলে নাম গোপন থাকে।
+              </p>
+            </div>
+          </div>
+          <CtaLink href="/people" size="default" variant="outline" className="text-xs sm:text-sm">
+            ব্যক্তি রেকর্ড দেখুন
+          </CtaLink>
         </div>
       </SectionContainer>
     </HomeSection>

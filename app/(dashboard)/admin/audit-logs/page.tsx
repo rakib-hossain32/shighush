@@ -21,6 +21,7 @@ import { USER_ROLE_META } from "@/lib/domain/enums";
 import { formatBnDateTime } from "@/lib/format";
 import { getAuditLogs, getUsers, type AuditLogEntry } from "@/services";
 import { createPageMetadata } from "@/lib/seo";
+import Link from "next/link";
 
 export const metadata = createPageMetadata({
   title: "অডিট লগ",
@@ -28,28 +29,75 @@ export const metadata = createPageMetadata({
   index: false,
 });
 
-/** Action slug → Bengali label. Unknown actions fall back to the raw slug, never blank. */
+/**
+ * Canonical backend action slugs (colon form, exactly as stored by
+ * `writeAuditLog`) → Bengali label. The filter sends these verbatim;
+ * the backend matches `action` exactly, so any other spelling
+ * (the old dotted UI slugs) silently returned zero rows.
+ */
 const ACTION_LABEL: Record<
   string,
   { label: string; tone: "success" | "warning" | "danger" | "info" }
 > = {
-  "report.publish": { label: "নথি প্রকাশ", tone: "success" },
-  "report.redact": { label: "তথ্য রিডাকশন", tone: "warning" },
-  "report.reject": { label: "নথি প্রত্যাখ্যান", tone: "danger" },
-  "report.remove": { label: "নথি অপসারণ", tone: "danger" },
-  "report.request_info": { label: "অতিরিক্ত তথ্য চাওয়া", tone: "warning" },
-  "user.create": { label: "স্টাফ যোগ", tone: "info" },
-  "user.role_change": { label: "ভূমিকা পরিবর্তন", tone: "danger" },
-  "institution.create": { label: "প্রতিষ্ঠান যোগ", tone: "info" },
-  "person.publish_name": { label: "ব্যক্তির নাম প্রকাশ", tone: "danger" },
-  "institution.update": { label: "প্রতিষ্ঠান হালনাগাদ", tone: "info" },
-  "institution.delete": { label: "প্রতিষ্ঠান মোছা", tone: "danger" },
-  "institution.response": { label: "প্রতিষ্ঠানের জবাব", tone: "success" },
-  "appeal.decision": { label: "আপিলের সিদ্ধান্ত", tone: "warning" },
-  "flag.decision": { label: "ফ্ল্যাগের সিদ্ধান্ত", tone: "warning" },
-  "evidence.verify": { label: "প্রমাণ যাচাই", tone: "success" },
-  "evidence.delete": { label: "প্রমাণ মোছা", tone: "danger" },
+  "report:moderate:publish": { label: "নথি প্রকাশ", tone: "success" },
+  "report:moderate:request_info": { label: "অতিরিক্ত তথ্য চাওয়া", tone: "warning" },
+  "report:moderate:await_redaction": { label: "রিডাকশনের অপেক্ষায়", tone: "warning" },
+  "report:moderate:under_review": { label: "পর্যালোচনায় ফেরত", tone: "warning" },
+  "report:moderate:reject": { label: "নথি প্রত্যাখ্যান", tone: "danger" },
+  "report:moderate:remove": { label: "নথি অপসারণ", tone: "danger" },
+  "report:moderate:archive": { label: "নথি আর্কাইভ", tone: "warning" },
+  "report:moderate:resolve": { label: "নথি সমাধানকৃত", tone: "success" },
+  "report:assign": { label: "দায়িত্ব বণ্টন", tone: "info" },
+  "report:redact": { label: "তথ্য রিডাকশন", tone: "warning" },
+  "appeal:status_change": { label: "আপিলের সিদ্ধান্ত", tone: "warning" },
+  "flag:status_change": { label: "ফ্ল্যাগের সিদ্ধান্ত", tone: "warning" },
+  "evidence:upload": { label: "প্রমাণ আপলোড", tone: "info" },
+  "evidence:verify": { label: "প্রমাণ যাচাই ও প্রকাশযোগ্য", tone: "success" },
+  "evidence:delete": { label: "প্রমাণ মোছা", tone: "danger" },
+  "institution:create": { label: "প্রতিষ্ঠান যোগ", tone: "info" },
+  "institution:update": { label: "প্রতিষ্ঠান হালনাগাদ", tone: "info" },
+  "institution:delete": { label: "প্রতিষ্ঠান মোছা", tone: "danger" },
+  "institution_response:create": { label: "প্রতিষ্ঠানের জবাব যোগ", tone: "success" },
+  "institution_response:update": { label: "প্রতিষ্ঠানের জবাব হালনাগাদ", tone: "info" },
+  "person:create": { label: "ব্যক্তি-রেকর্ড তৈরি", tone: "info" },
+  "person:visibility_change": { label: "ব্যক্তির নাম-প্রকাশ স্তর বদল", tone: "danger" },
+  "user:create": { label: "স্টাফ যোগ", tone: "info" },
+  "user:role_change": { label: "ভূমিকা পরিবর্তন", tone: "danger" },
+  "user:activate": { label: "স্টাফ সক্রিয়", tone: "success" },
+  "user:deactivate": { label: "স্টাফ নিষ্ক্রিয়", tone: "danger" },
+  "user:password_change": { label: "পাসওয়ার্ড পরিবর্তন", tone: "warning" },
 };
+
+/** Old dotted UI slugs (bookmarks/shared links) → canonical stored slug. */
+const LEGACY_ACTION_ALIAS: Record<string, string> = {
+  "report.publish": "report:moderate:publish",
+  "report.reject": "report:moderate:reject",
+  "report.remove": "report:moderate:remove",
+  "report.request_info": "report:moderate:request_info",
+  "report.redact": "report:redact",
+  "user.create": "user:create",
+  "user.role_change": "user:role_change",
+  "institution.create": "institution:create",
+  "institution.update": "institution:update",
+  "institution.delete": "institution:delete",
+  "institution.response": "institution_response:create",
+  "person.publish_name": "person:visibility_change",
+  "appeal.decision": "appeal:status_change",
+  "flag.decision": "flag:status_change",
+  "evidence.verify": "evidence:verify",
+  "evidence.delete": "evidence:delete",
+};
+
+const TARGET_TYPE_OPTIONS = [
+  { value: "", label: "সব ধরনের লক্ষ্য" },
+  { value: "report", label: "নথি (report)" },
+  { value: "appeal", label: "আপিল (appeal)" },
+  { value: "flag", label: "ফ্ল্যাগ (flag)" },
+  { value: "institution", label: "প্রতিষ্ঠান (institution)" },
+  { value: "person", label: "ব্যক্তি (person)" },
+  { value: "evidence", label: "প্রমাণ (evidence)" },
+  { value: "user", label: "স্টাফ (user)" },
+];
 
 export default async function AdminAuditLogPage({
   searchParams,
@@ -71,9 +119,17 @@ export default async function AdminAuditLogPage({
     typeof raw.actorId === "string" && raw.actorId.trim()
       ? raw.actorId.trim().slice(0, 128)
       : undefined;
+  const rawAction = typeof raw.action === "string" ? raw.action : undefined;
   const action =
-    typeof raw.action === "string" && raw.action in ACTION_LABEL
-      ? raw.action
+    rawAction && rawAction in ACTION_LABEL
+      ? rawAction
+      : rawAction
+        ? LEGACY_ACTION_ALIAS[rawAction]
+        : undefined;
+  const targetType =
+    typeof raw.targetType === "string" &&
+    TARGET_TYPE_OPTIONS.some((option) => option.value === raw.targetType && raw.targetType)
+      ? raw.targetType
       : undefined;
   const datePattern = /^\d{4}-\d{2}-\d{2}$/;
   const dateFrom =
@@ -84,7 +140,7 @@ export default async function AdminAuditLogPage({
     typeof raw.dateTo === "string" && datePattern.test(raw.dateTo)
       ? raw.dateTo
       : undefined;
-  const hasFilter = Boolean(search || actorId || action || dateFrom || dateTo);
+  const hasFilter = Boolean(search || actorId || action || targetType || dateFrom || dateTo);
 
   // The actor dropdown is a convenience: if the staff list fails, the log
   // itself (and the other filters) must still work.
@@ -95,6 +151,7 @@ export default async function AdminAuditLogPage({
       search,
       actorId,
       action,
+      targetType,
       dateFrom,
       // Inclusive end date: send the end of that day so entries made on
       // the chosen date are not cut off at midnight.
@@ -139,7 +196,18 @@ export default async function AdminAuditLogPage({
       primary: true,
       cell: (entry) => (
         <CellStack
-          subtitle={`${entry.target.type} · ${entry.target.id}`}
+          subtitle={
+            entry.target.type === "report" && entry.target.id ? (
+              <Link
+                className="font-bold underline"
+                href={`/admin/reports/${encodeURIComponent(entry.target.id)}`}
+              >
+                {entry.target.type} · {entry.target.id}
+              </Link>
+            ) : (
+              `${entry.target.type} · ${entry.target.id}`
+            )
+          }
           title={entry.summary}
         />
       ),
@@ -193,7 +261,7 @@ export default async function AdminAuditLogPage({
         <FilterSearch
           defaultValue={search}
           label="অডিট লগ খুঁজুন"
-          placeholder="কাজের বিবরণ, নথি বা স্টাফের নাম দিয়ে খুঁজুন..."
+          placeholder="action slug, লক্ষ্যের ধরন বা ID দিয়ে খুঁজুন (যেমন report:moderate:remove)..."
         />
         <FilterSelect
           defaultValue={actorId ?? ""}
@@ -206,6 +274,12 @@ export default async function AdminAuditLogPage({
           label="কাজের ধরন"
           name="action"
           options={actionOptions}
+        />
+        <FilterSelect
+          defaultValue={targetType ?? ""}
+          label="লক্ষ্যের ধরন"
+          name="targetType"
+          options={TARGET_TYPE_OPTIONS}
         />
         <FilterDate defaultValue={dateFrom} label="শুরুর তারিখ" name="dateFrom" />
         <FilterDate defaultValue={dateTo} label="শেষ তারিখ" name="dateTo" />

@@ -20,7 +20,7 @@ import { guard } from "@/lib/auth/dal";
 import { can } from "@/lib/auth/permissions";
 import { isReviewable } from "@/lib/domain/moderation";
 import { createPageMetadata } from "@/lib/seo";
-import { getModerationReport, getReportEvidence, getUsers } from "@/services";
+import { getAdminInstitutions, getModerationReport, getReportEvidence, getUsers } from "@/services";
 import { userFacingError } from "@/services/_shared/api-error";
 
 export function generateMetadata(): Metadata {
@@ -46,13 +46,14 @@ export default async function ModerationDetailPage({
   }
 
   const canAssign = can(access.session.role, "user:write");
-  const [response, moderatorsResponse, evidenceResult] =
+  const [response, moderatorsResponse, evidenceResult, institutionsResult] =
     await Promise.allSettled([
       getModerationReport(id),
       canAssign
         ? getUsers({ role: "Moderator", limit: 100 })
         : Promise.resolve(null),
       getReportEvidence(id),
+      getAdminInstitutions({ limit: 100, status: "active" }),
     ]);
 
   if (response.status !== "fulfilled" || !response.value?.data) notFound();
@@ -77,6 +78,12 @@ export default async function ModerationDetailPage({
   const moderators = Array.isArray(moderatorsData?.data)
     ? moderatorsData.data.map((user) => ({ id: user.id, name: user.name }))
     : [];
+  const institutionOptions =
+    institutionsResult.status === "fulfilled"
+      ? institutionsResult.value.data
+          .filter((institution) => institution.id)
+          .map((institution) => ({ id: institution.id, nameBn: institution.nameBn }))
+      : [];
 
   return (
     <div className="space-y-6 pb-12">
@@ -152,7 +159,11 @@ export default async function ModerationDetailPage({
           />
 
           {/* Moderation Decision Form */}
-          <ModerationDecisionForm canRemove={canRemove} report={report} />
+          <ModerationDecisionForm
+            canRemove={canRemove}
+            institutionOptions={institutionOptions}
+            report={report}
+          />
 
           {/* Notice for non-reviewable reports */}
           {!isReviewable(report) && !canRemove && (

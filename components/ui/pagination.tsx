@@ -7,7 +7,7 @@ import { Button, type ButtonProps } from "@/components/ui/button"
 /**
  * shadcn Pagination primitives in the site's one control language: every
  * link is a `Button asChild`, so border-2 border-foreground, shadow-hard-sm,
- * the outline-2 focus and the h-9 (sm / icon-sm) height come from
+ * the outline-2 focus and the h-11 / size-11 (default / icon) 44px touch target comes from
  * `buttonVariants` alone — no pagination-local copy of those styles.
  * The current page is the `default` (primary) variant, other pages and
  * previous/next are `outline`.
@@ -73,7 +73,7 @@ function PaginationLink({
   isActive = false,
   disabled = false,
   asChild = false,
-  size = "icon-sm",
+  size = "icon",
   href,
   rel,
   target,
@@ -162,7 +162,7 @@ function PaginationPrevious({
     return (
       <PaginationLink
         disabled
-        size="sm"
+        size="default"
         className={className}
         aria-label={ariaLabel ?? "আগের পাতা"}
       >
@@ -179,7 +179,7 @@ function PaginationPrevious({
     return (
       <PaginationLink
         asChild
-        size="sm"
+        size="default"
         className={className}
         aria-label={ariaLabel}
         {...props}
@@ -196,7 +196,7 @@ function PaginationPrevious({
 
   return (
     <PaginationLink
-      size="sm"
+      size="default"
       className={className}
       aria-label={ariaLabel}
       {...props}
@@ -219,7 +219,7 @@ function PaginationNext({
     return (
       <PaginationLink
         disabled
-        size="sm"
+        size="default"
         className={className}
         aria-label={ariaLabel ?? "পরের পাতা"}
       >
@@ -236,7 +236,7 @@ function PaginationNext({
     return (
       <PaginationLink
         asChild
-        size="sm"
+        size="default"
         className={className}
         aria-label={ariaLabel}
         {...props}
@@ -253,7 +253,7 @@ function PaginationNext({
 
   return (
     <PaginationLink
-      size="sm"
+      size="default"
       className={className}
       aria-label={ariaLabel}
       {...props}
@@ -273,7 +273,7 @@ function PaginationEllipsis({
       data-slot="pagination-ellipsis"
       aria-hidden="true"
       className={cn(
-        "flex size-9 items-center justify-center text-muted-foreground [&>svg]:size-4",
+        "flex size-11 items-center justify-center text-muted-foreground [&>svg]:size-4",
         className,
       )}
       {...props}

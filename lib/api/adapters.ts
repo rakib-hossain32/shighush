@@ -72,6 +72,7 @@ import {
   type VerificationLevel,
 } from "@/lib/domain/enums";
 import { officeNameBn } from "@/lib/domain/office-name";
+import { fromBnDigits } from "@/lib/format";
 import {
   asArray,
   asRecord,
@@ -158,12 +159,12 @@ export function adaptInstitutionResponse(
         : pickString(asRecord(item.reportId), "id", "_id"),
     body,
     respondedAt: toIsoString(item.respondedAt ?? item.createdAt ?? item.at),
+    // `status: "published"` is visibility, NOT responder verification —
+    // only the explicit verified flag counts.
     verified:
       item.verified === true ||
       item.isVerified === true ||
-      item.verificationStatus === "verified" ||
-      item.status === "verified" ||
-      item.status === "published",
+      item.verificationStatus === "verified",
   };
 }
 
@@ -254,7 +255,7 @@ export function adaptPublicReport(value: unknown): PublicReport {
   const publicId =
     typeof caseIdRaw === "number"
       ? caseIdRaw
-      : Number.parseInt(String(caseIdRaw ?? "").replace(/\D/g, ""), 10) || 0;
+      : Number.parseInt(fromBnDigits(String(caseIdRaw ?? "")).replace(/\D/g, ""), 10) || 0;
 
   const populatedInstitution =
     asRecord(report.institutionId) ?? asRecord(report.institution);
@@ -362,6 +363,21 @@ export function adaptPublicReport(value: unknown): PublicReport {
           })(),
         }
       : undefined,
+    publicEvidenceCount: (() => {
+      const count = toFiniteNumber(
+        report.publicEvidenceCount ?? report.evidenceCount,
+        Number.NaN,
+      );
+      return Number.isFinite(count) && count >= 0
+        ? Math.floor(count)
+        : undefined;
+    })(),
+    responseCount: (() => {
+      const count = toFiniteNumber(report.responseCount, Number.NaN);
+      return Number.isFinite(count) && count >= 0
+        ? Math.floor(count)
+        : undefined;
+    })(),
     evidence: asArray(report.evidence)
       .map(adaptEvidenceSummary)
       .filter((item): item is EvidenceSummary => item !== null),
@@ -431,6 +447,12 @@ export function adaptModerationReport(value: unknown): ModerationReport {
       (item): item is string => typeof item === "string",
     ),
     // Staff see every evidence item, not only redacted-public ones.
+    responseCount: (() => {
+      const count = toFiniteNumber(report.responseCount, Number.NaN);
+      return Number.isFinite(count) && count >= 0
+        ? Math.floor(count)
+        : undefined;
+    })(),
     evidence: asArray(report.evidence)
       .map(adaptStaffEvidence)
       .filter((item): item is EvidenceSummary => item !== null),
@@ -569,6 +591,7 @@ export function adaptInstitution(value: unknown): Institution {
       const site = pickString(institution, "website");
       return site && /^https?:\/\//.test(site) ? site : undefined;
     })(),
+    description: pickString(institution, "description"),
     status: institution.status === "archived" ? "archived" : "active",
     metrics: {
       totalReports,
@@ -652,6 +675,7 @@ export function adaptAppeal(value: unknown): Appeal {
     resolvedAt: toIsoString(appeal.resolvedAt ?? appeal.decidedAt) || undefined,
     contactEmail: pickString(appeal, "contactEmail", "email"),
     resolution: pickString(appeal, "resolution"),
+    reportAction: pickOptionalEnum(appeal.reportAction, ["remove", "redact_review", "none"] as const),
   };
 }
 
@@ -682,6 +706,8 @@ export function adaptFlag(value: unknown): Flag {
           ? "actioned"
           : pickEnum<FlagStatus>(flag.status, FLAG_STATUSES, "open"),
     raisedAt: toIsoString(flag.raisedAt ?? flag.createdAt),
+    reportAction: pickOptionalEnum(flag.reportAction, ["remove", "redact_review", "none"] as const),
+    reviewNotes: pickString(flag, "reviewNotes", "resolution"),
   };
 }
 

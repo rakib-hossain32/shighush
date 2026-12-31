@@ -15,6 +15,7 @@ import {
   UNIONS,
   areaName,
   isAreaSlug,
+  normalizeAreaSlug,
 } from "../geo";
 
 describe("AREAS geography", () => {
@@ -96,5 +97,26 @@ describe("isAreaSlug", () => {
     expect(isAreaSlug(null)).toBe(false);
     expect(isAreaSlug(19)).toBe(false);
     expect(isAreaSlug({ slug: "nilkhi" })).toBe(false);
+  });
+});
+
+describe("normalizeAreaSlug (audit 04-F1 registry-area regression)", () => {
+  test("legacy registry areas map to canonical slugs", () => {
+    expect(normalizeAreaSlug("shibchar-sadar")).toBe("shibchar-municipality");
+    expect(normalizeAreaSlug("shibchar-upazila")).toBe("shibchar-municipality");
+    expect(normalizeAreaSlug("shibchar")).toBe("unknown");
+    expect(normalizeAreaSlug("unknown")).toBe("unknown");
+    expect(normalizeAreaSlug("kanthalbari")).toBe("kanthalbari");
+  });
+
+  test("unrecognised values are undefined, never passed through", () => {
+    expect(normalizeAreaSlug("not-an-area")).toBeUndefined();
+    expect(normalizeAreaSlug(undefined)).toBeUndefined();
+    expect(normalizeAreaSlug(19)).toBeUndefined();
+  });
+
+  test("isAreaSlug accepts canonical slugs only, not legacy aliases", () => {
+    expect(isAreaSlug("shibchar-sadar")).toBe(false);
+    expect(isAreaSlug("unknown")).toBe(false);
   });
 });

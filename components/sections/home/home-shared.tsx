@@ -65,6 +65,38 @@ export function SectionHeading({
   );
 }
 
+/**
+ * Sub-heading inside a merged home section (trust block, data explorer):
+ * one hierarchy level below the section title, same dossier rule accent
+ * everywhere instead of hand-copied heading styles per sub-block.
+ */
+export function HomeSubHeading({
+  icon: Icon,
+  title,
+  description,
+  className,
+}: {
+  icon?: LucideIcon;
+  title: ReactNode;
+  description?: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={className}>
+      <h3 className="flex items-center gap-2.5 text-lg font-extrabold tracking-tight text-foreground sm:text-2xl">
+        <span aria-hidden="true" className="h-5 w-1 shrink-0 bg-primary sm:h-6" />
+        {Icon && <Icon aria-hidden="true" className="size-5 shrink-0 text-primary" />}
+        {title}
+      </h3>
+      {description && (
+        <p className="mt-2 max-w-2xl text-xs leading-relaxed text-muted-foreground sm:text-sm">
+          {description}
+        </p>
+      )}
+    </div>
+  );
+}
+
 /** Small borderless muted label chip (category, badge, example tags). */
 export function MutedChip({
   children,
@@ -123,17 +155,19 @@ export function CtaLink({
   href,
   children,
   size = "lg",
+  variant,
   className,
   onClick,
 }: {
   href: string;
   children: ReactNode;
   size?: "default" | "sm" | "lg";
+  variant?: "default" | "outline" | "secondary";
   className?: string;
   onClick?: () => void;
 }) {
   return (
-    <Button asChild size={size} className={className}>
+    <Button asChild size={size} variant={variant} className={className}>
       <Link href={href} onClick={onClick}>
         {children}
       </Link>

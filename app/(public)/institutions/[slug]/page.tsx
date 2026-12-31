@@ -162,16 +162,15 @@ export default async function InstitutionDetailPage({
     }
   }
   if (listReports === null) listReports = reports;
-  const totalReports = Math.max(
-    institution.metrics?.totalReports ?? 0,
-    reports.length,
-  );
+  // Known total only: backend aggregate, else the listed reports as a
+  // floor. Never a fabricated zero when neither is available.
+  const totalReports =
+    institution.metrics?.totalReports !== undefined
+      ? Math.max(institution.metrics.totalReports, reports.length)
+      : reports.length > 0
+        ? reports.length
+        : undefined;
   const isReportedName = institution.source === "reported_name";
-
-  const reportedAmount = reports.reduce(
-    (sum, report) => sum + (report.money?.amount ?? 0),
-    0,
-  );
 
   const responsesById = new Map(
     [...(response.data.responses ?? []), ...reports.flatMap((report) => report.responses ?? [])].map(
@@ -228,6 +227,11 @@ export default async function InstitutionDetailPage({
             </div>
 
             <PageTitle>{institution.nameBn}</PageTitle>
+            {institution.nameEn && (
+              <p className="mt-0.5 text-sm font-medium text-muted-foreground">
+                {institution.nameEn}
+              </p>
+            )}
 
             <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
               <MapPin aria-hidden="true" className="size-4 shrink-0 text-primary" />
@@ -242,7 +246,9 @@ export default async function InstitutionDetailPage({
 
           <div className="flex shrink-0 flex-wrap items-center gap-2">
             <Button asChild className="flex-1 min-[480px]:flex-none">
-              <Link href="/report/new">
+              <Link
+                href={`/report/new?institution=${encodeURIComponent(institution.slug)}${institution.location.area ? `&area=${encodeURIComponent(institution.location.area)}` : ""}`}
+              >
                 <Plus aria-hidden="true" />
                 <span>অভিযোগ লিখুন</span>
               </Link>
@@ -253,7 +259,12 @@ export default async function InstitutionDetailPage({
                 href={`/reports?institution=${encodeURIComponent(institution.slug)}`}
               >
                 <Files aria-hidden="true" className="text-primary" />
-                <span>সব নথি ({formatBnNumber(totalReports)})</span>
+                <span>
+                  সব নথি
+                  {totalReports !== undefined
+                    ? ` (${formatBnNumber(totalReports)})`
+                    : ""}
+                </span>
               </Link>
             </Button>
           </div>
@@ -263,14 +274,10 @@ export default async function InstitutionDetailPage({
       {/* 2. Main Content Body */}
       <DirectoryMain className="space-y-5">
         {/* 4 Neo-Brutalist Compact Metric Tiles (2-column on mobile) */}
-        {institution.metrics && (
-          <InstitutionMetrics
-            metrics={{ ...institution.metrics, totalReports }}
-            reportedAmount={
-              institution.metrics.reportedAmount ?? reportedAmount
-            }
-          />
-        )}
+        <InstitutionMetrics
+          metrics={institution.metrics}
+          totalReports={totalReports}
+        />
 
         {/* Main Dossier Content & Sidebar Grid */}
         <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_300px] lg:grid-cols-[minmax(0,1fr)_340px]">
@@ -286,16 +293,18 @@ export default async function InstitutionDetailPage({
               />
             )}
             <InstitutionReportAnalysis
+              institutionSlug={institution.slug}
               metrics={institution.metrics}
               reports={reports}
             />
-            <InstitutionActivity reports={reports} />
+            <InstitutionActivity reports={reports} responses={responses} />
           </div>
 
           {/* Right Information & Governance Sidebar */}
           <InstitutionInformationPanel
             institution={institution}
             responses={responses}
+            responsesKnown={response.data.responsesKnown}
           />
         </div>
 

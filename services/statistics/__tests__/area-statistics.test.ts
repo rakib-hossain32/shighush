@@ -78,7 +78,13 @@ describe("getAreaStatistics", () => {
           byCategory: undefined,
           topCategory: "fraud",
           verifiedCount: undefined,
+          byVerification: undefined,
           totalAmount: undefined,
+          moneyRequested: undefined,
+          moneyPaid: undefined,
+          latestPublishedAt: undefined,
+          trend: undefined,
+          institutionCount: undefined,
         },
       ],
       total: 4,
@@ -109,5 +115,33 @@ describe("getAreaStatistics", () => {
       success: true,
       data: { areas: [], total: 0, generatedAt: undefined },
     });
+  });
+});
+
+describe("getAreaStatistics money/verification aggregates", () => {
+  test("requested/paid split, verification breakdown, latest date parse", async () => {
+    mockApi.mockResolvedValue({
+      success: true,
+      data: [
+        {
+          area: "nilkhi",
+          total: 4,
+          money: { requested: 50000, paid: 20000, total: 70000 },
+          byVerification: { unverified: 1, evidence_attached: 3 },
+          latestPublishedAt: "2026-12-30T00:00:00.000Z",
+          institutionCount: 2,
+        },
+      ],
+      total: 4,
+    });
+    const result = await getAreaStatistics();
+    const row = result.data.areas[0];
+    expect(row.moneyRequested).toBe(50000);
+    expect(row.moneyPaid).toBe(20000);
+    expect(row.totalAmount).toBe(70000);
+    // verifiedCount derived only from the sent breakdown (non-unverified).
+    expect(row.verifiedCount).toBe(3);
+    expect(row.latestPublishedAt).toBe("2026-12-30T00:00:00.000Z");
+    expect(row.institutionCount).toBe(2);
   });
 });

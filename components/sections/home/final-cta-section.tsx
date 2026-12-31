@@ -26,9 +26,9 @@ export function FinalCtaSection() {
             </h2>
 
             <p className="mt-5 text-sm sm:text-base leading-relaxed text-background/80 max-w-2xl">
-              ঘটনাটি যত ছোটই মনে হোক না কেন, তা নথিভুক্ত হওয়া জরুরি। নির্ভয়ে তথ্য
-              দিন, একটি গোপন ট্র্যাকিং কোড সংরক্ষণ করুন, আর জবাবদিহিতা নিশ্চিত
-              করতে শিবচরের নাগরিকদের সঙ্গে যোগ দিন।
+              ঘটনাটি যত ছোটই মনে হোক না কেন, তা নথিভুক্ত হওয়া জরুরি।
+              সতর্কভাবে তথ্য দিন, Case ID ও Secret Token সংরক্ষণ করুন, আর
+              শিবচরের নাগরিকদের সঙ্গে জবাবদিহিতার দাবিতে যোগ দিন।
             </p>
 
             {/* 3 Citizen Guarantees */}
@@ -39,17 +39,17 @@ export function FinalCtaSection() {
               </span>
               <span className="inline-flex items-center gap-2 font-medium">
                 <ShieldCheck className="size-4 text-primary" />
-                তথ্য সম্পূর্ণ নিরাপদ ও সংরক্ষিত
+                Case ID ও Secret Token দিয়ে অগ্রগতি দেখুন
               </span>
               <span className="inline-flex items-center gap-2 font-medium">
                 <FileText className="size-4 text-primary" />
-                প্রমাণসহ বিনামূল্যে দাখিল
+                আপলোডের আগে মুখ/স্বাক্ষর নিজে ঢেকে দিন
               </span>
             </div>
           </div>
 
           {/* Action Buttons */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 shrink-0 w-full sm:w-auto">
+          <div className="flex flex-col flex-wrap sm:flex-row items-stretch sm:items-center lg:justify-end gap-4 shrink-0 w-full lg:w-auto">
             <Button
               asChild
               size="lg"
@@ -67,10 +67,23 @@ export function FinalCtaSection() {
               size="lg"
               className="border-background/40 bg-transparent text-sm text-background shadow-none hover:border-background hover:bg-background/10 hover:text-background"
             >
+              <Link href="/track">কেস ট্র্যাক করুন</Link>
+            </Button>
+
+            <Button
+              asChild
+              variant="ghost"
+              size="lg"
+              className="text-sm text-background hover:bg-background/10 hover:text-background"
+            >
               <Link href="/safety">নিরাপত্তা নীতি জানুন</Link>
             </Button>
           </div>
         </div>
+        <p className="mt-10 text-xs text-background/70">
+          শিঘুষ জরুরি সেবা নয় — জরুরি বিপদে ৯৯৯, দুদক হটলাইনে ১০৬
+          নম্বরে কল করুন।
+        </p>
       </SectionContainer>
     </section>
   );

@@ -128,9 +128,10 @@ export async function getReportByCase(
       const item = asRecord(entry);
       const body = pickString(item, "body", "message", "text");
       if (!item || !body) return null;
+      const sender = pickString(item, "from", "sender", "authorRole", "role");
       return {
         id: pickString(item, "id", "_id") ?? "",
-        from: (item.from === "reporter" ? "reporter" : "moderator") as
+        from: (sender === "reporter" ? "reporter" : "moderator") as
           | "moderator"
           | "reporter",
         body,
@@ -160,6 +161,45 @@ export async function getReportByCase(
       timeline,
       messages,
     },
+  };
+}
+
+export type TrackMessage = CaseTrackResult["messages"][number];
+
+/**
+ * Reporter reply in the anonymous inbox (audit 08-F1).
+ * Contract: POST reports/track/{caseId}/messages, token in the
+ * X-Report-Token header (never the URL), body { body }.
+ */
+export async function sendTrackMessage(
+  caseId: string,
+  token: string,
+  body: string,
+): Promise<ApiSuccessResponse<TrackMessage | null>> {
+  const payload = await apiRequest<unknown>(
+    `reports/track/${encodeURIComponent(caseId)}/messages`,
+    {
+      method: "POST",
+      body: { body },
+      headers: { "X-Report-Token": token },
+      revalidate: false,
+      cache: "no-store",
+    },
+  );
+  const record = parseDataRecord(payload);
+  const item = record ? (asRecord(record.message) ?? record) : null;
+  const text = item ? pickString(item, "body", "message", "text") : undefined;
+  return {
+    success: true,
+    data:
+      item && text
+        ? {
+            id: pickString(item, "id", "_id") ?? "",
+            from: "reporter" as const,
+            body: text,
+            at: pickString(item, "at", "createdAt") ?? "",
+          }
+        : null,
   };
 }
 

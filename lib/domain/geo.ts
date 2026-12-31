@@ -61,8 +61,40 @@ export function areaName(slug: string | undefined | null): string {
   return AREA_BY_SLUG.get(slug) ?? slug;
 }
 
+const CANONICAL_AREA_SLUGS = new Set<string>(AREAS.map((a) => a.slug));
+
+/**
+ * Legacy area spellings still present in registry/seed data, mapped to the
+ * canonical slug they mean. "Sadar" (the upazila headquarters town) is the
+ * municipality; a bare "shibchar" names no union, so it is honestly unknown.
+ * Without this mapping a registry pick poisoned the report form: the old
+ * isAreaSlug accepted these, the submit schema rejected them, and submit
+ * silently did nothing (audit 04-F1).
+ */
+export const LEGACY_AREA_ALIASES: Record<string, AreaSlug | "unknown"> = {
+  "shibchar-sadar": "shibchar-municipality",
+  "shibchar-upazila": "shibchar-municipality",
+  shibchar: "unknown",
+  unknown: "unknown",
+};
+
+/** True only for canonical, submittable area slugs — never legacy aliases. */
 export function isAreaSlug(input: unknown): input is AreaSlug {
-  return typeof input === "string" && AREA_BY_SLUG.has(input);
+  return typeof input === "string" && CANONICAL_AREA_SLUGS.has(input);
+}
+
+/**
+ * Canonical form of any area value arriving from the backend/registry/URL:
+ * canonical slug, legacy alias mapped, "unknown"; undefined if unrecognised.
+ */
+export function normalizeAreaSlug(
+  input: unknown,
+): AreaSlug | "unknown" | undefined {
+  if (isAreaSlug(input)) return input;
+  if (typeof input === "string" && input in LEGACY_AREA_ALIASES) {
+    return LEGACY_AREA_ALIASES[input];
+  }
+  return undefined;
 }
 
 /** Options for `<Select>` and filter panels, municipality first. */

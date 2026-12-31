@@ -178,6 +178,14 @@ Pagination ইচ্ছাকৃতভাবে `components/ui/`-তে নয�
 primitive নয়, সার্ভার-রেন্ডার হওয়া link তালিকা — তবে স্টাইল-ভাষা ও
 "একটাই shared component" নিয়ম একইভাবে প্রযোজ্য। তালিকার পেজে
 নিজে পৃষ্ঠা-নম্বর বানাবেন না, এই component-ই ব্যবহার করুন।
+(`components/ui/pagination.tsx` হলো shadcn-এর নিচের স্তরের primitive;
+পেজ থেকে সরাসরি সেটি নয়, সবসময় `components/pagination.tsx` ব্যবহার
+করুন — filter param অক্ষত রাখার দায়িত্ব ওই wrapper-এর।)
+
+`components/ui/`-তে আরও আছে: `icon-sprite`, `kbd`, `sonner`
+(toast host), `typography`, `status-badge` — এগুলোও একই token/ভাষা
+মানে; নতুন করে সমতুল্য কিছু বানাবেন না। Shared `SearchInput` থাকে
+`components/sections/shared/section-primitives.tsx`-এ।
 
 ## 5. নতুন ডেটা surface: people list ও map aggregation
 
@@ -219,9 +227,8 @@ primitive নয়, সার্ভার-রেন্ডার হওয়া
   ফেলে দেয় — render করে না। Grand total backend না দিলে row গুলোর
   যোগফল।
 - Backend না পেলে `/map` Bengali error state দেখায় — "সব এলাকায় শূন্য
-  রিপোর্ট" বলে ভান করে না। `buildTerritoryAnalytics`
-  (`services/map/map.service.ts`) শুধু ইতিমধ্যে fetch করা রিপোর্টের
-  ওপর client-side fallback হিসেবে রয়ে গেছে; মূল সংখ্যার উৎস নয়।
+  রিপোর্ট" বলে ভান করে না। কোনো client-side fallback aggregate নেই
+  (`services/map/` আর নেই); সংখ্যার একমাত্র উৎস backend aggregate।
 
 ## 6. ব্যতিক্রম: home hero section
 
@@ -233,6 +240,10 @@ Home hero (`components/sections/home/hero-section.tsx`) এই সিস্ট�
   (বড় editorial আকার: `min-height: 52px`, sm-এ `56px`, underline-
   আকৃতির search trigger)। Hero-র evidence-board চিত্র, grid texture,
   reveal animation-ও bespoke — এটি পেজের "প্রচ্ছদ", কমন কন্ট্রোল নয়।
+  একই সীমার মধ্যে hero-র ভেতরের evidence-board slip ও workflow-step
+  বাটনগুলোও bespoke (`.report-sheet`, `.privacy-slip`,
+  `.attachment-slip`, `.verification-slip`, `.wf-step`) — এগুলো শুধু
+  hero-র চিত্র-অংশ, অন্য কোথাও এই প্যাটার্ন কপি করা যাবে না।
 - এই ব্যতিক্রম শুধু hero-র ভেতরেই প্রযোজ্য। `.hero-cta` /
   `.hero-search` অন্য কোনো পেজে ব্যবহার করা যাবে না, এবং hero-র
   বাইরে কোনো বাটন raw CSS দিয়ে বানানো যাবে না। Hero-র ভেতরের

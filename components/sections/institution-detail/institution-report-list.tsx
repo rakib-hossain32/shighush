@@ -16,12 +16,16 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CardContent } from "@/components/ui/card";
 import {
+  MONEY_TYPE_META,
   REPORT_CATEGORY_META,
+  REPORT_STATUS_META,
   VERIFICATION_LEVEL_META,
 } from "@/lib/domain/enums";
+import { areaName } from "@/lib/domain/geo";
 import {
   formatBnCurrency,
   formatBnDate,
+  formatBnDateWithPrecision,
   formatBnNumber,
   formatCaseId,
 } from "@/lib/format";
@@ -39,12 +43,17 @@ export function InstitutionReportList({
   reports,
   pagination,
   totalReports,
+  variant = "institution",
 }: {
   reports: PublicReport[];
   /** Present only where the caller pages through the full report list. */
   pagination?: InstitutionReportPagination;
   totalReports?: number;
+  /** Person detail reuses this list with person-appropriate copy. */
+  variant?: "institution" | "person";
 }) {
+  const truncated =
+    totalReports !== undefined && totalReports > reports.length;
   const pageWindow = pagination
     ? Array.from(
         { length: Math.min(3, pagination.totalPages) },
@@ -68,8 +77,16 @@ export function InstitutionReportList({
             <span>নথিভুক্ত নাগরিক রিপোর্ট</span>
           </div>
           <PanelTitle size="lg" className="mt-1">
-            সাম্প্রতিক প্রকাশিত অভিযোগ ও রেকর্ড
+            {variant === "person"
+              ? "এই রেকর্ডের সঙ্গে যুক্ত প্রকাশিত রিপোর্ট"
+              : "সাম্প্রতিক প্রকাশিত অভিযোগ ও রেকর্ড"}
           </PanelTitle>
+          {truncated && (
+            <p className="mt-1 text-[13px] text-muted-foreground">
+              মোট {formatBnNumber(totalReports)}টির মধ্যে সাম্প্রতিক{" "}
+              {formatBnNumber(reports.length)}টি দেখানো হচ্ছে।
+            </p>
+          )}
         </div>
 
         <Badge className="shrink-0 text-[13px]" variant="outline">
@@ -92,9 +109,9 @@ export function InstitutionReportList({
                   label: "অন্যান্য",
                   short: "অন্যান্য",
                 };
-              const hasEvidence = Boolean(
-                report.evidence && report.evidence.length > 0,
-              );
+              const evidenceCount =
+                report.publicEvidenceCount ?? report.evidence?.length ?? 0;
+              const hasEvidence = evidenceCount > 0;
               const targetHref = `/reports/${report.slug || report.publicId || report.id}`;
 
               return (
@@ -155,13 +172,43 @@ export function InstitutionReportList({
 
                     {/* Metadata strip: Money / Evidence */}
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-2 text-sm text-muted-foreground">
+                      <span className="inline-flex items-center gap-1 font-bold text-foreground">
+                        {REPORT_STATUS_META[report.status]?.label ?? report.status}
+                      </span>
+                      {report.location?.area && (
+                        <span>{areaName(report.location.area)}</span>
+                      )}
+                      {report.incidentDate?.from && (
+                        <span>
+                          ঘটনা:{" "}
+                          {formatBnDateWithPrecision(
+                            report.incidentDate.from,
+                            report.incidentDate.precision,
+                          )}
+                        </span>
+                      )}
                       {report.money?.amount !== undefined && (
                         <span className="inline-flex items-center gap-1 text-destructive font-bold">
                           <Coins className="size-3.5 text-destructive" />
                           <span>
-                            {report.money.type === "paid" ? "পরিশোধিত: " : "দাবিকৃত: "}
+                            {report.money.type
+                              ? `${MONEY_TYPE_META[report.money.type].label}: `
+                              : "উল্লিখিত: "}
                             {formatBnCurrency(report.money.amount)}
                           </span>
+                        </span>
+                      )}
+                      {(report.responseCount ??
+                        report.responses?.length ??
+                        0) > 0 && (
+                        <span className="font-bold text-foreground">
+                          প্রতিষ্ঠানের জবাব আছে (
+                          {formatBnNumber(
+                            report.responseCount ??
+                              report.responses?.length ??
+                              0,
+                          )}
+                          টি)
                         </span>
                       )}
 
@@ -169,7 +216,7 @@ export function InstitutionReportList({
                         <span className="inline-flex items-center gap-1 text-success dark:text-success font-bold">
                           <FileCheck2 className="size-3.5" />
                           <span>
-                            {formatBnNumber(report.evidence?.length ?? 0)}টি প্রমাণ সংযুক্ত
+                            {formatBnNumber(evidenceCount)}টি প্রমাণ সংযুক্ত
                           </span>
                         </span>
                       )}
@@ -204,8 +251,9 @@ export function InstitutionReportList({
               এখনো কোনো প্রকাশিত অভিযোগ নেই
             </PanelHeading>
             <MutedText className="mx-auto mt-1.5 max-w-sm">
-              এই প্রতিষ্ঠানের বিরুদ্ধে আপনার জানা কোনো সুনির্দিষ্ট অনিয়ম থাকলে পরিচয় গোপন
-              রেখে নাগরিক নথি হিসেবে দাখিল করতে পারেন।
+              {variant === "person"
+                ? "এই রেকর্ডের সঙ্গে যুক্ত কোনো প্রকাশিত রিপোর্ট এখনো তালিকায় আসেনি।"
+                : "এই প্রতিষ্ঠানের বিরুদ্ধে আপনার জানা কোনো সুনির্দিষ্ট অনিয়ম থাকলে পরিচয় গোপন রেখে নাগরিক নথি হিসেবে দাখিল করতে পারেন।"}
             </MutedText>
             <div className="mt-5">
               <Button asChild>

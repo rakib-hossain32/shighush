@@ -11,7 +11,7 @@ export function DataNotice() {
         <span className="font-heading text-xs font-bold uppercase tracking-wider">
           নাগরিক তথ্য ও মেথডোলজি ডিসক্লেমার
         </span>
-        <Badge variant="outline">AGGREGATE DATA VIEW</Badge>
+        <Badge variant="outline">সমষ্টিগত তথ্য</Badge>
       </AlertTitle>
       <AlertDescription className="text-xs text-muted-foreground">
         এখানে প্রদর্শিত পরিসংখ্যান শুধু মডারেশন শেষে প্রকাশিত প্রতিবেদন থেকে

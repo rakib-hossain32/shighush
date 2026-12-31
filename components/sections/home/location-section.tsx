@@ -4,14 +4,14 @@ import { ArrowUpRight, MapPin, MapPinned, ShieldAlert, Sparkles } from "lucide-r
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { CtaLink, HomeSection, SectionHeading } from "./home-shared";
+import { CtaLink, HomeSubHeading } from "./home-shared";
 
 import { AREAS, areaName } from "@/lib/domain/geo";
 import { formatBnNumber } from "@/lib/format";
 import type { Statistics } from "@/services/_shared/types";
-import { SectionCard, SectionContainer } from "@/components/sections/shared/section-primitives";
+import { SectionCard } from "@/components/sections/shared/section-primitives";
 
-export function LocationSection({
+export function LocationContent({
   statistics,
 }: {
   statistics: Statistics | null;
@@ -38,21 +38,12 @@ export function LocationSection({
         }));
 
   return (
-    <HomeSection tone="card" spacing="large">
-      <SectionContainer>
-        <div className="grid gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
+        <div className="mt-12 grid gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
           <div>
-            <SectionHeading
+            <HomeSubHeading
               icon={MapPinned}
-              eyebrow="১০ — ভৌগোলিক ম্যাপিং / এলাকাভিত্তিক চিত্র"
-              title={
-                <>
-                  সমস্যার সঠিক অবস্থান
-                  <br className="hidden sm:inline" />
-                  বোঝা সহজ করুন।
-                </>
-              }
-              description="শিবচরের বিভিন্ন ইউনিয়ন, পৌরসভা ও ঘাট এলাকায় কোন ধরনের ভোগান্তি বা অনিয়মের প্রবণতা বেশি, তা ইউনিয়নভিত্তিক সমষ্টিগত তথ্যে উপস্থাপন করা হয়েছে।"
+              title="এলাকা ধরে চিত্র দেখুন"
+              description="গত ৩০ দিনে কোন ইউনিয়ন বা পৌর এলাকা থেকে প্রকাশিত রিপোর্ট এসেছে, তা সমষ্টিগত সংখ্যায় দেখুন। এলাকায় ক্লিক করলে মানচিত্রে ওই এলাকা খুলবে।"
             />
 
             <div className="mt-6 flex items-start gap-3 border border-border bg-background p-4 text-xs leading-relaxed text-muted-foreground">
@@ -88,7 +79,7 @@ export function LocationSection({
                   {statistics === null
                     ? "রিপোর্টের সংখ্যা এখন লোড করা যাচ্ছে না"
                     : areasWithReports.length > 0
-                      ? "প্রকাশিত রিপোর্ট আছে এমন শীর্ষ এলাকা"
+                      ? "গত ৩০ দিনে প্রকাশিত রিপোর্ট আছে এমন শীর্ষ এলাকা"
                       : "এখনো কোনো এলাকা থেকে প্রকাশিত রিপোর্ট নেই"}
                 </p>
               </div>
@@ -102,7 +93,7 @@ export function LocationSection({
               {areaRows.map((row) => (
                 <Link
                   className="group flex items-center justify-between border border-border bg-muted/30 p-3.5 transition-all hover:border-foreground hover:bg-muted/70 hover:shadow-hard-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                  href="/map"
+                  href={`/map?area=${encodeURIComponent(row.key)}`}
                   key={row.key}
                 >
                   <div className="flex items-center gap-2.5">
@@ -140,7 +131,5 @@ export function LocationSection({
             </div>
           </SectionCard>
         </div>
-      </SectionContainer>
-    </HomeSection>
   );
 }

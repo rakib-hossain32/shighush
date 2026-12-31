@@ -38,6 +38,7 @@ import type { ModerationReport } from "@/services/_shared/types";
 export function ModerationDecisionForm({
   report,
   canRemove,
+  institutionOptions = [],
 }: {
   report: Pick<
     ModerationReport,
@@ -50,8 +51,11 @@ export function ModerationDecisionForm({
     | "redactionNotes"
     | "publishedAt"
     | "updatedAt"
+    | "institution"
+    | "institutionName"
   >;
   canRemove: boolean;
+  institutionOptions?: Array<{ id: string; nameBn: string }>;
 }) {
   const [state, action, pending] = useActionState<ModerationState, FormData>(
     submitModerationDecision,
@@ -60,11 +64,11 @@ export function ModerationDecisionForm({
   const reviewable = isReviewable(report);
   const removable =
     canRemove && ["published", "resolved"].includes(report.status);
-  const [decision, setDecision] = useState(reviewable ? "publish" : "remove");
+  const [decision, setDecision] = useState(reviewable ? "publish" : "resolve");
   const [confirming, setConfirming] = useState(false);
   const confirmedRef = useRef(false);
   const formRef = useRef<HTMLFormElement>(null);
-  const destructive = decision === "reject" || decision === "remove";
+  const destructive = decision === "reject" || decision === "remove" || decision === "archive";
   const [preview, setPreview] = useState(false);
   const [title, setTitle] = useState(report.title ?? "");
   const [summary, setSummary] = useState(report.summary ?? "");
@@ -149,7 +153,79 @@ export function ModerationDecisionForm({
             </div>
           </>
         ) : (
-          <input name="decision" type="hidden" value="remove" />
+          <>
+            <input name="decision" type="hidden" value={decision} />
+            <div className="grid gap-2 sm:grid-cols-3">
+              {(
+                [
+                  ["resolve", "সমাধানকৃত চিহ্নিত করুন"],
+                  ["archive", "আর্কাইভ করুন"],
+                  ["remove", "পাবলিক পেজ থেকে সরান"],
+                ] as const
+              ).map(([value, label]) => (
+                <Button
+                  aria-pressed={decision === value}
+                  className="justify-start whitespace-normal text-left"
+                  key={value}
+                  variant={decision === value ? "default" : "outline"}
+                  onClick={() => setDecision(value)}
+                  type="button"
+                >
+                  {label}
+                </Button>
+              ))}
+            </div>
+            <p className="text-xs leading-6 text-muted-foreground">
+              সমাধানকৃত: প্রতিষ্ঠান ব্যবস্থা নিয়েছে বলে নথি বন্ধ করা। আর্কাইভ:
+              পাবলিক তালিকা থেকে সরিয়ে সংরক্ষণ। সরানো: গোপনীয়তা/ভুলের কারণে
+              অপসারণ। আর্কাইভ ও সরানোতে কারণ আবশ্যক।
+            </p>
+          </>
+        )}
+        {reviewable && institutionOptions.length > 0 && (
+          <FieldLabel htmlFor="institutionId" label="প্রতিষ্ঠান সংযোগ (রেজিস্ট্রি)">
+            <Select
+              defaultValue={report.institution?.id || "__none__"}
+              items={[
+                { value: "__none__", label: "কোনো প্রতিষ্ঠান সংযুক্ত নয় / অজানা" },
+                ...institutionOptions.map((option) => ({
+                  value: option.id,
+                  label: option.nameBn,
+                })),
+                ...(report.institution?.id &&
+                !institutionOptions.some((option) => option.id === report.institution?.id)
+                  ? [{ value: report.institution.id, label: report.institution.nameBn }]
+                  : []),
+              ]}
+              name="institutionId"
+            >
+              <SelectTrigger className="w-full" id="institutionId">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="__none__">কোনো প্রতিষ্ঠান সংযুক্ত নয় / অজানা</SelectItem>
+                {institutionOptions.map((option) => (
+                  <SelectItem key={option.id} value={option.id}>
+                    {option.nameBn}
+                  </SelectItem>
+                ))}
+                {report.institution?.id &&
+                  !institutionOptions.some(
+                    (option) => option.id === report.institution?.id,
+                  ) && (
+                    <SelectItem value={report.institution.id}>
+                      {report.institution.nameBn}
+                    </SelectItem>
+                  )}
+              </SelectContent>
+            </Select>
+            <p className="text-xs font-normal leading-6 text-muted-foreground">
+              ভুল দফতরে গেলে এখানে ঠিক করুন — সিদ্ধান্তের সঙ্গে সংযোগ হালনাগাদ হবে।
+              {report.institutionName && !report.institution?.id
+                ? ` রিপোর্টে লেখা নাম: “${report.institutionName}”।`
+                : ""}
+            </p>
+          </FieldLabel>
         )}
         {publishing && (
           <>
@@ -289,7 +365,7 @@ export function ModerationDecisionForm({
         <FieldLabel
           htmlFor="moderatorNote"
           label={
-            decision === "reject" || decision === "remove"
+            decision === "reject" || decision === "remove" || decision === "archive"
               ? "সিদ্ধান্তের কারণ (আবশ্যক)"
               : "অভ্যন্তরীণ নোট"
           }
@@ -300,7 +376,7 @@ export function ModerationDecisionForm({
             maxLength={2000}
             name="moderatorNote"
             placeholder="শুধু Admin ও Moderator-রা দেখতে পাবেন"
-            required={decision === "reject" || decision === "remove"}
+            required={decision === "reject" || decision === "remove" || decision === "archive"}
             rows={3}
           />
           {error("moderatorNote")}
@@ -310,7 +386,7 @@ export function ModerationDecisionForm({
           size="lg"
           type="submit"
           variant={
-            decision === "reject" || decision === "remove"
+            decision === "reject" || decision === "remove" || decision === "archive"
               ? "destructive"
               : "default"
           }
@@ -329,7 +405,11 @@ export function ModerationDecisionForm({
                 ? "যাচাই সম্পন্ন · প্রকাশ করুন"
                 : decision === "remove"
                   ? "পাবলিক পেজ থেকে সরান"
-                  : "সিদ্ধান্ত সংরক্ষণ করুন"}
+                  : decision === "resolve"
+                    ? "সমাধানকৃত হিসেবে সংরক্ষণ করুন"
+                    : decision === "archive"
+                      ? "আর্কাইভ করুন"
+                      : "সিদ্ধান্ত সংরক্ষণ করুন"}
           </span>
         </Button>
       </fieldset>
@@ -339,7 +419,9 @@ export function ModerationDecisionForm({
             <DialogTitle>
               {decision === "remove"
                 ? "নথিটি পাবলিক পেজ থেকে সরাবেন?"
-                : "অভিযোগটি প্রত্যাখ্যান করবেন?"}
+                : decision === "archive"
+                  ? "নথিটি আর্কাইভ করবেন?"
+                  : "অভিযোগটি প্রত্যাখ্যান করবেন?"}
             </DialogTitle>
             <DialogDescription>
               এই সিদ্ধান্ত অডিট লগে সংরক্ষিত হবে এবং অভিযোগকারী আপিল করতে পারবেন।

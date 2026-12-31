@@ -1,8 +1,6 @@
-import { BadgeCheck, FileText, Landmark, ShieldCheck, CheckCircle2 } from "lucide-react";
+import { BadgeCheck, FileText, Landmark, Users, CheckCircle2 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { CardIconTile, HomeSection, MutedChip, homeCardClassName } from "./home-shared";
-import { SectionHeader } from "./section-header";
-import { SectionContainer } from "@/components/sections/shared/section-primitives";
+import { CardIconTile, MutedChip, homeCardClassName } from "./home-shared";
 
 const levels = [
   {
@@ -12,35 +10,49 @@ const levels = [
     icon: FileText,
     accent: "text-muted-foreground border-border",
     description:
-      "নাগরিকের নিজ অভিজ্ঞতার বস্তুনিষ্ঠ বিবরণ। প্ল্যাটফর্মের ন্যূনতম গাইডলাইন, শব্দহীনতা ও সংবেদনশীল তথ্য মাস্কিং পাস করেছে।",
+      "নাগরিকের নিজ অভিজ্ঞতার বিবরণ, এখনো স্বাধীনভাবে যাচাই হয়নি। রিভিউতে নীতিমালা অনুযায়ী দেখা হলেও এটিকে প্রমাণিত সত্য ধরা যাবে না।",
     points: [
       "নাগরিকের সরাসরি বক্তব্য",
-      "নীতিগত ফিল্টারিং সম্পন্ন",
-      "অভিজ্ঞতার উন্মুক্ত রেকর্ড",
+      "নীতিমালা অনুযায়ী রিভিউ",
+      "স্বাধীন যাচাই এখনো হয়নি",
     ],
   },
   {
     tier: "স্তর ০২",
-    title: "প্রমাণ সংযুক্ত (যাচাইযোগ্য)",
-    badge: "উচ্চ প্রামাণ্যতা",
+    title: "প্রমাণ সংযুক্ত",
+    badge: "যাচাইযোগ্য",
     icon: BadgeCheck,
     accent: "text-primary border-primary/40",
     description:
-      "অভিযোগের সপক্ষে ব্যাংক স্লিপ, সরকারি ফি রসিদ, ফটো বা অডিও রেকর্ডিং যুক্ত করা হয়েছে—যা ঘটনাটিকে প্রমাণ করে।",
+      "অভিযোগের সঙ্গে রসিদ, ছবি বা অডিওর মতো প্রমাণ যুক্ত আছে, যা যাচাইয়ের সুযোগ দেয়। প্রমাণ থাকা মানেই অভিযোগ প্রমাণিত নয়।",
     points: [
       "রসিদ বা অডিও/ছবি সংযুক্তি",
-      "স্থান ও সময়ের দলিল",
-      "রিভিউয়ার টিম কর্তৃক পর্যালোচিত",
+      "স্থান ও সময়ের সূত্র",
+      "আপলোডের আগে নিজে ঢেকে দিন",
     ],
   },
   {
     tier: "স্তর ০৩",
-    title: "অফিসিয়াল রেকর্ড (পাবলিক)",
-    badge: "আইনি দলিল",
+    title: "একাধিক সূত্রে সমর্থিত",
+    badge: "সমর্থিত",
+    icon: Users,
+    accent: "text-info dark:text-info border-info/40",
+    description:
+      "একই ঘটনা বা ধরন একাধিক স্বাধীন সূত্র থেকে সমর্থন পেয়েছে। তবু এটি সরকারি তদন্তের সিদ্ধান্ত নয়।",
+    points: [
+      "একাধিক স্বাধীন সূত্র",
+      "মিল থাকা বিবরণ",
+      "সরকারি সিদ্ধান্ত নয়",
+    ],
+  },
+  {
+    tier: "স্তর ০৪",
+    title: "সরকারি নথিভুক্ত",
+    badge: "সরকারি নথি",
     icon: Landmark,
     accent: "text-success dark:text-success border-success/40",
     description:
-      "সরকারি তদন্ত রিপোর্ট, প্রশাসনিক নোটিশ, আদালত রায় বা তথ্য অধিকার (RTI) আইনে প্রাপ্ত দাপ্তরিক নথির ভিত্তিতে সমর্থিত।",
+      "সরকারি তদন্ত, প্রশাসনিক নোটিশ, আদালতের রায় বা তথ্য অধিকার আইনে পাওয়া দাপ্তরিক নথির ভিত্তিতে সমর্থিত।",
     points: [
       "দাপ্তরিক নোটিশ ও চিঠি",
       "প্রশাসনিক তদন্তের ফল",
@@ -49,41 +61,17 @@ const levels = [
   },
 ];
 
-export function VerificationSection() {
+/** Verification-level cards (all 4 levels) — inside the trust block. */
+export function VerificationGrid() {
   return (
-    <HomeSection>
-      <SectionContainer>
-        {/* Reusable Section Header */}
-        <SectionHeader
-          badgeIcon={ShieldCheck}
-          badgeText="০৯ — বিশ্বাসযোগ্যতার ফ্রেমওয়ার্ক / প্রমাণের মানদণ্ড"
-          title={
-            <>
-              প্রতিটি নথির সঙ্গে স্পষ্ট থাকবে<br className="hidden sm:inline" />
-              যাচাইয়ের সুনির্দিষ্ট স্তর।
-            </>
-          }
-          description="শিঘুষ কোনো অনলাইনের ভিত্তিহীন দাবি বা গুজবের জায়গা নয়। প্রতিটি নথি তার প্রমাণের গভীরতা অনুযায়ী ৩টি স্তরে স্বচ্ছভাবে চিহ্নিত থাকে।"
-          action={{
-            href: "/safety",
-            label: "নাগরিক সুরক্ষা নীতিমালা",
-          }}
-        />
-
-        {/* 2-Column Mobile Grid, 3-Column on Desktop (Proportionally Scaled) */}
-        <div className="mt-8 grid grid-cols-2 gap-2.5 min-[480px]:gap-3.5 sm:mt-14 sm:gap-5 lg:grid-cols-3 lg:gap-6">
-          {levels.map((item, index) => {
+        <div className="mt-6 grid grid-cols-2 gap-2.5 min-[480px]:gap-3.5 sm:gap-5 lg:grid-cols-4 lg:gap-6">
+          {levels.map((item) => {
             const Icon = item.icon;
-            const isLastOnMobile = index === 2;
 
             return (
               <article
                 key={item.tier}
-                className={cn(
-                  homeCardClassName,
-                  "p-3 min-[400px]:p-4 sm:p-6 lg:p-8",
-                  isLastOnMobile && "col-span-2 lg:col-span-1",
-                )}
+                className={cn(homeCardClassName, "p-3 min-[400px]:p-4 sm:p-6")}
               >
                 <div>
                   <div className="flex items-center justify-between">
@@ -97,7 +85,7 @@ export function VerificationSection() {
                     <CardIconTile icon={Icon} className={item.accent} />
                   </div>
 
-                  <h3 className="mt-3 min-[400px]:mt-4 sm:mt-6 text-xs min-[400px]:text-sm sm:text-lg lg:text-xl font-bold leading-snug text-foreground">
+                  <h3 className="mt-3 min-[400px]:mt-4 sm:mt-6 text-xs min-[400px]:text-sm sm:text-lg font-bold leading-snug text-foreground">
                     {item.title}
                   </h3>
 
@@ -123,7 +111,5 @@ export function VerificationSection() {
             );
           })}
         </div>
-      </SectionContainer>
-    </HomeSection>
   );
 }

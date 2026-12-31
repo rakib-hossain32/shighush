@@ -17,7 +17,7 @@ import {
 } from "@/app/(public)/report/new/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { areaName, isAreaSlug } from "@/lib/domain/geo";
+import { areaName, normalizeAreaSlug } from "@/lib/domain/geo";
 import { formatBnNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -77,9 +77,11 @@ export function InstitutionSearch({
     });
     form.setValue("institutionSlug", option.slug, { shouldValidate: true });
     form.setValue("institutionNameUnknown", false, { shouldValidate: true });
-    if (option.area && isAreaSlug(option.area)) {
-      form.setValue("area", option.area, { shouldValidate: true });
-    }
+    // Registry areas may be legacy spellings (shibchar-sadar); store only the
+    // canonical slug, and clear any stale area when the pick has none.
+    form.setValue("area", normalizeAreaSlug(option.area) ?? "unknown", {
+      shouldValidate: true,
+    });
     setOpen(false);
   };
 
@@ -105,6 +107,7 @@ export function InstitutionSearch({
             // Manual edits break the registry link until re-picked.
             form.setValue("institutionId", undefined);
             form.setValue("institutionSlug", undefined);
+            form.setValue("area", "unknown");
             setOpen(true);
           }}
           onFocus={() => setOpen(true)}

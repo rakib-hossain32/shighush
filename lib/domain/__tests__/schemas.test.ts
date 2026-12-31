@@ -59,6 +59,26 @@ describe("Report Submit Schema", () => {
       expect(result.success).toBe(false);
     });
 
+    test("registry legacy area shibchar-sadar submits as municipality (04-F1)", () => {
+      const result = reportSubmitSchema.safeParse({
+        ...validBase,
+        area: "shibchar-sadar",
+      });
+      expect(result.success).toBe(true);
+      if (result.success) expect(result.data.area).toBe("shibchar-municipality");
+    });
+
+    test("invalid area error is Bengali, never raw", () => {
+      const result = reportSubmitSchema.safeParse({
+        ...validBase,
+        area: "not-a-real-area",
+      });
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(result.error.issues[0].message).toMatch(/[\u0980-\u09FF]/);
+      }
+    });
+
     test("rejects missing incidentDate", () => {
       const data = { ...validBase, incidentDate: "" };
       const result = reportSubmitSchema.safeParse(data);

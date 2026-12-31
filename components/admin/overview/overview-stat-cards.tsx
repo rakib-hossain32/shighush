@@ -14,11 +14,14 @@ import type { Tone } from "@/lib/domain/enums";
 import { formatBnCurrency, formatBnNumber } from "@/lib/format";
 
 export type DashboardStatsData = {
-  totalReports: number;
-  awaitingReview: number;
-  publishedReports: number;
-  todayReports: number;
-  piiAlertsCount: number;
+  /** null = stats fetch failed; render "—", never a fabricated 0. */
+  totalReports: number | null;
+  awaitingReview: number | null;
+  publishedReports: number | null;
+  todayReports: number | null;
+  /** Floor count: backend caps the alert list, so `piiCapped` means "at least". */
+  piiAlertsCount: number | null;
+  piiCapped?: boolean;
   reportedAmountBdt?: number;
   /** Real per-period counts from admin statistics; delta shown only with 2+ points. */
   trend?: Array<{ period: string; count: number }>;
@@ -46,8 +49,8 @@ export function OverviewStatCards({ stats }: { stats: DashboardStatsData }) {
     {
       key: "total",
       label: "মোট নথিভুক্ত অভিযোগ",
-      value: formatBnNumber(stats.totalReports),
-      subtext: trendSubtext,
+      value: stats.totalReports === null ? "—" : formatBnNumber(stats.totalReports),
+      subtext: stats.totalReports === null ? "পরিসংখ্যান লোড হয়নি — সংখ্যাটি অজানা" : trendSubtext,
       icon: FileText,
       href: "/admin/reports",
       badge: null,
@@ -56,18 +59,18 @@ export function OverviewStatCards({ stats }: { stats: DashboardStatsData }) {
     {
       key: "queue",
       label: "রিভিউ অপেক্ষমাণ কিউ",
-      value: formatBnNumber(stats.awaitingReview),
-      subtext: "যাচাই ও সিদ্ধান্তের প্রতীক্ষায়",
+      value: stats.awaitingReview === null ? "—" : formatBnNumber(stats.awaitingReview),
+      subtext: "যাচাই ও সিদ্ধান্তের প্রতীক্ষায় (আপনার দায়িত্বের পরিধিতে)",
       icon: Clock,
       href: "/admin/reports?status=submitted,under_review,needs_info",
-      badge: stats.awaitingReview > 0 ? `${formatBnNumber(stats.awaitingReview)}টি বাকি` : "কিউ খালি",
-      badgeTone: stats.awaitingReview > 0 ? "warning" : "neutral",
-      accentBorder: stats.awaitingReview > 0 ? "border-primary" : "border-foreground",
+      badge: stats.awaitingReview === null ? "লোড হয়নি" : stats.awaitingReview > 0 ? `${formatBnNumber(stats.awaitingReview)}টি বাকি` : "কিউ খালি",
+      badgeTone: stats.awaitingReview === null ? "danger" : stats.awaitingReview > 0 ? "warning" : "neutral",
+      accentBorder: stats.awaitingReview !== null && stats.awaitingReview > 0 ? "border-primary" : "border-foreground",
     },
     {
       key: "published",
       label: "যাচাইকৃত প্রকাশিত নথি",
-      value: formatBnNumber(stats.publishedReports),
+      value: stats.publishedReports === null ? "—" : formatBnNumber(stats.publishedReports),
       subtext: "নাগরিক স্বার্থে সর্বসাধারণের জন্য উন্মুক্ত",
       icon: CheckCircle2,
       href: "/admin/reports?status=published",
@@ -78,11 +81,11 @@ export function OverviewStatCards({ stats }: { stats: DashboardStatsData }) {
     {
       key: "today",
       label: "আজকের নতুন অভিযোগ",
-      value: formatBnNumber(stats.todayReports),
+      value: stats.todayReports === null ? "—" : formatBnNumber(stats.todayReports),
       subtext: "আজ মধ্যরাত থেকে বর্তমান সময় পর্যন্ত",
       icon: Zap,
       href: "/admin/reports?sort=newest",
-      badge: stats.todayReports > 0 ? "আজকে সক্রিয়" : null,
+      badge: stats.todayReports !== null && stats.todayReports > 0 ? "আজকে সক্রিয়" : null,
       badgeTone: "neutral",
       accentBorder: "border-foreground",
     },
@@ -102,13 +105,23 @@ export function OverviewStatCards({ stats }: { stats: DashboardStatsData }) {
     {
       key: "pii_alerts",
       label: "গোপনীয়তা ঝুঁকি (PII)",
-      value: formatBnNumber(stats.piiAlertsCount),
-      subtext: "মোবাইল/NID ইত্যাদি তথ্য চিহ্নিত",
+      value:
+        stats.piiAlertsCount === null
+          ? "—"
+          : stats.piiCapped
+            ? `${formatBnNumber(stats.piiAlertsCount)}+`
+            : formatBnNumber(stats.piiAlertsCount),
+      subtext:
+        stats.piiAlertsCount === null
+          ? "PII তালিকা লোড হয়নি — ঝুঁকি আছে কিনা অজানা"
+          : stats.piiCapped
+            ? "অন্তত এতগুলো — তালিকা সীমিত, আরও থাকতে পারে"
+            : "মোবাইল/NID ইত্যাদি তথ্য চিহ্নিত",
       icon: ShieldAlert,
       href: "/admin/reports?flaggedOnly=true",
-      badge: stats.piiAlertsCount > 0 ? "রিডাকশন প্রয়োজন" : "সুরক্ষিত",
-      badgeTone: stats.piiAlertsCount > 0 ? "danger" : "success",
-      accentBorder: stats.piiAlertsCount > 0 ? "border-destructive" : "border-foreground",
+      badge: stats.piiAlertsCount === null ? "লোড হয়নি" : stats.piiAlertsCount > 0 ? "রিডাকশন প্রয়োজন" : "সুরক্ষিত",
+      badgeTone: stats.piiAlertsCount === null ? "danger" : stats.piiAlertsCount > 0 ? "danger" : "success",
+      accentBorder: stats.piiAlertsCount !== null && stats.piiAlertsCount > 0 ? "border-destructive" : "border-foreground",
     },
   ];
 

@@ -9,16 +9,24 @@ import {
   toNonNegativeInt,
 } from "@/services/_shared/envelope";
 import {
+  parseByCategory,
+  parseByStatus,
+  parseByVerification,
+  parseMoneyBreakdown,
+  parseTrend,
+} from "@/services/_shared/metrics";
+import {
   REPORT_CATEGORIES,
   REPORT_STATUSES,
-  VERIFICATION_LEVELS,
   type ReportCategory,
   type ReportStatus,
   type VerificationLevel,
 } from "@/lib/domain/enums";
 import type { ApiSuccessResponse, Statistics } from "@/services/_shared/types";
 
-export const STATISTICS_PERIODS = ["today", "7d", "30d", "year"] as const;
+// Backend vocabulary: today|7d|30d|90d|1y|year. "year" is the rolling
+// last 12 months (labelled "গত ১ বছর" in the UI, not "চলতি বছর").
+export const STATISTICS_PERIODS = ["today", "7d", "30d", "90d", "year"] as const;
 export type StatisticsPeriod = (typeof STATISTICS_PERIODS)[number];
 
 export function isStatisticsPeriod(value: unknown): value is StatisticsPeriod {
@@ -44,38 +52,43 @@ function pickCategory(value: unknown): ReportCategory {
 function parseStatistics(payload: unknown, scope: "public" | "admin"): Statistics {
   const root = parseDataRecord(payload) ?? {};
   const totals = asRecord(root.totals) ?? {};
+  const optCount = (record: typeof totals, ...keys: string[]) => {
+    for (const key of keys) {
+      if (record[key] !== undefined) return toNonNegativeInt(record[key]);
+    }
+    return undefined;
+  };
 
-  const byCategory = asArray(root.byCategory)
-    .map((entry) => {
-      const item = asRecord(entry);
-      return item
-        ? { category: pickCategory(item.category), count: toNonNegativeInt(item.count) }
-        : null;
-    })
-    .filter((item): item is NonNullable<typeof item> => item !== null)
-    .sort((a, b) => b.count - a.count);
-
-  const byVerification = asArray(root.byVerification)
-    .map((entry) => {
-      const item = asRecord(entry);
-      const level = pickString(item, "level");
-      return item &&
-        level &&
-        (VERIFICATION_LEVELS as readonly string[]).includes(level)
-        ? { level: level as VerificationLevel, count: toNonNegativeInt(item.count) }
-        : null;
-    })
-    .filter((item): item is NonNullable<typeof item> => item !== null);
+  const byCategory = (parseByCategory(root.byCategory) ?? []).map((row) => {
+    const raw = asArray(root.byCategory)
+      .map(asRecord)
+      .find((item) => item && pickCategory(item.category) === row.category);
+    return {
+      ...row,
+      totalAmount:
+        raw?.totalAmount === undefined
+          ? undefined
+          : toFiniteNumber(raw.totalAmount),
+    };
+  });
 
   const byArea = asArray(root.byArea)
     .map((entry) => {
       const item = asRecord(entry);
-      const area = pickString(item, "area");
+      const area = pickString(item, "area", "slug", "_id");
       return item && area
         ? {
             area,
-            count: toNonNegativeInt(item.count),
+            count: toNonNegativeInt(item.count ?? item.total),
             topCategory: item.topCategory ? pickCategory(item.topCategory) : undefined,
+            totalAmount:
+              item.totalAmount === undefined
+                ? undefined
+                : toFiniteNumber(item.totalAmount),
+            verifiedCount:
+              item.verifiedCount === undefined
+                ? undefined
+                : toNonNegativeInt(item.verifiedCount),
           }
         : null;
     })
@@ -85,10 +98,11 @@ function parseStatistics(payload: unknown, scope: "public" | "admin"): Statistic
   const byInstitution = asArray(root.byInstitution)
     .map((entry) => {
       const item = asRecord(entry);
-      const name = pickString(item, "name");
+      const name = pickString(item, "name", "nameBn");
       return item && name
         ? {
             name,
+            slug: pickString(item, "slug", "institutionSlug"),
             count: toNonNegativeInt(item.count),
             totalAmount:
               item.totalAmount === undefined
@@ -103,7 +117,7 @@ function parseStatistics(payload: unknown, scope: "public" | "admin"): Statistic
   const byService = asArray(root.byService)
     .map((entry) => {
       const item = asRecord(entry);
-      const service = pickString(item, "service");
+      const service = pickString(item, "service", "name");
       return item && service
         ? {
             service,
@@ -118,28 +132,37 @@ function parseStatistics(payload: unknown, scope: "public" | "admin"): Statistic
     .filter((item): item is NonNullable<typeof item> => item !== null)
     .sort((a, b) => b.count - a.count);
 
-  const trend = asArray(root.trend)
-    .map((entry) => {
-      const item = asRecord(entry);
-      const period = pickString(item, "period");
-      return item && period
-        ? { period, count: toNonNegativeInt(item.count) }
-        : null;
-    })
-    .filter((item): item is NonNullable<typeof item> => item !== null);
-
   return {
     totals: {
       reports: toNonNegativeInt(totals.reports),
+      // Backend contract: totals.institutions = mentioned in period;
+      // registry size arrives separately as registryInstitutions.
       institutions: toNonNegativeInt(totals.institutions),
+      institutionsWithReports:
+        optCount(
+          totals,
+          "mentionedInstitutions",
+          "institutionsWithReports",
+          "distinctInstitutions",
+        ) ?? toNonNegativeInt(totals.institutions),
+      registryInstitutions: optCount(totals, "registryInstitutions"),
       evidenceAttachedReports: toNonNegativeInt(totals.evidenceAttachedReports),
       reportedAmountBdt:
         totals.reportedAmountBdt === undefined
           ? undefined
           : toFiniteNumber(totals.reportedAmountBdt),
+      money: parseMoneyBreakdown(root) ?? parseMoneyBreakdown(totals),
+      people: optCount(totals, "people", "publishedPeople", "peopleRecords"),
+      responses: optCount(
+        totals,
+        "institutionResponses",
+        "responses",
+        "publishedResponses",
+      ),
     },
     byCategory,
-    byVerification,
+    byVerification: parseByVerification(root.byVerification) ?? [],
+    byStatus: parseByStatus(root.byStatus),
     byArea,
     byInstitution,
     // Public scope never carries accused-person aggregates.
@@ -166,7 +189,8 @@ function parseStatistics(payload: unknown, scope: "public" | "admin"): Statistic
             .filter((item): item is NonNullable<typeof item> => item !== null)
         : undefined,
     byService,
-    trend,
+    trend: parseTrend(root.trend) ?? [],
+    trendGranularity: pickString(root, "trendGranularity", "trendBucket"),
     generatedAt: pickString(root, "generatedAt") ?? "",
     period: pickString(root, "period"),
   };
@@ -178,7 +202,7 @@ function parseStatistics(payload: unknown, scope: "public" | "admin"): Statistic
  * staff-only all-reports view.
  */
 export async function getPublicStatistics(
-  period: StatisticsPeriod = "30d",
+  period: StatisticsPeriod = "year",
 ): Promise<ApiSuccessResponse<Statistics>> {
   const payload = await apiRequest<unknown>("statistics", {
     query: { period },
@@ -209,8 +233,21 @@ export type AreaStatistic = {
   byCategory?: Array<{ category: ReportCategory; count: number }>;
   topCategory?: ReportCategory;
   verifiedCount?: number;
+  byVerification?: Array<{ level: VerificationLevel; count: number }>;
   /** Sum of reported money in BDT, when the backend sends it. */
   totalAmount?: number;
+  moneyRequested?: number;
+  moneyPaid?: number;
+  /** Most recent published report in this area, when sent. */
+  latestPublishedAt?: string;
+  trend?: Array<{ period: string; count: number }>;
+  institutionCount?: number;
+  evidenceCount?: number;
+  evidenceRate?: number;
+  respondedCount?: number;
+  responseRate?: number;
+  medianAmount?: number;
+  isCanonical?: boolean;
 };
 
 export type AreaStatistics = {
@@ -263,6 +300,11 @@ function parseAreaStatistic(entry: unknown): AreaStatistic | null {
   );
   const totalAmountRaw =
     item.totalAmount ?? item.reportedAmountBdt ?? item.totalMoney;
+  const money = parseMoneyBreakdown(item);
+  const byVerification = parseByVerification(item.byVerification);
+  const verifiedFromBreakdown = byVerification
+    ?.filter((row) => row.level !== "unverified")
+    .reduce((sum, row) => sum + row.count, 0);
 
   return {
     area,
@@ -272,11 +314,53 @@ function parseAreaStatistic(entry: unknown): AreaStatistic | null {
     byCategory,
     topCategory: item.topCategory ? pickCategory(item.topCategory) : undefined,
     verifiedCount:
-      item.verifiedCount === undefined
-        ? undefined
-        : toNonNegativeInt(item.verifiedCount),
+      item.verifiedCount !== undefined
+        ? toNonNegativeInt(item.verifiedCount)
+        : item.verifiedReports !== undefined
+          ? toNonNegativeInt(item.verifiedReports)
+          : item.evidenceAttachedReports !== undefined
+            ? toNonNegativeInt(item.evidenceAttachedReports)
+            : verifiedFromBreakdown,
+    byVerification,
     totalAmount:
-      totalAmountRaw === undefined ? undefined : toFiniteNumber(totalAmountRaw),
+      totalAmountRaw === undefined
+        ? money?.total
+        : toFiniteNumber(totalAmountRaw),
+    moneyRequested: money?.requested,
+    moneyPaid: money?.paid,
+    latestPublishedAt: pickString(
+      item,
+      "latestPublishedAt",
+      "lastPublishedAt",
+      "latestAt",
+    ),
+    trend: parseTrend(item.trend),
+    institutionCount:
+      item.institutionCount === undefined
+        ? undefined
+        : toNonNegativeInt(item.institutionCount),
+    evidenceCount:
+      item.evidenceAttachedCount === undefined
+        ? undefined
+        : toNonNegativeInt(item.evidenceAttachedCount),
+    evidenceRate:
+      item.evidenceRate === undefined
+        ? undefined
+        : Math.min(1, Math.max(0, toFiniteNumber(item.evidenceRate))),
+    respondedCount:
+      item.respondedCount === undefined
+        ? undefined
+        : toNonNegativeInt(item.respondedCount),
+    responseRate:
+      item.responseRate === undefined
+        ? undefined
+        : Math.min(1, Math.max(0, toFiniteNumber(item.responseRate))),
+    medianAmount:
+      item.medianAmount === undefined || item.medianAmount === null
+        ? undefined
+        : toFiniteNumber(item.medianAmount),
+    isCanonical:
+      typeof item.isCanonical === "boolean" ? item.isCanonical : undefined,
   };
 }
 

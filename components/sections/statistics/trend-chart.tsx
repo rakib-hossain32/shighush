@@ -1,7 +1,14 @@
 import { LineChart } from "lucide-react";
 
+import Link from "next/link";
+
 import { Badge } from "@/components/ui/badge";
-import { VERIFICATION_LEVEL_META } from "@/lib/domain/enums";
+import { Button } from "@/components/ui/button";
+import {
+  REPORT_STATUS_META,
+  VERIFICATION_LEVELS,
+  VERIFICATION_LEVEL_META,
+} from "@/lib/domain/enums";
 import { formatBnDate, formatBnNumber, formatBnPercent } from "@/lib/format";
 import type { Statistics } from "@/services/_shared/types";
 
@@ -26,15 +33,31 @@ export function TrendChart({ statistics }: { statistics: Statistics }) {
   const buckets = allBuckets.slice(-MAX_BUCKETS);
   const max = Math.max(0, ...buckets.map((bucket) => bucket.count));
   const total = statistics.totals.reports;
-  const verification = (statistics.byVerification ?? []).filter(
-    (item) => item.count > 0,
-  );
+  const verification =
+    (statistics.byVerification ?? []).length > 0
+      ? VERIFICATION_LEVELS.map((level) => ({
+          level,
+          count:
+            statistics.byVerification.find((row) => row.level === level)
+              ?.count ?? 0,
+        }))
+      : [];
+  const granularityLabel =
+    statistics.trendGranularity === "hour"
+      ? "প্রতিটি স্তম্ভ এক ঘণ্টার"
+      : statistics.trendGranularity === "day"
+      ? "প্রতিটি স্তম্ভ এক দিনের"
+      : statistics.trendGranularity === "week"
+        ? "প্রতিটি স্তম্ভ এক সপ্তাহের"
+        : statistics.trendGranularity === "month"
+          ? "প্রতিটি স্তম্ভ এক মাসের"
+          : "প্রতিটি স্তম্ভ সার্ভারের পাঠানো একটি সময়খণ্ডের";
 
   return (
     <SectionCard flush>
       <SectionHeader
-        description="নির্বাচিত সময়সীমায় প্রকাশিত রিপোর্টের ধারা। প্রতিটি স্তম্ভ একটি সময়খণ্ডের প্রকাশিত রিপোর্টের সংখ্যা।"
-        eyebrow="Report trend"
+        description={`নির্বাচিত সময়সীমায় প্রকাশিত রিপোর্টের ধারা। ${granularityLabel} প্রকাশিত রিপোর্টের সংখ্যা।`}
+        eyebrow="রিপোর্টের ধারা"
         icon={LineChart}
         title="সময়ের সঙ্গে রিপোর্টের ধারা"
         action={
@@ -130,12 +153,32 @@ export function TrendChart({ statistics }: { statistics: Statistics }) {
             <ul className="mt-2.5 flex flex-wrap gap-2">
               {verification.map((item) => (
                 <li key={item.level}>
-                  <Badge variant="outline">
-                    {VERIFICATION_LEVEL_META[item.level].label}:{" "}
+                  <Button asChild size="xs" variant="outline">
+                    <Link href={`/reports?verificationLevel=${item.level}`}>
+                      {VERIFICATION_LEVEL_META[item.level].label}:{" "}
+                      {formatBnNumber(item.count)}টি
+                      {total >= 10
+                        ? ` (${formatBnPercent(item.count / total)})`
+                        : ""}
+                    </Link>
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+
+        {(statistics.byStatus ?? []).length > 0 ? (
+          <div className="border-t-2 border-border pt-4">
+            <p className="font-heading text-xs font-bold text-foreground">
+              রিপোর্টের অবস্থা অনুযায়ী বিভাজন
+            </p>
+            <ul className="mt-2.5 flex flex-wrap gap-2">
+              {(statistics.byStatus ?? []).map((item) => (
+                <li key={item.status}>
+                  <Badge variant="secondary">
+                    {REPORT_STATUS_META[item.status]?.label ?? item.status}:{" "}
                     {formatBnNumber(item.count)}টি
-                    {total > 0
-                      ? ` (${formatBnPercent(item.count / total)})`
-                      : ""}
                   </Badge>
                 </li>
               ))}

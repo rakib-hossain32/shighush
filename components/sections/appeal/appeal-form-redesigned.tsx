@@ -208,7 +208,7 @@ export function AppealFormRedesigned({ initialCaseId = "" }: { initialCaseId?: s
               আপনার আপিল আমাদের মডারেশন টিমের কাছে পাঠানো হয়েছে।
               {selectedReason === "privacy_risk" && (
                 <span className="block mt-1 font-semibold text-primary">
-                  গোপনীয়তা সংক্রান্ত আপিল অগ্রাধিকার ভিত্তিতে পর্যালোচনা করা হয়।
+                  গোপনীয়তার আপিল সবার আগে দেখার চেষ্টা করা হয়; সময় মডারেশন সক্ষমতার ওপর নির্ভর করে।
                 </span>
               )}
             </p>
@@ -262,8 +262,10 @@ export function AppealFormRedesigned({ initialCaseId = "" }: { initialCaseId?: s
           <div className="flex items-start gap-2 border-2 border-border bg-muted/30 p-3 text-xs text-left">
             <Shield className="size-4 text-primary shrink-0 mt-0.5" />
             <p className="text-muted-foreground leading-relaxed">
-              এই আপিলটি ওয়েবসাইটে প্রকাশ্যে দেখানো হবে না। আপিলের Case ID
-              সংরক্ষণ করে রাখুন — সিদ্ধান্ত জানতে এটি প্রয়োজন হতে পারে।
+              এই আপিলটি ওয়েবসাইটে প্রকাশ্যে দেখানো হবে না। Appeal ID সংরক্ষণ
+              করে রাখুন। সিদ্ধান্তের খবর শুধু ইমেইল সেবা চালু থাকলে ও ইমেইল
+              দেওয়া থাকলেই পাঠানো হয় — আপিলের অবস্থা দেখার আলাদা পাতা এখনো
+              নেই, তাই ইমেইল না পেলে নথির পরিবর্তন লক্ষ্য করুন।
             </p>
           </div>
 
@@ -352,7 +354,7 @@ export function AppealFormRedesigned({ initialCaseId = "" }: { initialCaseId?: s
             />
             <AppealFieldError message={errors.contactEmail} />
             <p className="text-[13px] text-muted-foreground">
-              ইমেইল সংরক্ষিত থাকবে এবং প্রকাশ্যে দেখানো হবে না। ইমেইল সেবা চালু থাকলে সিদ্ধান্তের খবর এই ঠিকানায় পাঠানো হবে; না থাকলে Case ID দিয়ে খোঁজ নিতে হবে।
+              ইমেইল শুধু স্টাফের কাছে সংরক্ষিত থাকবে, প্রকাশ্যে দেখানো হবে না। ইমেইল সেবা চালু থাকলে সিদ্ধান্তের খবর এই ঠিকানায় পাঠানো হবে; সেবা চালু না থাকলে খবর পাঠানো যাবে না — আপিলের অবস্থা দেখার আলাদা পাতা এখনো নেই।
             </p>
           </div>
         </div>

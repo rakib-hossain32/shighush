@@ -3,7 +3,8 @@
 import { Fragment } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { ExternalLinkIcon } from "lucide-react";
+import { ExternalLinkIcon, SearchIcon } from "lucide-react";
+import { Input } from "@/components/ui/input";
 
 import {
   Breadcrumb,
@@ -98,6 +99,20 @@ export function AdminHeader({ user }: { user: StaffUser }) {
       </div>
 
       <div className="flex items-center gap-3">
+        {/* Jump-to-case: backend queue search matches Case ID/title/institution. */}
+        <form action="/admin/reports" className="relative hidden sm:block" method="get" role="search">
+          <SearchIcon
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
+          />
+          <Input
+            aria-label="Case ID বা শিরোনাম দিয়ে নথি খুঁজুন"
+            className="h-9 w-44 pl-8 lg:w-56"
+            name="search"
+            placeholder="Case ID / নথি খুঁজুন…"
+            type="search"
+          />
+        </form>
         {/* Staff constantly need to check how a record actually looks in public. */}
         <Button
           aria-label="পাবলিক সাইট নতুন ট্যাবে খুলুন"

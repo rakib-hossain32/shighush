@@ -22,7 +22,7 @@ import {
   REPORT_STATUSES,
   VERIFICATION_LEVELS,
 } from "@/lib/domain/enums";
-import { AREAS } from "@/lib/domain/geo";
+import { AREAS, normalizeAreaSlug } from "@/lib/domain/geo";
 
 const areaSlugs = AREAS.map((a) => a.slug) as [string, ...string[]];
 
@@ -75,20 +75,31 @@ export const reportSubmitSchema = z
       .optional(),
 
     /** Canonical registry institution chosen from search, when matched. */
-    institutionId: z.string().trim().max(128).optional(),
-    institutionSlug: z.string().trim().max(200).optional(),
+    institutionId: z.string().trim().max(128, "প্রতিষ্ঠানের তথ্য সঠিক নয় — তালিকা থেকে আবার বেছে নিন").optional(),
+    institutionSlug: z.string().trim().max(200, "প্রতিষ্ঠানের তথ্য সঠিক নয় — তালিকা থেকে আবার বেছে নিন").optional(),
 
     category: z.enum(REPORT_CATEGORIES, {
       errorMap: () => ({ message: "অভিযোগের ধরন বেছে নিন" }),
     }),
 
-    area: z.union([z.enum(areaSlugs), z.literal("unknown")]).default("unknown"),
+    // Legacy registry areas (shibchar-sadar …) normalise to their canonical
+    // slug instead of rejecting the whole submission (audit 04-F1).
+    area: z.preprocess(
+      (value) => normalizeAreaSlug(value) ?? value,
+      z
+        .union([z.enum(areaSlugs), z.literal("unknown")], {
+          errorMap: () => ({
+            message: "প্রতিষ্ঠানের এলাকা বোঝা যাচ্ছে না — প্রতিষ্ঠানটি আবার বেছে নিন",
+          }),
+        })
+        .default("unknown"),
+    ),
 
     /** Office or branch name, if narrower than the institution. Optional by design. */
     officeName: z
       .string()
       .trim()
-      .max(200)
+      .max(200, "শাখা / অফিসের নামটি অনেক বড়")
       .refine(
         (value) => !value || /[\u0980-\u09FF]/.test(value),
         "শাখা / অফিসের নাম বাংলায় লিখুন",
@@ -124,15 +135,15 @@ export const reportSubmitSchema = z
       .optional(),
     moneyType: z.enum(MONEY_TYPES).default("unknown"),
     /** The gazetted fee, when the reporter knows it — makes over-charging measurable. */
-    officialFee: z.number().nonnegative().optional(),
+    officialFee: z.number({ invalid_type_error: "সরকারি ফি সংখ্যায় লিখুন" }).nonnegative("সরকারি ফি ঋণাত্মক হতে পারে না").max(100_000_000, "সরকারি ফির অঙ্কটি অস্বাভাবিক বড়").optional(),
 
     /* ---- optional: accused person (§7) ---- */
-    accusedName: z.string().trim().max(120).optional(),
-    accusedDesignation: z.string().trim().max(120).optional(),
+    accusedName: z.string().trim().max(120, "নামটি অনেক বড় হয়ে গেছে").optional(),
+    accusedDesignation: z.string().trim().max(120, "পদবিটি অনেক বড় হয়ে গেছে").optional(),
 
     /** Service and reference number; sensitive parts are masked at review time. */
-    serviceName: z.string().trim().max(200).optional(),
-    referenceNumber: z.string().trim().max(80).optional(),
+    serviceName: z.string().trim().max(200, "সেবার নামটি অনেক বড় হয়ে গেছে").optional(),
+    referenceNumber: z.string().trim().max(80, "রেফারেন্স নম্বরটি অনেক বড় হয়ে গেছে").optional(),
 
     /** §6 — opt in to an anonymous moderator inbox for follow-up questions. */
     enableAnonymousInbox: z.boolean().default(false),
@@ -229,7 +240,7 @@ export type TrackAccessInput = z.infer<typeof trackAccessSchema>;
 export const moderationDecisionSchema = z
   .object({
     reportId: z.string().min(1),
-    decision: z.enum(["publish", "request_info", "reject", "remove"]),
+    decision: z.enum(["publish", "request_info", "reject", "remove", "resolve", "archive"]),
     verificationLevel: z.enum(VERIFICATION_LEVELS).optional(),
     /** Neutral public title/summary written by the moderator (§16.5). */
     publicTitle: z.string().trim().max(200).optional(),
@@ -244,6 +255,8 @@ export const moderationDecisionSchema = z
     piiAttested: z.boolean().optional(),
     /** Admin-only PII override justification (backend enforces role). */
     piiOverrideReason: z.string().trim().min(10).max(500).optional(),
+    /** Registry institution to link; null unlinks, undefined keeps current. */
+    institutionId: z.string().trim().max(64).nullable().optional(),
   })
   .superRefine((value, ctx) => {
     if (value.decision === "publish") {
@@ -274,7 +287,9 @@ export const moderationDecisionSchema = z
     }
     // A rejection or removal without a reason cannot be audited or appealed against.
     if (
-      (value.decision === "reject" || value.decision === "remove") &&
+      (value.decision === "reject" ||
+        value.decision === "remove" ||
+        value.decision === "archive") &&
       !value.moderatorNote
     ) {
       ctx.addIssue({
@@ -317,6 +332,23 @@ const multi = <T extends readonly [string, ...string[]]>(values: T) =>
         .filter((v): v is T[number] => allowed.has(v));
     });
 
+/** Area filter accepting legacy aliases (?area=shibchar-sadar → municipality). */
+const areaFilter = z
+  .union([z.string(), z.array(z.string())])
+  .optional()
+  .transform((input) => {
+    if (input === undefined) return [] as string[];
+    const raw = Array.isArray(input) ? input : input.split(",");
+    return [
+      ...new Set(
+        raw.flatMap((v) => {
+          const normalized = normalizeAreaSlug(v.trim());
+          return normalized && normalized !== "unknown" ? [normalized] : [];
+        }),
+      ),
+    ];
+  });
+
 export const reportFilterSchema = z.object({
   page,
   limit,
@@ -325,7 +357,7 @@ export const reportFilterSchema = z.object({
   verificationLevel: multi(
     VERIFICATION_LEVELS as unknown as [string, ...string[]],
   ),
-  area: multi(areaSlugs),
+  area: areaFilter,
   institution: z.string().trim().max(120).optional().catch(undefined),
   sort: z.enum(REPORT_SORTS).catch("newest"),
 });
@@ -342,7 +374,7 @@ export const institutionFilterSchema = z.object({
   category: multi(INSTITUTION_CATEGORIES as unknown as [string, ...string[]]),
   type: z.enum(INSTITUTION_TYPES).optional().catch(undefined),
   group: z.enum(["union_parishad", "government_office", "healthcare", "education", "other"]).optional().catch(undefined),
-  area: multi(areaSlugs),
+  area: areaFilter,
 });
 
 /** Moderation queue filters — the staff equivalent, with the internal statuses. */
@@ -354,7 +386,7 @@ export const moderationQueueSchema = z.object({
   search: z.string().trim().max(120).optional().catch(undefined),
   status: multi(REPORT_STATUSES as unknown as [string, ...string[]]),
   category: multi(REPORT_CATEGORIES as unknown as [string, ...string[]]),
-  area: multi(areaSlugs),
+  area: areaFilter,
   /** Only rows whose narrative tripped the PII detector. */
   flaggedOnly: z
     .union([z.string(), z.boolean()])

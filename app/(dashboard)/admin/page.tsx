@@ -2,8 +2,10 @@ import { requireSession } from "@/lib/auth/dal";
 import { can } from "@/lib/auth/permissions";
 import { createPageMetadata } from "@/lib/seo";
 import {
+  getAppeals,
   getAuditLogs,
   getDashboardStats,
+  getFlags,
   getModerationQueue,
   getAdminStatistics,
   getUsers,
@@ -19,6 +21,10 @@ import { OverviewQueueSection } from "@/components/admin/overview/overview-queue
 import { OverviewCategoryDistribution } from "@/components/admin/overview/overview-category-distribution";
 import { OverviewInsightsCharts } from "@/components/admin/overview/overview-insights-charts";
 import { OverviewTeamAndAudit } from "@/components/admin/overview/overview-team-and-audit";
+import { SectionError } from "@/components/admin/section-state";
+import { userFacingError } from "@/services/_shared/api-error";
+import Link from "next/link";
+import { formatBnNumber } from "@/lib/format";
 
 export const metadata = createPageMetadata({
   title: "সারসংক্ষেপ ও কন্ট্রোল প্যানেল",
@@ -41,6 +47,8 @@ export default async function AdminOverviewPage() {
     publishedRes,
     usersRes,
     auditRes,
+    appealsRes,
+    flagsRes,
   ] = await Promise.allSettled([
     getDashboardStats(),
     getAdminStatistics(),
@@ -58,17 +66,49 @@ export default async function AdminOverviewPage() {
     }),
     canManageUsers ? getUsers({ role: "Moderator" }) : Promise.resolve(null),
     canViewAudit ? getAuditLogs({ limit: 6 }) : Promise.resolve(null),
+    getAppeals({ status: ["received", "in_review"], limit: 1 }),
+    getFlags({ status: "open", limit: 1 }),
   ]);
 
   // Safe data unpackers
   const statsData = statsRes.status === "fulfilled" && statsRes.value?.data ? statsRes.value.data : null;
   const platformStats = platformStatsRes.status === "fulfilled" && platformStatsRes.value?.data ? platformStatsRes.value.data : null;
 
+  // Honest counts: a failed stats fetch is "unknown" (null → "—"), never 0.
   const rawMetrics = statsData?.metrics || [];
-  const totalCount = rawMetrics.find((m) => m.key === "total")?.value ?? 0;
-  const queueCount = rawMetrics.find((m) => m.key === "queue" || m.key === "pending")?.value ?? 0;
-  const publishedCount = rawMetrics.find((m) => m.key === "published")?.value ?? 0;
-  const todayCount = rawMetrics.find((m) => m.key === "today")?.value ?? 0;
+  const metric = (key: string) =>
+    statsData ? (rawMetrics.find((m) => m.key === key)?.value ?? null) : null;
+  const totalCount = metric("total");
+  const queueCount = statsData
+    ? (rawMetrics.find((m) => m.key === "queue" || m.key === "pending")?.value ?? null)
+    : null;
+  const publishedCount = metric("published");
+  const todayCount = metric("today");
+  const statsError =
+    statsRes.status === "rejected"
+      ? userFacingError(statsRes.reason, "ড্যাশবোর্ড পরিসংখ্যান এখন লোড করা যাচ্ছে না।")
+      : undefined;
+  const platformError =
+    platformStatsRes.status === "rejected"
+      ? userFacingError(platformStatsRes.reason, "প্ল্যাটফর্ম পরিসংখ্যান এখন লোড করা যাচ্ছে না।")
+      : undefined;
+  const queueError =
+    queueRes.status === "rejected" || myQueueRes.status === "rejected" || publishedRes.status === "rejected"
+      ? "কিউয়ের কোনো অংশ লোড হয়নি — খালি দেখালেও কাজ বাকি থাকতে পারে।"
+      : undefined;
+  const teamError =
+    (canManageUsers && usersRes.status === "rejected") ||
+    (canViewAudit && auditRes.status === "rejected")
+      ? "টিম/অডিট অংশের কোনো তথ্য লোড হয়নি।"
+      : undefined;
+  const openAppeals =
+    appealsRes.status === "fulfilled"
+      ? (appealsRes.value.meta?.total ?? appealsRes.value.data.length)
+      : null;
+  const openFlags =
+    flagsRes.status === "fulfilled"
+      ? (flagsRes.value.meta?.total ?? flagsRes.value.data.length)
+      : null;
 
   // PII alerts
   const piiAlertsArray: ModerationReport[] =
@@ -109,7 +149,9 @@ export default async function AdminOverviewPage() {
     awaitingReview: queueCount,
     publishedReports: publishedCount,
     todayReports: todayCount,
-    piiAlertsCount: piiAlertsArray.length,
+    piiAlertsCount: statsData ? piiAlertsArray.length : null,
+    // Backend returns at most 10 PII alerts; hitting the cap means "at least".
+    piiCapped: piiAlertsArray.length >= 10,
     reportedAmountBdt: platformStats?.totals?.reportedAmountBdt,
     trend: platformStats?.trend,
   };
@@ -127,7 +169,22 @@ export default async function AdminOverviewPage() {
       <OverviewHeader session={session} />
 
       {/* 2. KPI Metrics Grid */}
+      {statsError && <SectionError message={statsError} title="পরিসংখ্যান লোড হয়নি — সংখ্যাগুলো অজানা, শূন্য নয়" />}
       <OverviewStatCards stats={statCardsData} />
+
+      {/* Citizen signals: appeals + flags needing staff (counts are true totals) */}
+      <section aria-label="নাগরিক সংকেত" className="grid gap-4 sm:grid-cols-2">
+        <Link className="border-2 border-foreground bg-card p-4 shadow-hard-sm transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none" href="/admin/appeals">
+          <p className="text-xs font-bold tracking-wider text-muted-foreground uppercase">অপেক্ষমাণ আপিল</p>
+          <p className="mt-1 font-heading text-3xl font-black">{openAppeals === null ? "—" : formatBnNumber(openAppeals)}</p>
+          <p className="mt-1 text-xs text-muted-foreground">{openAppeals === null ? "সংখ্যা লোড হয়নি — আপিল পেজে দেখুন" : "সংশোধনী / গোপনীয়তা / জবাবের আবেদন"}</p>
+        </Link>
+        <Link className="border-2 border-foreground bg-card p-4 shadow-hard-sm transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none" href="/admin/flags?status=open">
+          <p className="text-xs font-bold tracking-wider text-muted-foreground uppercase">অমীমাংসিত ফ্ল্যাগ</p>
+          <p className="mt-1 font-heading text-3xl font-black">{openFlags === null ? "—" : formatBnNumber(openFlags)}</p>
+          <p className="mt-1 text-xs text-muted-foreground">{openFlags === null ? "সংখ্যা লোড হয়নি — ফ্ল্যাগ পেজে দেখুন" : "নাগরিকদের জানানো গোপনীয়তা/অপব্যবহার আপত্তি"}</p>
+        </Link>
+      </section>
 
       {/* 3. Command Center Quick Tools */}
       <OverviewQuickTools
@@ -136,6 +193,7 @@ export default async function AdminOverviewPage() {
       />
 
       {/* 4. Tabbed Moderation Queue Section */}
+      {queueError && <SectionError message={queueError} title="কিউ আংশিক লোড হয়নি" />}
       <OverviewQueueSection
         currentUserId={session.userId}
         myAssignedReports={myAssigned}
@@ -144,11 +202,13 @@ export default async function AdminOverviewPage() {
         recentlyPublishedReports={recentlyPublished}
       />
 
-      {/* 5. Distribution & Integrity Breakdown */}
+      {/* 5. Distribution & Integrity Breakdown (platform-wide scope) */}
+      {platformError && <SectionError message={platformError} title="প্ল্যাটফর্ম বণ্টন লোড হয়নি" />}
+      <p className="text-xs text-muted-foreground">নিচের বণ্টন ও ইনসাইট সারা প্ল্যাটফর্মের (উপরের KPI কার্ড আপনার দায়িত্বের পরিধির) — তাই দুই জায়গার যোগফল নাও মিলতে পারে।</p>
       <OverviewCategoryDistribution
         byCategory={byCategory}
         byVerification={byVerification}
-        totalReports={totalCount}
+        totalReports={totalCount ?? 0}
       />
 
       {/* 6. Deep Insights — Area / Institution / Accused / Service */}
@@ -157,10 +217,11 @@ export default async function AdminOverviewPage() {
         byInstitution={byInstitution}
         byAccused={byAccused}
         byService={byService}
-        totalReports={totalCount}
+        totalReports={totalCount ?? 0}
       />
 
       {/* 7. Moderator Team Roster & Audit Stream */}
+      {teamError && <SectionError message={teamError} title="টিম/অডিট অংশ আংশিক লোড হয়নি" />}
       <OverviewTeamAndAudit
         canManageUsers={canManageUsers}
         canViewAudit={canViewAudit}

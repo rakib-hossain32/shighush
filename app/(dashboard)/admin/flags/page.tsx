@@ -83,17 +83,27 @@ export default async function AdminFlagsPage({
     );
   }
 
-  const openCount =
-    status === "open"
-      ? meta.total
-      : flags.filter((flag) => flag.status === "open").length;
+  // True open total (limit:1 meta), not a count over this page.
+  let openCount: number | null = status === "open" && !loadError ? meta.total : null;
+  if (openCount === null && !loadError) {
+    try {
+      const openRes = await getFlags({ status: "open", page: 1, limit: 1 });
+      openCount = openRes.meta?.total ?? openRes.data.length;
+    } catch {
+      openCount = null;
+    }
+  }
 
   return (
     <>
       <AdminPageHeader
         actions={
-          openCount > 0 && (
-            <StatusBadge tone="warning">{openCount}টি অমীমাংসিত</StatusBadge>
+          openCount === null ? (
+            <StatusBadge tone="danger">অমীমাংসিত সংখ্যা লোড হয়নি</StatusBadge>
+          ) : (
+            openCount > 0 && (
+              <StatusBadge tone="warning">{openCount}টি অমীমাংসিত</StatusBadge>
+            )
           )
         }
         description="নাগরিকেরা যেসব প্রকাশিত নথিতে গোপনীয়তা ঝুঁকি, ভুল তথ্য বা হুমকি চিহ্নিত করেছেন। গোপনীয়তা-সংক্রান্ত ফ্ল্যাগ সবার আগে দেখুন।"

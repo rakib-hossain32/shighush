@@ -49,9 +49,13 @@ export default async function AdminReportsPage({ searchParams }: QueuePageProps)
           ? "নথিটি পাবলিক পেজ থেকে সরানো হয়েছে।"
           : notice === "request_info" || notice === "saved"
             ? "সিদ্ধান্ত সংরক্ষিত হয়েছে; নথিটি পর্যালোচনায় রয়েছে।"
-            : notice === "completed"
-              ? "সিদ্ধান্ত সংরক্ষিত হয়েছে।"
-              : null;
+            : notice === "resolve"
+              ? "নথিটি সমাধানকৃত হিসেবে চিহ্নিত হয়েছে।"
+              : notice === "archive"
+                ? "নথিটি আর্কাইভ করা হয়েছে।"
+                : notice === "completed"
+                  ? "সিদ্ধান্ত সংরক্ষিত হয়েছে।"
+                  : null;
 
   // Explicit status takes precedence over generic view
   const effectiveView = filters.status.length > 0 ? undefined : (filters.view ?? "all");

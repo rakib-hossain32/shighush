@@ -7,6 +7,8 @@ import { ProcessGuide } from "@/components/sections/report-form/process-guide";
 import { ReportSubmissionForm } from "@/components/sections/report-form/report-submission-form";
 import { SafetyRail, SafetyStrip, TrackingCard } from "@/components/sections/report-form/safety-rail";
 import { createPageMetadata } from "@/lib/seo";
+import { normalizeAreaSlug } from "@/lib/domain/geo";
+import { getInstitutionBySlug } from "@/services";
 
 export const metadata = createPageMetadata({
   title: "নিরাপদে অভিযোগ জমা দিন",
@@ -16,7 +18,34 @@ export const metadata = createPageMetadata({
   index: false,
 });
 
-export default function NewReportPage() {
+export default async function NewReportPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ area?: string; institution?: string }>;
+}) {
+  const { area, institution: institutionSlug } = await searchParams;
+  // Prefill from map (`?area=`) and institution profile
+  // (`?institution=<slug>`) CTAs. Values are validated server-side;
+  // an unknown slug simply prefills nothing.
+  let initialArea = normalizeAreaSlug(area);
+  let initialInstitution:
+    | { id?: string; slug: string; name: string }
+    | undefined;
+  if (institutionSlug) {
+    try {
+      const institution = (await getInstitutionBySlug(institutionSlug)).data;
+      if (institution.slug && institution.nameBn) {
+        initialInstitution = {
+          id: institution.id || undefined,
+          slug: institution.slug,
+          name: institution.nameBn,
+        };
+        initialArea ??= normalizeAreaSlug(institution.location.area);
+      }
+    } catch {
+      // Prefill is best-effort; the form itself must always load.
+    }
+  }
   return (
     <PageFrame
       badgeText="নাম ছাড়াই অভিযোগ"
@@ -45,7 +74,10 @@ export default function NewReportPage() {
 
         <div className="grid items-start gap-6 sm:gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
           <div className="flex min-w-0 flex-col gap-6 sm:gap-8">
-            <ReportSubmissionForm />
+            <ReportSubmissionForm
+              initialArea={initialArea}
+              initialInstitution={initialInstitution}
+            />
             <TrackingCard className="lg:hidden" />
           </div>
 

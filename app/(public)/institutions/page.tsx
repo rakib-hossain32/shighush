@@ -40,7 +40,7 @@ import { userFacingError } from "@/services/_shared/api-error";
 export const metadata = createPageMetadata({
   title: "প্রতিষ্ঠানভিত্তিক নাগরিক নথি",
   description:
-    "প্রকাশিত নাগরিক রিপোর্ট আছে—এমন সব সরকারি ও বেসরকারি প্রতিষ্ঠান এক জায়গায় দেখুন।",
+    "শিবচরের রেজিস্ট্রিভুক্ত প্রতিষ্ঠান ও রিপোর্টে উল্লিখিত নামের নাগরিক রেকর্ড এক জায়গায় দেখুন।",
   path: "/institutions",
 });
 
@@ -89,10 +89,16 @@ export default async function InstitutionsPage({
     totalPages: 0,
   };
 
-  const visibleReports = institutions.reduce(
-    (sum, institution) => sum + (institution.metrics?.totalReports ?? 0),
-    0,
-  );
+  // Sum of this page only, and only when every card actually sent a
+  // count — a missing aggregate must not silently read as zero.
+  const visibleReports = institutions.every(
+    (institution) => institution.metrics?.totalReports !== undefined,
+  )
+    ? institutions.reduce(
+        (sum, institution) => sum + (institution.metrics?.totalReports ?? 0),
+        0,
+      )
+    : null;
 
   const sectionTitle = filters.group
     ? GROUP_TITLES[filters.group]
@@ -124,15 +130,16 @@ export default async function InstitutionsPage({
             </div>
             <PageTitle>প্রতিষ্ঠানভিত্তিক নাগরিক নথি</PageTitle>
             <PageLead>
-              এখানে কেবল সেই প্রতিষ্ঠানগুলো আছে যাদের নামে অন্তত একটি প্রকাশিত নাগরিক রিপোর্ট রয়েছে।
-              তালিকাভুক্ত রেজিস্ট্রি দপ্তর এবং রিপোর্টে নাগরিকদের উল্লিখিত নাম—উভয়ই স্বচ্ছভাবে সংরক্ষিত।
+              রেজিস্ট্রিতে থাকা দপ্তর এবং প্রকাশিত রিপোর্টে নাগরিকদের উল্লিখিত নাম—দুই ধরনের
+              রেকর্ডই এখানে আছে। যার নামে এখনো প্রকাশিত রিপোর্ট নেই, তার কার্ডে সংখ্যার
+              জায়গায় “—” দেখা যাবে; শূন্য ধরে নেওয়া হয় না।
             </PageLead>
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
             <StatTiles>
               <StatTile label="প্রতিষ্ঠান" value={formatBnNumber(meta.total)} />
-              <StatTile label="রিপোর্ট" value={formatBnNumber(visibleReports)} />
+              <StatTile label="এই পাতায় রিপোর্ট" value={visibleReports === null ? "—" : formatBnNumber(visibleReports)} />
               <StatTile
                 label="পাতা"
                 value={`${toBnDigits(meta.page)}/${toBnDigits(meta.totalPages || 1)}`}
@@ -207,9 +214,9 @@ export default async function InstitutionsPage({
           </div>
         ) : (
           <EmptyStateCard
-            description="বানান বা এলাকা পরিবর্তন করে দেখুন। কোনো প্রতিষ্ঠান শুধুমাত্র রেজিস্ট্রি তালিকায় থাকলেই প্রদর্শিত হবে না; তার নামে অনুমোদিত ও প্রকাশিত নাগরিক রিপোর্ট থাকতে হবে।"
+            description="বানান, এলাকা বা ধরন পরিবর্তন করে আবার দেখুন। খুঁজে না পাওয়া মানে প্রতিষ্ঠানটি নেই এমন নয় — রেজিস্ট্রিতে এখনো যুক্ত নাও থাকতে পারে।"
             icon={<FileQuestion aria-hidden="true" className="size-6" />}
-            title="এই অনুসন্ধানে কোনো প্রকাশিত প্রতিষ্ঠান পাওয়া যায়নি"
+            title="এই অনুসন্ধানে কোনো প্রতিষ্ঠান পাওয়া যায়নি"
           >
             {hasActiveFilters && (
               <Button asChild variant="outline">
@@ -242,10 +249,10 @@ export default async function InstitutionsPage({
             রিপোর্টে নিজে লেখা প্রতিষ্ঠানের নাম কীভাবে আসে?
           </AlertTitle>
           <AlertDescription>
-            অভিযোগকারী “অন্যান্য প্রতিষ্ঠান” নির্বাচন করে নির্দিষ্ট কোনো অফিসের নাম লিখলে,
-            রিপোর্টটি প্রকাশিত হওয়ার পর এলাকা অনুযায়ী আলাদা প্রোফাইল হিসেবে যুক্ত হয়।
-            পরবর্তীতে মডারেটর উক্ত প্রতিষ্ঠানকে অফিসিয়াল রেজিস্ট্রির সঙ্গে ম্যাপিং করলে
-            সব রিপোর্ট স্বয়ংক্রিয়ভাবে মূল প্রোফাইলে স্থানান্তরিত হয়।
+            অভিযোগকারী রেজিস্ট্রির বাইরের কোনো অফিসের নাম লিখলে, রিপোর্ট প্রকাশের পর
+            সেই নামটি “রিপোর্টে নাম” ব্যাজসহ আলাদা রেকর্ড হিসেবে দেখা যেতে পারে।
+            মডারেটর নামটিকে অফিসিয়াল রেজিস্ট্রির সঙ্গে মিলিয়ে দিলে রিপোর্টগুলো
+            মূল প্রতিষ্ঠানের প্রোফাইলে যুক্ত হয়।
           </AlertDescription>
         </Alert>
       </DirectoryMain>

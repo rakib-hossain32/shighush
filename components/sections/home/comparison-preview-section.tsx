@@ -13,12 +13,12 @@ import { DataError } from "@/components/data-state";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import type { Statistics } from "@/services/_shared/types";
-import { CtaLink, HomeEmptyState, HomeSection, SectionHeading } from "./home-shared";
-import { SectionCard, SectionContainer, StrongText } from "@/components/sections/shared/section-primitives";
+import { CtaLink, HomeEmptyState, HomeSubHeading } from "./home-shared";
+import { SectionCard, StrongText } from "@/components/sections/shared/section-primitives";
 
 const BAR_COLORS = ["bg-primary", "bg-warning", "bg-info", "bg-destructive"];
 
-export function ComparisonPreviewSection({
+export function ComparisonContent({
   statistics,
 }: {
   statistics: Statistics | null;
@@ -28,21 +28,12 @@ export function ComparisonPreviewSection({
   const topCategory = statistics?.byCategory[0];
 
   return (
-    <HomeSection tone="card" spacing="large">
-      <SectionContainer>
-        <div className="grid gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
+        <div className="mt-12 grid gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
           <div>
-            <SectionHeading
+            <HomeSubHeading
               icon={BarChart3}
-              eyebrow="০৬ — ভৌগোলিক ও আর্থিক বিশ্লেষণ"
-              title={
-                <>
-                  কোথায় কী ধরনের
-                  <br className="hidden sm:inline" />
-                  অভিযোগ সবচেয়ে বেশি?
-                </>
-              }
-              description="শিবচরের বিভিন্ন ইউনিয়ন, অভিযোগের ধরন, প্রমাণ সংযুক্তির হার এবং নথিতে উল্লিখিত টাকার অঙ্ক—সব এক জায়গায় তুলনা করে অনিয়মের সামগ্রিক প্যাটার্ন অনুধাবন করুন। সংখ্যাগুলো শুধু প্রকাশিত রিপোর্ট থেকে হিসাব করা।"
+              title="কোথায় কী ধরনের অভিযোগ সবচেয়ে বেশি?"
+              description="গত ৩০ দিনের প্রকাশিত রিপোর্ট থেকে এলাকা, অভিযোগের ধরন ও নথিতে উল্লিখিত টাকার অঙ্কের তুলনা।"
             />
 
             {statistics === null ? (
@@ -67,7 +58,7 @@ export function ComparisonPreviewSection({
                 <div className="flex flex-col gap-1">
                   <span className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
                     <Banknote aria-hidden="true" className="size-3.5 text-primary" />
-                    নথিতে উল্লিখিত অর্থ
+                    গত ৩০ দিনে নথিতে উল্লিখিত অর্থ
                   </span>
                   <span className="text-xl font-extrabold text-foreground">
                     {formatBnCurrency(statistics.totals.reportedAmountBdt)}
@@ -161,7 +152,5 @@ export function ComparisonPreviewSection({
             </p>
           </SectionCard>
         </div>
-      </SectionContainer>
-    </HomeSection>
   );
 }

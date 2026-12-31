@@ -27,7 +27,8 @@ import {
 } from "@/lib/domain/enums";
 import { createPageMetadata } from "@/lib/seo";
 import { getAdminPeople, getPersonCandidates } from "@/services";
-import { formatBnNumber } from "@/lib/format";
+import { formatBnNumber, formatBnRelative } from "@/lib/format";
+import Link from "next/link";
 
 export const metadata = createPageMetadata({
   title: "ব্যক্তি-রেকর্ড",
@@ -79,6 +80,8 @@ export default async function AdminPeoplePage({
     ? visibilityParam
     : undefined;
   const hasFilter = Boolean(search || visibility);
+  const candidateName =
+    typeof raw.candidate === "string" ? raw.candidate.slice(0, 200) : "";
   // Independent degradation: a missing candidates endpoint or a people
   // outage shows a Bengali error panel, never a crashed page.
   const [peopleResult, candidatesResult] = await Promise.allSettled([
@@ -212,7 +215,7 @@ export default async function AdminPeoplePage({
           />
         )}
         <Pagination basePath="/admin/people" meta={peopleMeta} params={raw} />
-        {mayWrite && <CreatePersonForm />}
+        {mayWrite && <CreatePersonForm initialName={candidateName} />}
       </section>
 
       <section className="border-2 border-warning/50 bg-warning/5 p-5">
@@ -224,7 +227,7 @@ export default async function AdminPeoplePage({
           </div>
         ) : candidates.length > 0 ? (
           <div className="mt-4 divide-y divide-border border-y border-border">
-            {candidates.slice(0, 25).map((candidate) => (
+            {candidates.map((candidate) => (
               <div className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between" key={`${candidate.name}-${candidate.designation ?? ""}`}>
                 <div>
                   <p className="text-sm font-bold">{candidate.name}</p>
@@ -232,7 +235,20 @@ export default async function AdminPeoplePage({
                     {candidate.designation || "পদবি উল্লেখ নেই"} · {formatBnNumber(candidate.reportCount)}টি রিপোর্ট
                   </p>
                 </div>
-                <span className="text-xs text-muted-foreground">{candidate.caseIds.slice(0, 2).join(" · ")}</span>
+                <span className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+                  <span>
+                    {candidate.caseIds.slice(0, 2).join(" · ")}
+                    {candidate.latestAt && <> · সর্বশেষ {formatBnRelative(candidate.latestAt)}</>}
+                  </span>
+                  {mayWrite && (
+                    <Link
+                      className="font-bold text-foreground underline"
+                      href={`/admin/people?candidate=${encodeURIComponent(candidate.name)}`}
+                    >
+                      রেকর্ড তৈরি করুন (নাম গোপন)
+                    </Link>
+                  )}
+                </span>
               </div>
             ))}
           </div>

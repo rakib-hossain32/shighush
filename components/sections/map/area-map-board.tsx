@@ -49,6 +49,8 @@ interface AreaMapBoardProps {
   /** Server-side per-area aggregate (GET /statistics/areas) — never a
       client-side count over a capped report list. */
   statistics: AreaStatistics;
+  /** Shareable selection from `?area=<slug>`, validated by the page. */
+  initialAreaSlug?: string;
 }
 
 const SORT_OPTIONS = [
@@ -60,7 +62,7 @@ type SortBy = (typeof SORT_OPTIONS)[number]["value"];
 
 type AreaTypeFilter = "all" | "পৌরসভা" | "ইউনিয়ন";
 
-export function AreaMapBoard({ statistics }: AreaMapBoardProps) {
+export function AreaMapBoard({ statistics, initialAreaSlug }: AreaMapBoardProps) {
   const analytics = React.useMemo(
     () => buildMapAnalytics(statistics),
     [statistics],
@@ -71,6 +73,7 @@ export function AreaMapBoard({ statistics }: AreaMapBoardProps) {
   const [sortBy, setSortBy] = React.useState<SortBy>("reports");
   const [selectedSlug, setSelectedSlug] = React.useState<string | null>(
     () =>
+      analytics.areas.find((a) => a.slug === initialAreaSlug)?.slug ??
       analytics.topHotspot?.slug ??
       analytics.areas.find((a) => a.slug === "shibchar-municipality")?.slug ??
       analytics.areas[0]?.slug ??
@@ -103,14 +106,16 @@ export function AreaMapBoard({ statistics }: AreaMapBoardProps) {
       });
   }, [analytics.areas, filterType, searchQuery, sortBy]);
 
-  const maxReports = Math.max(
-    ...analytics.areas.map((a) => a.reportCount),
-    1,
-  );
   const isFiltering = searchQuery.trim() !== "" || filterType !== "all";
 
   const handleSelectArea = (area: MapAreaStats) => {
     setSelectedSlug(area.slug);
+    // Shareable state without a navigation/rerender.
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      url.searchParams.set("area", area.slug);
+      window.history.replaceState(null, "", url);
+    }
     // Below lg the dossier lives in a bottom sheet; on desktop/tablet-wide
     // it is already visible beside the map, so selecting just updates it.
     if (typeof window !== "undefined" && window.innerWidth < 1024) {
@@ -125,34 +130,48 @@ export function AreaMapBoard({ statistics }: AreaMapBoardProps) {
 
   const summary = [
     {
-      label: "কাভার্ড এলাকা",
-      value: `${toBnDigits(analytics.areas.length)}টি`,
-      hint: "১ পৌরসভা · ১৮ ইউনিয়ন",
-    },
-    {
       label: "মোট অভিযোগ",
       value: `${toBnDigits(analytics.totalReports)}টি`,
-      hint: "প্রকাশিত নথি",
+      hint: "সব সময়ের প্রকাশিত নথি",
     },
     {
-      label: "যাচাইকৃত হার",
-      value:
-        analytics.averageVerifiedRate !== null
-          ? `${toBnDigits(analytics.averageVerifiedRate)}%`
-          : "—",
-      hint:
-        analytics.totalVerified !== null
-          ? `${toBnDigits(analytics.totalVerified)}টি যাচাইকৃত`
-          : "তথ্য পাওয়া যায়নি",
+      label: "রিপোর্ট আছে এমন এলাকা",
+      value: `${toBnDigits(analytics.areasWithReports)}/${toBnDigits(analytics.areas.length)}টি`,
+      hint: "১ পৌরসভা · ১৮ ইউনিয়ন",
     },
-    {
-      label: "আর্থিক স্কেল",
-      value:
-        analytics.totalMoney !== null && analytics.totalMoney > 0
-          ? formatBnCurrency(analytics.totalMoney)
-          : "—",
-      hint: "রিপোর্টকৃত অনিয়ম",
-    },
+    analytics.averageVerifiedRate !== null
+      ? {
+          label: "যাচাইকৃত হার",
+          value: `${toBnDigits(analytics.averageVerifiedRate)}%`,
+          hint: `${toBnDigits(analytics.totalVerified ?? 0)}টি যাচাইকৃত`,
+        }
+      : {
+          label: "সর্বাধিক রিপোর্টের এলাকা",
+          value: analytics.topHotspot
+            ? analytics.topHotspot.nameBn
+            : analytics.tiedTopCount > 1
+              ? "একাধিক এলাকা সমান"
+              : "—",
+          hint: analytics.topHotspot
+            ? `${toBnDigits(analytics.topHotspot.reportCount)}টি প্রকাশিত রিপোর্ট`
+            : analytics.tiedTopCount > 1
+              ? `${toBnDigits(analytics.tiedTopCount)}টি এলাকায় সমান সংখ্যা`
+              : "এখনো কোনো প্রকাশিত রিপোর্ট নেই",
+        },
+    analytics.totalMoney !== null && analytics.totalMoney > 0
+      ? {
+          label: "উল্লিখিত অর্থ",
+          value: formatBnCurrency(analytics.totalMoney),
+          hint: "রিপোর্টে বর্ণিত অঙ্ক, প্রমাণিত নয়",
+        }
+      : {
+          label: "এলাকা উল্লেখ নেই",
+          value: `${toBnDigits(analytics.unmappedReports)}টি`,
+          hint:
+            analytics.unmappedReports > 0
+              ? "এই রিপোর্টগুলো ম্যাপের কোনো এলাকায় বসে না"
+              : "সব রিপোর্ট এলাকায় চিহ্নিত",
+        },
   ];
 
   const typeFilters: Array<{ value: AreaTypeFilter; label: string }> = [
@@ -187,6 +206,20 @@ export function AreaMapBoard({ statistics }: AreaMapBoardProps) {
           </div>
         ))}
       </dl>
+
+      {analytics.totalReports === 0 ? (
+        <p className="border border-dashed border-border bg-muted/30 p-4 text-center text-sm text-muted-foreground" role="status">
+          এখনো কোনো প্রকাশিত রিপোর্ট নেই বলে সব এলাকায় সংখ্যা শূন্য। প্রথম
+          রিপোর্ট প্রকাশিত হলেই এই ম্যাপে দেখা যাবে।
+        </p>
+      ) : analytics.unmappedReports > 0 ? (
+        <p className="border border-dashed border-border bg-muted/30 p-3 text-sm text-muted-foreground" role="status">
+          মোট {toBnDigits(analytics.totalReports)}টি প্রকাশিত রিপোর্টের মধ্যে{" "}
+          {toBnDigits(analytics.unmappedReports)}টির এলাকা চিহ্নিত নয়, তাই
+          সেগুলো ম্যাপের কোনো বিন্দুতে দেখা যাচ্ছে না — মোট সংখ্যায় সেগুলো
+          ধরা আছে।
+        </p>
+      ) : null}
 
       {/* Toolbar — search, type filter, sort in one row (stacks on mobile) */}
       <div
@@ -277,7 +310,8 @@ export function AreaMapBoard({ statistics }: AreaMapBoardProps) {
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
         <div className="space-y-3 lg:col-span-7">
           <InteractiveShibcharMap
-            areas={filteredAreas}
+            areas={analytics.areas}
+            searchQuery={searchQuery}
             filterType={filterType}
             hoveredArea={hoveredArea}
             onHoverArea={setHoveredArea}
@@ -357,9 +391,22 @@ export function AreaMapBoard({ statistics }: AreaMapBoardProps) {
           </div>
         ) : (
           <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
-            {filteredAreas.map((area, index) => {
+            {filteredAreas.map((area) => {
               const isSelected = selectedArea?.slug === area.slug;
-              const share = Math.round((area.reportCount / maxReports) * 100);
+              // Bar = share of all mapped reports (labelled as such),
+              // rank numbers only under report-count sort, ties shared.
+              const share =
+                analytics.totalReports > 0
+                  ? Math.round(
+                      (area.reportCount / analytics.totalReports) * 100,
+                    )
+                  : 0;
+              const rank =
+                sortBy === "reports"
+                  ? filteredAreas.findIndex(
+                      (other) => other.reportCount === area.reportCount,
+                    ) + 1
+                  : null;
               return (
                 <li key={area.slug}>
                   <Button
@@ -381,7 +428,7 @@ export function AreaMapBoard({ statistics }: AreaMapBoardProps) {
                             : "text-muted-foreground",
                         )}
                       >
-                        {toBnDigits(index + 1)}
+                        {rank !== null ? toBnDigits(rank) : "·"}
                       </span>
                       <span className="min-w-0 flex-1 truncate text-sm font-bold">
                         {area.nameBn}
@@ -396,6 +443,11 @@ export function AreaMapBoard({ statistics }: AreaMapBoardProps) {
                       )}
                       <span className="shrink-0 font-mono text-sm font-black">
                         {toBnDigits(area.reportCount)}টি
+                        {analytics.totalReports > 0 && area.reportCount > 0 && (
+                          <span className="ml-1 text-xs font-bold opacity-70">
+                            ({toBnDigits(share)}%)
+                          </span>
+                        )}
                       </span>
                     </span>
                     <Progress

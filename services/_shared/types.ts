@@ -127,6 +127,8 @@ export type InstitutionListParams = {
   group?: "union_parishad" | "government_office" | "healthcare" | "education" | "other";
   category?: InstitutionCategory | InstitutionCategory[];
   area?: string | string[];
+  /** Admin registry only; backend honours it for Admins. */
+  status?: "active" | "archived" | "all";
 };
 
 /** Staff-only. Adds the internal statuses and the PII filter. */
@@ -165,6 +167,9 @@ export type InstitutionRef = {
   id: string;
   nameBn: string;
   slug: string;
+  nameEn?: string;
+  /** Area slug of the institution, when the backend sends it. */
+  area?: string;
 };
 
 /**
@@ -199,6 +204,11 @@ export type PublicReport = {
   incidentDate?: IncidentDate;
   money?: ReportedMoney;
   evidence: EvidenceSummary[];
+  /** Count of publicly visible (redacted) evidence; list payloads carry the
+   * count even when the evidence array itself is empty. */
+  publicEvidenceCount?: number;
+  /** Published institution responses on this report, when sent. */
+  responseCount?: number;
   /** Institution's right-to-reply, kept separate from the report body (§16.7). */
   responses?: InstitutionResponse[];
   timeline?: ReportTimelineEntry[];
@@ -221,6 +231,10 @@ export type InstitutionResponse = {
   institutionSlug?: string;
   institutionName?: string;
   reportId?: string;
+  /** Link targets for the report this response answers, when sent. */
+  reportSlug?: string;
+  reportTitle?: string;
+  caseId?: string;
   body: string;
   respondedAt: string;
   /** Whether the responder's authority to speak for the institution was verified. */
@@ -240,15 +254,53 @@ export type ReportTimelineEntry = {
   at: string;
 };
 
+/**
+ * Money mentioned in published reports, split by what the reporter said
+ * happened to it. Every field is optional: absent means the backend did
+ * not send that aggregate — the UI must say so, never render a zero.
+ */
+export type MoneyBreakdown = {
+  /** Sum where money was demanded (moneyType=requested). */
+  requested?: number;
+  /** Sum where money was actually handed over (moneyType=paid). */
+  paid?: number;
+  /** Sum where the reporter did not say which. */
+  unknown?: number;
+  total?: number;
+  /** Median mentioned amount across reports that mention money. */
+  median?: number;
+  /** Mean over money-mentioning reports only. */
+  average?: number;
+  max?: number;
+  officialFeeTotal?: number;
+  /** Sum of (mentioned − official fee) where both are stated. */
+  excessOverOfficialFee?: number;
+  /** How many reports mention a money amount at all. */
+  moneyReports?: number;
+};
+
 export type InstitutionMetrics = {
-  totalReports: number;
+  /**
+   * All counts/rates are optional. `undefined` = aggregate not sent by
+   * the backend (render "—" / honest empty state); an explicit `0` is a
+   * real measured zero. Adapters must never fabricate zeroes here.
+   */
+  totalReports?: number;
+  publishedReports?: number;
+  resolvedReports?: number;
   /** Last 90 days (§8). */
-  recentReports: number;
+  recentReports?: number;
   /** 0–1. Render with `formatBnPercent`. */
-  evidenceRate: number;
+  evidenceRate?: number;
   /** 0–1. Share of reports the institution has replied to. */
-  responseRate: number;
-  byCategory: Array<{ category: ReportCategory; count: number }>;
+  responseRate?: number;
+  evidenceCount?: number;
+  responseCount?: number;
+  verifiedReportCount?: number;
+  byCategory?: Array<{ category: ReportCategory; count: number }>;
+  byStatus?: Array<{ status: ReportStatus; count: number }>;
+  byVerification?: Array<{ level: VerificationLevel; count: number }>;
+  money?: MoneyBreakdown;
   /**
    * §8 weighted total. Present but NOT a corruption ranking — the doc forbids
    * presenting it as one, and `servicePopulation` is unavailable, so no rate is derived.
@@ -256,8 +308,13 @@ export type InstitutionMetrics = {
   weightedReports?: number;
   lastUpdatedAt?: string;
   firstPublishedAt?: string;
+  lastPublishedAt?: string;
   reportedAmount?: number;
+  trend?: Array<{ period: string; count: number }>;
 };
+
+/** Same aggregate shape for a published person record. */
+export type PersonMetrics = InstitutionMetrics;
 
 export type Institution = {
   serviceArea: string;
@@ -274,6 +331,7 @@ export type Institution = {
   officeLevel: OfficeLevel;
   parentInstitutionSlug?: string;
   location: ApiLocation & { addressPublic?: string };
+  description?: string;
   website?: string;
   status: "active" | "archived";
   metrics?: InstitutionMetrics;
@@ -305,6 +363,16 @@ export type PublicPerson = {
   sourceLinks: string[];
   reportCount: number;
   reports?: PublicReport[];
+  /** Published-report aggregates; absent fields were not sent. */
+  metrics?: PersonMetrics;
+  /** Institutions the matched reports involve (detail only). */
+  institutionsInvolved?: Array<{
+    name: string;
+    slug?: string;
+    linked: boolean;
+    count: number;
+  }>;
+  areasInvolved?: Array<{ area: string; count: number }>;
 };
 
 export type PersonCandidate = {
@@ -318,14 +386,41 @@ export type PersonCandidate = {
 export type Statistics = {
   totals: {
     reports: number;
+    /** Institutions mentioned by reports in the period (backend contract). */
     institutions: number;
+    /** Same as `institutions`, named explicitly when the backend sends it. */
+    institutionsWithReports?: number;
+    /** Registry size (all non-archived institutions), period-independent. */
+    registryInstitutions?: number;
     evidenceAttachedReports: number;
     reportedAmountBdt?: number;
+    /** Money split by type + denominator/median, when the backend sends them. */
+    money?: MoneyBreakdown;
+    /** Published person records, when sent. */
+    people?: number;
+    /** Published institution responses in the period, when sent. */
+    responses?: number;
   };
-  byCategory: Array<{ category: ReportCategory; count: number }>;
+  byCategory: Array<{
+    category: ReportCategory;
+    count: number;
+    totalAmount?: number;
+  }>;
   byVerification: Array<{ level: VerificationLevel; count: number }>;
-  byArea: Array<{ area: string; count: number; topCategory?: ReportCategory }>;
-  byInstitution?: Array<{ name: string; count: number; totalAmount?: number }>;
+  byStatus?: Array<{ status: ReportStatus; count: number }>;
+  byArea: Array<{
+    area: string;
+    count: number;
+    topCategory?: ReportCategory;
+    totalAmount?: number;
+    verifiedCount?: number;
+  }>;
+  byInstitution?: Array<{
+    name: string;
+    slug?: string;
+    count: number;
+    totalAmount?: number;
+  }>;
   byAccused?: Array<{
     name: string;
     designation: string;
@@ -336,6 +431,8 @@ export type Statistics = {
   }>;
   byService?: Array<{ service: string; count: number; totalAmount?: number }>;
   trend: Array<{ period: string; count: number }>;
+  /** Bucket size the backend used for `trend` (e.g. "day" | "month"), when echoed. */
+  trendGranularity?: string;
   generatedAt: string;
   /** Echoed back so a chart can state the window it is describing. */
   period?: string;
@@ -423,6 +520,8 @@ export type Appeal = {
   resolvedAt?: string;
   contactEmail?: string;
   resolution?: string;
+  /** What an upheld appeal did to the report (backend-applied). */
+  reportAction?: "remove" | "redact_review" | "none";
 };
 
 export type Flag = {
@@ -435,6 +534,9 @@ export type Flag = {
   contactEmail?: string;
   status: "open" | "reviewed" | "actioned" | "dismissed";
   raisedAt: string;
+  /** What an actioned flag did to the report (backend-applied). */
+  reportAction?: "remove" | "redact_review" | "none";
+  reviewNotes?: string;
 };
 
 /** §10 `auditLogs` — append-only. Every staff decision lands here. */

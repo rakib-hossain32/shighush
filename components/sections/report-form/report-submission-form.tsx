@@ -56,7 +56,17 @@ function scrollBehavior(): ScrollBehavior {
     : "smooth";
 }
 
-export function ReportSubmissionForm() {
+export type ReportFormPrefill = {
+  /** Canonical area slug from `?area=` (map dossier CTA). */
+  initialArea?: string;
+  /** Registry institution from `?institution=<slug>` (profile CTA). */
+  initialInstitution?: { id?: string; slug: string; name: string };
+};
+
+export function ReportSubmissionForm({
+  initialArea,
+  initialInstitution,
+}: ReportFormPrefill = {}) {
   const [currentStep, setCurrentStep] = useState<number>(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
@@ -86,14 +96,14 @@ export function ReportSubmissionForm() {
     mode: "onTouched",
     defaultValues: {
       title: "",
-      institutionName: "",
+      institutionName: initialInstitution?.name ?? "",
       institutionNameUnknown: false,
       institutionGroup: undefined,
-      institutionId: undefined,
-      institutionSlug: undefined,
+      institutionId: initialInstitution?.id,
+      institutionSlug: initialInstitution?.slug,
       officeName: "",
       category: undefined,
-      area: "unknown",
+      area: initialArea ?? "unknown",
       incidentDate: "",
       incidentDatePrecision: "exact",
       narrative: "",
@@ -104,7 +114,7 @@ export function ReportSubmissionForm() {
       accusedDesignation: "",
       serviceName: "",
       referenceNumber: "",
-      enableAnonymousInbox: false,
+      enableAnonymousInbox: true,
       truthAcknowledged: undefined,
       policyAcknowledged: undefined,
       contactReason: "",
@@ -185,6 +195,7 @@ export function ReportSubmissionForm() {
         "category",
         "institutionName",
         "institutionNameUnknown",
+        "area",
         "incidentDate",
         "incidentDatePrecision",
         "officeName",
@@ -447,13 +458,50 @@ export function ReportSubmissionForm() {
     }
   };
 
-  const onInvalid = useCallback(() => {
-    setAttemptedAdvance(true);
-    const failing = (STEP_FIELDS[currentStep] ?? [])
-      .filter((name) => Boolean(form.formState.errors[name]))
-      .map(String);
-    focusFirstError(failing);
-  }, [currentStep, focusFirstError, form]);
+  /**
+   * A failed submit must NEVER be silent (audit 04-F1): surface every error,
+   * jump to the earliest step that owns one, and focus it. Errors on fields
+   * no step owns (hidden/registry fields) still get a visible Bengali banner.
+   */
+  const onInvalid = useCallback(
+    (fieldErrors: typeof form.formState.errors) => {
+      setAttemptedAdvance(true);
+      const failing = Object.keys(fieldErrors).filter(
+        (name) => fieldErrors[name as keyof typeof fieldErrors],
+      );
+      if (failing.length === 0) {
+        setServerError(
+          "কিছু তথ্য যাচাইয়ে আটকে গেছে। অনুগ্রহ করে প্রতিটি ধাপ আবার দেখে জমা দিন।",
+        );
+        scrollToForm();
+        return;
+      }
+      const owningStep = STEP_FIELDS.findIndex((fields) =>
+        fields.some((name) => failing.includes(name)),
+      );
+      if (owningStep === -1) {
+        const first = failing[0] as keyof ReportSubmitInput;
+        const message = fieldErrors[first]?.message;
+        setServerError(
+          `${FIELD_LABELS[first] ?? "তথ্য"}: ${
+            typeof message === "string" && /[\u0980-\u09FF]/.test(message)
+              ? message
+              : "তথ্যটি ঠিক করে আবার জমা দিন।"
+          }`,
+        );
+        scrollToForm();
+        return;
+      }
+      setServerError(null);
+      if (owningStep !== currentStep) setCurrentStep(owningStep);
+      const stepFailing = (STEP_FIELDS[owningStep] ?? [])
+        .filter((name) => failing.includes(name))
+        .map(String);
+      // Focus after the owning step has rendered.
+      requestAnimationFrame(() => focusFirstError(stepFailing));
+    },
+    [currentStep, focusFirstError, form, scrollToForm],
+  );
 
   const handleCopyTrackingId = async () => {
     if (!trackingId) return;

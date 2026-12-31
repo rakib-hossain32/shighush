@@ -141,8 +141,9 @@ export const FOOTER_NAV: NavItem[] = [
 ];
 
 /** Counts resolved server-side and passed to the sidebar. */
+/** Badge count; `null` means the count fetch failed (unknown — never render as 0/clear). */
 export type NavBadges = Partial<
-  Record<NonNullable<NavItem["badgeKey"]>, number>
+  Record<NonNullable<NavItem["badgeKey"]>, number | null>
 >;
 
 /**

@@ -1,6 +1,6 @@
 import "server-only";
 import { apiRequest } from "@/services/_shared/server-api-client";
-import { parseDataRecord, parseListEnvelope } from "@/services/_shared/envelope";
+import { asRecord, parseDataRecord, parseListEnvelope, pickString } from "@/services/_shared/envelope";
 import { adaptFlag } from "@/lib/api/adapters";
 import type { FlagReason, FlagStatus } from "@/lib/domain/enums";
 import type {
@@ -66,13 +66,32 @@ export async function submitFlag(
   return { success: true, data: adaptFlag(parseDataRecord(response)) };
 }
 
+export type FlagDecisionResult = Flag & {
+  reportEffect?: { from: string; to: string } | null;
+};
+
 export async function updateFlagStatus(
   flagId: string,
-  payload: { status: "reviewed" | "actioned" | "dismissed"; resolution?: string },
-): Promise<ApiSuccessResponse<Flag>> {
+  payload: {
+    status: "reviewed" | "actioned" | "dismissed";
+    resolution?: string;
+    /** Only with actioned; backend rejects it otherwise. */
+    reportAction?: "remove" | "redact_review" | "none";
+  },
+): Promise<ApiSuccessResponse<FlagDecisionResult>> {
   const response = await apiRequest<unknown>(
     `flags/${encodeURIComponent(flagId)}/status`,
     { method: "PATCH", body: payload, revalidate: false, includeSession: true },
   );
-  return { success: true, data: adaptFlag(parseDataRecord(response)) };
+  const record = parseDataRecord(response);
+  const effect = asRecord(record?.reportEffect);
+  return {
+    success: true,
+    data: {
+      ...adaptFlag(record),
+      reportEffect: effect
+        ? { from: pickString(effect, "from") ?? "", to: pickString(effect, "to") ?? "" }
+        : null,
+    },
+  };
 }

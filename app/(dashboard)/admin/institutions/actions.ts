@@ -21,6 +21,7 @@ export type InstitutionActionState = { ok?: boolean; error?: string };
 
 const institutionSchema = z.object({
   nameBn: z.string().trim().min(3, "প্রতিষ্ঠানের নাম অন্তত ৩ অক্ষরে লিখুন").max(200),
+  nameEn: z.string().trim().max(200).optional(),
   category: z.enum(INSTITUTION_CATEGORIES).optional(),
   type: z.enum(INSTITUTION_TYPES).optional(),
   officeLevel: z.enum(OFFICE_LEVELS).optional(),
@@ -31,7 +32,34 @@ const institutionSchema = z.object({
       "সঠিক এলাকা বেছে নিন",
     )
     .optional(),
+  address: z.string().trim().max(500).optional(),
+  website: z
+    .string()
+    .trim()
+    .max(500)
+    .refine(
+      (value) => /^https?:\/\//.test(value),
+      "ওয়েবসাইট http:// বা https:// দিয়ে শুরু করুন",
+    )
+    .optional(),
+  description: z.string().trim().max(2000).optional(),
 });
+
+function parseInstitutionForm(formData: FormData) {
+  const field = (name: string) =>
+    String(formData.get(name) ?? "").trim() || undefined;
+  return institutionSchema.safeParse({
+    nameBn: String(formData.get("nameBn") ?? ""),
+    nameEn: field("nameEn"),
+    category: field("category"),
+    type: field("type"),
+    officeLevel: field("officeLevel"),
+    area: field("area"),
+    address: field("address"),
+    website: field("website"),
+    description: field("description"),
+  });
+}
 
 function revalidateInstitutions() {
   revalidatePath("/admin/institutions");
@@ -48,13 +76,7 @@ export async function createInstitutionAction(
   } catch {
     return { error: "প্রতিষ্ঠান যোগ করার অনুমতি আপনার নেই।" };
   }
-  const parsed = institutionSchema.safeParse({
-    nameBn: String(formData.get("nameBn") ?? ""),
-    category: String(formData.get("category") ?? "") || undefined,
-    type: String(formData.get("type") ?? "") || undefined,
-    officeLevel: String(formData.get("officeLevel") ?? "") || undefined,
-    area: String(formData.get("area") ?? "") || undefined,
-  });
+  const parsed = parseInstitutionForm(formData);
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "তথ্য যাচাই করে আবার চেষ্টা করুন।" };
   }
@@ -64,6 +86,50 @@ export async function createInstitutionAction(
     console.error("createInstitutionAction error:", error);
     return {
       error: userFacingError(error, "প্রতিষ্ঠান যোগ করা যায়নি। আবার চেষ্টা করুন।"),
+    };
+  }
+  revalidateInstitutions();
+  return { ok: true };
+}
+
+/** Edit an existing registry institution (backend PATCH institutions/:id). */
+export async function updateInstitutionAction(
+  institutionId: string,
+  _previous: InstitutionActionState,
+  formData: FormData,
+): Promise<InstitutionActionState> {
+  try {
+    await assertCapability("institution:write");
+  } catch {
+    return { error: "প্রতিষ্ঠান সম্পাদনার অনুমতি আপনার নেই।" };
+  }
+  if (!institutionId.trim()) return { error: "প্রতিষ্ঠানটি পাওয়া যায়নি।" };
+  const parsed = parseInstitutionForm(formData);
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "তথ্য যাচাই করে আবার চেষ্টা করুন।" };
+  }
+  try {
+    await updateInstitution(institutionId, parsed.data);
+  } catch (error) {
+    console.error("updateInstitutionAction error:", error);
+    return {
+      error: userFacingError(error, "প্রতিষ্ঠান হালনাগাদ করা যায়নি। আবার চেষ্টা করুন।"),
+    };
+  }
+  revalidateInstitutions();
+  return { ok: true };
+}
+
+export async function unarchiveInstitutionAction(
+  institutionId: string,
+): Promise<InstitutionActionState> {
+  try {
+    await assertCapability("institution:write");
+    await updateInstitution(institutionId, { status: "active" });
+  } catch (error) {
+    console.error("unarchiveInstitutionAction error:", error);
+    return {
+      error: userFacingError(error, "প্রতিষ্ঠান আবার সক্রিয় করা যায়নি। আবার চেষ্টা করুন।"),
     };
   }
   revalidateInstitutions();

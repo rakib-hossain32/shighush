@@ -15,6 +15,7 @@ import { MetaBadge } from "@/components/ui/status-badge";
 import { FLAG_REASON_META } from "@/lib/domain/enums";
 import { formatBnNumber, formatBnRelative } from "@/lib/format";
 import type { Flag } from "@/services";
+import { reportActionLabel } from "@/components/admin/report-action";
 
 const STATUS_META = {
   open: { label: "অমীমাংসিত", short: "খোলা", tone: "warning" as const },
@@ -115,7 +116,23 @@ export function FlagsTable({
       key: "report",
       header: "নথি",
       primary: true,
-      cell: (flag) => <CellStack subtitle={flag.detail} title={flag.reportTitle} />,
+      cell: (flag) => (
+        <CellStack
+          subtitle={
+            [
+              flag.detail,
+              flag.contactEmail ? `যোগাযোগ: ${flag.contactEmail}` : undefined,
+              flag.status === "actioned" && flag.reportAction
+                ? `নথির ব্যবস্থা: ${reportActionLabel(flag.reportAction)}`
+                : undefined,
+              flag.reviewNotes ? `নোট: ${flag.reviewNotes}` : undefined,
+            ]
+              .filter(Boolean)
+              .join(" · ") || undefined
+          }
+          title={flag.reportTitle}
+        />
+      ),
     },
     {
       key: "reason",
@@ -143,7 +160,7 @@ export function FlagsTable({
       key: "actions",
       header: "সিদ্ধান্ত",
       hideBelow: "lg",
-      cell: (flag) => <FlagStatusActions flagId={flag.id} status={flag.status} />,
+      cell: (flag) => <FlagStatusActions flagId={flag.id} reason={flag.reason} status={flag.status} />,
     },
     {
       key: "public",

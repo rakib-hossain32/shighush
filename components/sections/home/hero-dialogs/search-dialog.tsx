@@ -91,12 +91,13 @@ export function toDisplayRecord(r: PublicReport): DisplayRecord {
         : "review",
     stage: r.status === "published" || r.status === "resolved" ? 4 : 2,
     verification:
-      r.verificationLevel === "official_record" ||
-      r.verificationLevel === "corroborated"
-        ? 3
-        : r.verificationLevel === "evidence_attached"
-          ? 2
-          : 1,
+      r.verificationLevel === "official_record"
+        ? 4
+        : r.verificationLevel === "corroborated"
+          ? 3
+          : r.verificationLevel === "evidence_attached"
+            ? 2
+            : 1,
     files: (r.evidence || []).map((e) => ({
       name: e.title,
       kind: e.type,
@@ -241,9 +242,9 @@ export function SearchDialog({
   reports = [],
 }: SearchDialogProps) {
   const [query, setQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<
-    "all" | "published" | "review"
-  >("all");
+  // Only published reports are ever passed in, so there is no status
+  // filter here — a "review" option could only ever return nothing.
+  const [statusFilter] = useState<"all">("all");
   const [categoryFilter, setCategoryFilter] = useState("all");
 
   const selectedCategoryLabel =
@@ -293,7 +294,6 @@ export function SearchDialog({
 
   const handleResetFilters = () => {
     setQuery("");
-    setStatusFilter("all");
     setCategoryFilter("all");
   };
 
@@ -307,10 +307,10 @@ export function SearchDialog({
             <span>SHIGHUSH / PUBLIC SEARCH</span>
           </div>
           <DialogTitle className="font-heading text-xl font-black text-foreground">
-            নথিতে খুঁজুন, তথ্য জানুন
+            সাম্প্রতিক রিপোর্ট খুঁজুন
           </DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground font-medium">
-            শিবচরের নাগরিক অভিযোগ, যাচাইকৃত নথি ও হালনাগাদ রেকর্ড অনুসন্ধান করুন।
+            এখানে সাম্প্রতিক প্রকাশিত রিপোর্টের মধ্যে খোঁজা হয়। সব প্রকাশিত নথিতে খুঁজতে নিচের লিংকে সম্পূর্ণ তালিকায় যান।
           </DialogDescription>
         </DialogHeader>
 
@@ -322,7 +322,7 @@ export function SearchDialog({
             <Input
               type="search"
               className="pl-10 pr-16 font-bold shadow-hard-sm placeholder:text-muted-foreground/70"
-              placeholder="কেস আইডি (যেমন: 0042), বিষয়, প্রতিষ্ঠান বা এলাকা..."
+              placeholder="সাম্প্রতিক নথিতে খুঁজুন: বিষয়, প্রতিষ্ঠান বা এলাকা..."
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               autoComplete="off"
@@ -342,26 +342,6 @@ export function SearchDialog({
 
           {/* Filter Bar with Buttons and Select (Strictly & Bengali Labels) */}
           <div className="flex flex-wrap items-center justify-between gap-2.5">
-            <div
-              className="flex flex-wrap gap-1.5"
-              role="group"
-              aria-label="রিপোর্টের অবস্থা"
-            >
-              {(["all", "published", "review"] as const).map((f) => (
-                <Button
-                  key={f}
-                  type="button"
-                  size="sm"
-                  variant={statusFilter === f ? "default" : "outline"}
-                  aria-pressed={statusFilter === f}
-                  className="text-xs"
-                  onClick={() => setStatusFilter(f)}
-                >
-                  {f === "all" ? "সব স্ট্যাটাস" : STATUS_LABELS[f]}
-                </Button>
-              ))}
-            </div>
-
             {/* Select with Explicit Bengali label (NO ENGLISH) */}
             <Select
               value={categoryFilter}
@@ -440,19 +420,45 @@ export function SearchDialog({
                   কোনো নথি পাওয়া যায়নি
                 </p>
                 <p className="text-xs text-muted-foreground max-w-xs mx-auto">
-                  আপনার অনুসন্ধান অনুযায়ী কোনো রেকর্ড মেলেনি। অন্য শব্দ দিয়ে
-                  খুঁজুন অথবা ফিল্টার রিসেট করুন।
+                  সাম্প্রতিক রিপোর্টের মধ্যে কোনো রেকর্ড মেলেনি — পুরোনো নথি এখানে নাও থাকতে পারে। সব প্রকাশিত নথিতে খুঁজে দেখুন।
                 </p>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleResetFilters}
-                  className="mt-1"
-                >
-                  সব ফিল্টার সরিয়ে দিন
-                </Button>
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleResetFilters}
+                    className="mt-1"
+                  >
+                    সব ফিল্টার সরিয়ে দিন
+                  </Button>
+                  <Button asChild size="sm" className="mt-1">
+                    <Link
+                      href={
+                        query.trim()
+                          ? `/reports?search=${encodeURIComponent(query.trim())}`
+                          : "/reports"
+                      }
+                      onClick={() => onOpenChange(false)}
+                    >
+                      সব প্রকাশিত নথিতে খুঁজুন
+                    </Link>
+                  </Button>
+                </div>
               </div>
             )}
+
+            {query.trim() && displayedRecords.length > 0 ? (
+              <div className="pt-2 text-center">
+                <Button asChild variant="link" size="sm" className="text-xs">
+                  <Link
+                    href={`/reports?search=${encodeURIComponent(query.trim())}`}
+                    onClick={() => onOpenChange(false)}
+                  >
+                    সব প্রকাশিত নথিতে এই শব্দে খুঁজুন
+                  </Link>
+                </Button>
+              </div>
+            ) : null}
 
             {/* View More Link if more than 3 records exist */}
             {remainingCount > 0 && (
@@ -461,7 +467,7 @@ export function SearchDialog({
                   <Link
                     href={
                       query.trim()
-                        ? `/reports?q=${encodeURIComponent(query.trim())}`
+                        ? `/reports?search=${encodeURIComponent(query.trim())}`
                         : "/reports"
                     }
                     onClick={() => onOpenChange(false)}

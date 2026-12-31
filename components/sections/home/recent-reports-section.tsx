@@ -1,9 +1,12 @@
 import Link from "next/link";
-import { ArrowUpRight, FileText, MapPin, Building2, Calendar, ShieldAlert } from "lucide-react";
-import { getReports } from "@/services";
-import { REPORT_STATUS_META } from "@/lib/domain/enums";
+import { ArrowUpRight, FileText, MapPin, Building2, Calendar, Paperclip, ShieldAlert } from "lucide-react";
+import {
+  REPORT_CATEGORY_META,
+  REPORT_STATUS_META,
+  VERIFICATION_LEVEL_META,
+} from "@/lib/domain/enums";
 import type { PublicReport } from "@/services/_shared/types";
-import { formatCaseId, formatBnDate } from "@/lib/format";
+import { formatCaseId, formatBnDate, toBnDigits } from "@/lib/format";
 import { areaName } from "@/lib/domain/geo";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -11,19 +14,13 @@ import { CtaLink, HomeEmptyState, HomeSection, MutedChip } from "./home-shared";
 import { SectionHeader } from "./section-header";
 import { SectionContainer } from "@/components/sections/shared/section-primitives";
 
-export async function RecentReportsSection() {
-  let reports: PublicReport[] = [];
-  let loadFailed = false;
-
-  try {
-    const response = await getReports({
-      limit: 3,
-    });
-    reports = response.data || [];
-  } catch (error) {
-    loadFailed = true;
-    console.error("Failed to fetch recent reports:", error);
-  }
+export function RecentReportsSection({
+  reports,
+  loadFailed = false,
+}: {
+  reports: PublicReport[];
+  loadFailed?: boolean;
+}) {
 
   return (
     <HomeSection tone="card">
@@ -31,9 +28,9 @@ export async function RecentReportsSection() {
         {/* Reusable Section Header */}
         <SectionHeader
           badgeIcon={FileText}
-          badgeText="০৪ — নাগরিক রেকর্ড / সাম্প্রতিক প্রকাশনা"
+          badgeText="০৩ — প্রমাণ / সাম্প্রতিক প্রকাশনা"
           title="সর্বশেষ প্রকাশিত নথি।"
-          description="যাচাই ও রিভিউ প্রক্রিয়া শেষে প্রকাশিত শিবচরের জনসেবামূলক অভিযোগের হালনাগাদ রেকর্ড।"
+          description="রিভিউ শেষে প্রকাশিত শিবচরের সর্বশেষ নাগরিক নথি। প্রতিটিতে অভিযোগের ধরন ও যাচাইয়ের স্তর আলাদা করে দেখানো হয়েছে — প্রকাশ মানেই চূড়ান্ত আইনি সিদ্ধান্ত নয়।"
           action={{
             href: "/reports",
             label: "সকল প্রকাশিত নথি দেখুন",
@@ -72,6 +69,21 @@ export async function RecentReportsSection() {
                       <MutedChip className="px-2 text-foreground sm:text-[13px]">
                         {statusLabel}
                       </MutedChip>
+                      <MutedChip className="px-2 sm:text-[13px]">
+                        {REPORT_CATEGORY_META[report.category]?.label ??
+                          "অন্যান্য"}
+                      </MutedChip>
+                      <MutedChip className="px-2 sm:text-[13px]">
+                        যাচাই:{" "}
+                        {VERIFICATION_LEVEL_META[report.verificationLevel]
+                          ?.label ?? "অযাচাইকৃত"}
+                      </MutedChip>
+                      {(report.evidence?.length ?? 0) > 0 ? (
+                        <span className="inline-flex items-center gap-1 text-xs text-muted-foreground sm:text-[13px]">
+                          <Paperclip aria-hidden="true" className="size-3" />
+                          প্রমাণ {toBnDigits(report.evidence.length)}টি
+                        </span>
+                      ) : null}
                       <div className="flex items-center gap-1 text-xs sm:text-[13px] text-muted-foreground">
                         <Calendar className="size-3" />
                         <span>{formattedDate}</span>

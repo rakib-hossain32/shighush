@@ -69,14 +69,14 @@ export function AdminReportsStats({ total, reports, effectiveView }: AdminReport
       {/* Assigned Count */}
       <div className="relative border-2 border-border bg-card p-4 shadow-hard-sm transition-all">
         <div className="flex items-center justify-between text-muted-foreground">
-          <span className="text-xs font-bold tracking-tight">দায়িত্বপ্রাপ্ত নথি</span>
+          <span className="text-xs font-bold tracking-tight">দায়িত্বপ্রাপ্ত নথি (এই পাতায়)</span>
           <UserCheck className="size-4 text-success dark:text-success" />
         </div>
         <p className="mt-2 text-2xl font-bold font-heading tabular-nums text-foreground">
           {formatBnNumber(assignedCount)}
         </p>
         <p className="mt-1 text-[13px] text-muted-foreground">
-          মডারেটরদের গ্রহণকৃত কেস
+          এই পাতার নথির মধ্যে মডারেটরদের গ্রহণকৃত
         </p>
       </div>
 
@@ -92,7 +92,7 @@ export function AdminReportsStats({ total, reports, effectiveView }: AdminReport
               unassignedCount > 0 ? "text-warning dark:text-warning" : "text-muted-foreground"
             }`}
           >
-            দায়িত্বহীন কিউ
+            দায়িত্বহীন (এই পাতায়)
           </span>
           <UserX
             className={`size-4 ${
@@ -108,7 +108,7 @@ export function AdminReportsStats({ total, reports, effectiveView }: AdminReport
           {formatBnNumber(unassignedCount)}
         </p>
         <p className="mt-1 text-[13px] text-muted-foreground">
-          রিভিউ করার জন্য উন্মুক্ত
+          এই পাতায় দায়িত্বহীন — পুরো কিউতে আরও থাকতে পারে
         </p>
       </div>
     </div>

@@ -18,7 +18,7 @@ frontend। নাগরিক নাম বা অ্যাকাউন্ট �
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-10221e?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 [![Tailwind CSS 4](https://img.shields.io/badge/Tailwind_CSS-4-10221e?style=flat-square&logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
 [![shadcn/ui](https://img.shields.io/badge/shadcn%2Fui-primitives-a9d86e?style=flat-square&logoColor=10221e)](https://ui.shadcn.com)
-[![Vitest](https://img.shields.io/badge/tests-77%2B_passing-1e6b3a?style=flat-square&logo=vitest&logoColor=white)](#testing--verification)
+[![Vitest](https://img.shields.io/badge/tests-153_passing-1e6b3a?style=flat-square&logo=vitest&logoColor=white)](#testing--verification)
 [![License](https://img.shields.io/badge/license-not_yet_declared-ece3ce?style=flat-square&logoColor=10221e)](#license)
 
 [Backend repo](https://github.com/rakib-hossain32/shighush_backend) ·
@@ -117,7 +117,7 @@ components/
   pagination.tsx          shared link-based Pagination (no client JS)
 services/                 canonical API layer (server-only)
   _shared/                api client, typed errors, envelope parsing, types
-  reports/ institutions/ people/ statistics/ evidence/ admin/ appeals/ flags/
+  reports/ institutions/ people/ statistics/ evidence/ admin/ appeals/ flags/ auth/
 lib/
   auth/                   session cookie, JWT verify, DAL, capability matrix
   api/adapters.ts         allowlist, fail-closed response adapters
@@ -142,7 +142,7 @@ docs/
 | Forms & validation | react-hook-form + zod |
 | Icons & feedback | lucide-react, sonner |
 | Fonts | Hind Siliguri (Bengali), Manrope (Latin), IBM Plex Mono |
-| Tests | Vitest (77+ unit tests) |
+| Tests | Vitest (153 unit tests) |
 | Package manager | pnpm |
 
 Design identity: neo-brutalist **"civic dossier"** — paper `#f7f3e9`,
@@ -283,7 +283,7 @@ pnpm typecheck  # tsc --noEmit (run after a build/dev once so
 
 Base URL includes `/api/v1`. Lists:
 `{ success:true, data:[...], meta:{ page, limit, total, totalPages } }`.
-Errors: `{ success:false, message (Bengali), code }`; `429` may carry
+Errors: `{ success:false, message (Bengali), error:{ code, message, details? }, requestId }`; `429` may carry
 `Retry-After`. Canonical enums live in `lib/domain/enums.ts` (appeal/flag
 reason + status, date precision); legacy backend spellings are normalised
 by adapters. Map counts come from `GET /statistics/areas`; public people
@@ -294,7 +294,7 @@ from `GET /people` (published-only, no public `visibility` filter).
 ## Testing & verification
 
 ```bash
-pnpm test       # Vitest — 77+ unit tests (adapters, auth, domain, services)
+pnpm test       # Vitest — 153 unit tests (adapters, auth, domain, services)
 pnpm typecheck  # tsc --noEmit
 pnpm lint       # eslint
 pnpm build      # production build
@@ -339,11 +339,32 @@ Honest list — যা এখনো হয়নি, তা লুকানো �
   via the GitHub web UI if the pushing integration lacks workflows
   permission.
 - **Decision emails** depend on backend email configuration
-  (Resend/SMTP) and are worded conditionally in the UI until configured.
+  (Resend/SMTP); the admin appeal decision surfaces the real
+  notification outcome (`sent`/`failed`/`not_configured`) in its toast.
 - **EXIF/metadata is not stripped automatically**; the UI tells
   reporters to cover identifying details before uploading.
 - **No comments feature** (neither UI nor API); nothing dead is rendered
   for it.
+- **No anonymous inbox:** moderator↔reporter messaging is not
+  implemented (track returns `messages: []`); a `needs_info` report
+  cannot receive a reporter reply yet. UI copy must not promise it.
+- **No redacted evidence copy / EXIF stripping / virus scan:**
+  `redacted_public` publishes the moderator-approved **original** file;
+  the admin publish action requires an explicit face/signature/EXIF
+  attestation. `virusScan` in types is vocabulary only.
+- **Raw narrative retention:** the original submission is kept
+  staff-only after publication (`rawNarrative`); there is no retention
+  period or reporter deletion path yet. Copy says "বাদ দেওয়া হয়",
+  never "স্থায়ীভাবে মুছে দেওয়া হয়".
+- **Appeals:** published reports only, one active appeal per report,
+  no public appeal-status lookup; institution replies are
+  staff-transcribed after verification, not self-service.
+- **No admin settings surface:** the `settings:write` capability has
+  no page/endpoint yet.
+- **Missing source document:** code comments cite
+  `WEBSITE_DOCUMENTATION_BN.md` and `seed-data/*.json`, which are not
+  in either repo; treat those § references as dangling until the
+  files are committed.
 
 ---
 

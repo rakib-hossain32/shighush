@@ -5,6 +5,7 @@ import {
   FilterActions,
   FilterBar,
   FilterSearch,
+  FilterSelect,
 } from "@/components/admin/admin-controls";
 import { AccessDenied } from "@/components/admin/access-denied";
 import {
@@ -17,17 +18,21 @@ import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { CellStack, DataTable, type Column } from "@/components/admin/data-table";
 import { Pagination } from "@/components/pagination";
 import { Button } from "@/components/ui/button";
-import { MetaBadge } from "@/components/ui/status-badge";
+import { MetaBadge, StatusBadge } from "@/components/ui/status-badge";
 import { guard } from "@/lib/auth/dal";
 import { can } from "@/lib/auth/permissions";
 import {
+  INSTITUTION_CATEGORIES,
   INSTITUTION_CATEGORY_META,
+  INSTITUTION_TYPES,
   INSTITUTION_TYPE_META,
   OFFICE_LEVEL_META,
+  selectOptions,
+  type InstitutionCategory,
 } from "@/lib/domain/enums";
-import { areaName } from "@/lib/domain/geo";
+import { AREAS, areaName } from "@/lib/domain/geo";
 import { institutionFilterSchema, parseFilters } from "@/lib/domain/schemas";
-import { formatBnNumber, formatBnPercent } from "@/lib/format";
+import { formatBnNumber, formatBnPercent, formatBnRelative } from "@/lib/format";
 import { getAdminInstitutions, getInstitutionCandidates, type Institution } from "@/services";
 import { createPageMetadata } from "@/lib/seo";
 
@@ -52,6 +57,13 @@ export default async function AdminInstitutionsPage({ searchParams }: PageProps)
 
   const raw = await searchParams;
   const filters = parseFilters(institutionFilterSchema, raw);
+  const statusParam = typeof raw.status === "string" ? raw.status : undefined;
+  const statusFilter =
+    statusParam === "active" || statusParam === "archived" ? statusParam : "all";
+  const categoryFilter = filters.category[0];
+  const hasFilter = Boolean(
+    filters.search || filters.area.length > 0 || categoryFilter || filters.type || statusFilter !== "all",
+  );
   const candidateName =
     typeof raw.candidate === "string" ? raw.candidate.slice(0, 200) : "";
   // Each section degrades independently: a missing/failing candidates
@@ -62,6 +74,9 @@ export default async function AdminInstitutionsPage({ searchParams }: PageProps)
       limit: 20,
       search: filters.search,
       area: filters.area,
+      category: categoryFilter as InstitutionCategory | undefined,
+      type: filters.type,
+      status: statusFilter,
     }),
     getInstitutionCandidates(),
   ]);
@@ -95,7 +110,7 @@ export default async function AdminInstitutionsPage({ searchParams }: PageProps)
       primary: true,
       cell: (institution) => (
         <CellStack
-          subtitle={`${INSTITUTION_CATEGORY_META[institution.category]?.label ?? "অন্যান্য"} · ${areaName(institution.location?.area ?? "")}`}
+          subtitle={`${INSTITUTION_CATEGORY_META[institution.category]?.label ?? "অন্যান্য"} · ${areaName(institution.location?.area ?? "")}${institution.status === "archived" ? " · সংরক্ষিত (archived)" : ""}`}
           title={institution.nameBn}
         />
       ),
@@ -123,9 +138,13 @@ export default async function AdminInstitutionsPage({ searchParams }: PageProps)
       header: "রিপোর্ট",
       align: "end",
       cell: (institution) => (
-        <span className="font-bold tabular-nums">
+        <Link
+          className="font-bold tabular-nums underline-offset-2 hover:underline"
+          href={`/admin/reports?search=${encodeURIComponent(institution.nameBn)}`}
+          title="এই প্রতিষ্ঠানের নথি কিউতে দেখুন"
+        >
           {formatBnNumber(institution.metrics?.totalReports ?? 0)}
-        </span>
+        </Link>
       ),
     },
     {
@@ -154,12 +173,10 @@ export default async function AdminInstitutionsPage({ searchParams }: PageProps)
           >
             পাবলিক <ExternalLinkIcon className="size-3" />
           </Link>
-          {mayEdit && (
-            <InstitutionRowActions
-              institutionId={institution.id}
-              nameBn={institution.nameBn}
-            />
+          {institution.status === "archived" && (
+            <StatusBadge size="sm" tone="warning">সংরক্ষিত</StatusBadge>
           )}
+          {mayEdit && <InstitutionRowActions institution={institution} />}
         </span>
       ),
     },
@@ -191,8 +208,45 @@ export default async function AdminInstitutionsPage({ searchParams }: PageProps)
             label="প্রতিষ্ঠান খুঁজুন"
             placeholder="প্রতিষ্ঠান বা এলাকার নাম দিয়ে খুঁজুন..."
           />
+          <FilterSelect
+            defaultValue={statusFilter}
+            label="অবস্থা"
+            name="status"
+            options={[
+              { value: "all", label: "সব (সক্রিয় + সংরক্ষিত)" },
+              { value: "active", label: "শুধু সক্রিয়" },
+              { value: "archived", label: "শুধু সংরক্ষিত" },
+            ]}
+          />
+          <FilterSelect
+            defaultValue={categoryFilter ?? ""}
+            label="খাত"
+            name="category"
+            options={[
+              { value: "", label: "সব খাত" },
+              ...selectOptions(INSTITUTION_CATEGORIES, INSTITUTION_CATEGORY_META),
+            ]}
+          />
+          <FilterSelect
+            defaultValue={filters.type ?? ""}
+            label="ধরন"
+            name="type"
+            options={[
+              { value: "", label: "সব ধরন" },
+              ...selectOptions(INSTITUTION_TYPES, INSTITUTION_TYPE_META),
+            ]}
+          />
+          <FilterSelect
+            defaultValue={filters.area[0] ?? ""}
+            label="এলাকা"
+            name="area"
+            options={[
+              { value: "", label: "সব এলাকা" },
+              ...AREAS.map((area) => ({ value: area.slug, label: area.nameBn })),
+            ]}
+          />
           <FilterActions
-            resetHref={filters.search ? "/admin/institutions" : undefined}
+            resetHref={hasFilter ? "/admin/institutions" : undefined}
             submitLabel="খুঁজুন"
           />
         </FilterBar>
@@ -232,13 +286,14 @@ export default async function AdminInstitutionsPage({ searchParams }: PageProps)
           </div>
         ) : candidates.length > 0 ? (
           <div className="mt-4 divide-y divide-border border-y border-border">
-            {candidates.slice(0, 12).map((candidate) => (
+            {candidates.map((candidate) => (
               <div className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between" key={`${candidate.name}-${candidate.area ?? ""}`}>
                 <div>
                   <p className="text-sm font-bold">{candidate.name}</p>
                   <p className="text-xs text-muted-foreground">
                     {candidate.area ? areaName(candidate.area) : "এলাকা উল্লেখ নেই"} · {formatBnNumber(candidate.reportCount)}টি রিপোর্ট
                     {candidate.caseIds.length > 0 && <> · {candidate.caseIds.slice(0, 2).join(" · ")}</>}
+                    {candidate.latestAt && <> · সর্বশেষ {formatBnRelative(candidate.latestAt)}</>}
                   </p>
                 </div>
                 {mayEdit && !candidate.slug && (

@@ -1,4 +1,4 @@
-import { CalendarClock, CheckCircle2, FileText } from "lucide-react";
+import { CalendarClock, CheckCircle2, FileText, MessageSquareText } from "lucide-react";
 import Link from "next/link";
 
 import { Badge } from "@/components/ui/badge";
@@ -8,26 +8,40 @@ import {
   REPORT_STATUS_META,
   VERIFICATION_LEVEL_META,
 } from "@/lib/domain/enums";
-import type { PublicReport } from "@/services/_shared/types";
+import type { InstitutionResponse, PublicReport } from "@/services/_shared/types";
 import { PanelHeader, PanelTitle, SectionCard } from "@/components/sections/shared/section-primitives";
 
 export function InstitutionActivity({
   reports,
+  responses = [],
 }: {
   reports: PublicReport[];
+  responses?: InstitutionResponse[];
 }) {
-  const items = reports
-    .map((report) => ({
-      id: report.id,
-      slug: report.slug || report.publicId || report.id,
-      at: report.updatedAt || report.publishedAt,
-      title: report.title,
-      caseId: formatCaseId(report.publicId),
-      verificationLevel: report.verificationLevel,
-      status: report.status,
-    }))
+  const reportItems = reports.map((report) => ({
+    kind: "report" as const,
+    id: `report-${report.id}`,
+    slug: String(report.slug || report.publicId || report.id),
+    at: report.publishedAt || report.updatedAt,
+    title: report.title,
+    caseId: formatCaseId(report.publicId),
+    meta: `${REPORT_STATUS_META[report.status]?.label ?? "প্রকাশিত"} · যাচাই স্তর: ${VERIFICATION_LEVEL_META[report.verificationLevel]?.label ?? "অযাচাইকৃত"}`,
+  }));
+  const responseItems = responses.map((response) => ({
+    kind: "response" as const,
+    id: `response-${response.id || response.respondedAt}`,
+    slug: response.reportSlug ?? "",
+    at: response.respondedAt,
+    title: "প্রতিষ্ঠানের জবাব প্রকাশিত হয়েছে",
+    caseId: response.caseId ? formatCaseId(response.caseId) : "জবাব",
+    meta: response.verified
+      ? "যাচাইকৃত জবাবদাতা"
+      : "প্রতিষ্ঠানের পক্ষ থেকে জমা দেওয়া জবাব",
+  }));
+  const items = [...reportItems, ...responseItems]
+    .filter((item) => item.at)
     .sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime())
-    .slice(0, 6);
+    .slice(0, 8);
 
   return (
     <SectionCard flush>
@@ -38,7 +52,7 @@ export function InstitutionActivity({
             <span>কার্যক্রমের সময়রেখা</span>
           </div>
           <PanelTitle size="lg" className="mt-1">
-            সাম্প্রতিক নথি ও অডিট অ্যাক্টিভিটি
+            সাম্প্রতিক রিপোর্ট ও জবাব
           </PanelTitle>
         </div>
 
@@ -61,7 +75,11 @@ export function InstitutionActivity({
                 <div className="border border-border bg-background p-3.5 transition-colors hover:border-foreground">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                     <span className="inline-flex items-center gap-1 font-bold text-foreground">
-                      <FileText className="size-3 text-primary" />
+                      {item.kind === "response" ? (
+                        <MessageSquareText className="size-3 text-primary" />
+                      ) : (
+                        <FileText className="size-3 text-primary" />
+                      )}
                       <span>{item.caseId}</span>
                     </span>
                     <span className="text-sm text-muted-foreground">
@@ -69,16 +87,22 @@ export function InstitutionActivity({
                     </span>
                   </div>
 
-                  <Link
-                    href={`/reports/${item.slug}`}
-                    className="mt-1.5 line-clamp-2 block text-sm leading-snug font-bold text-foreground transition-colors hover:text-primary sm:text-base"
-                  >
-                    {item.title}
-                  </Link>
+                  {item.slug ? (
+                    <Link
+                      href={`/reports/${item.slug}`}
+                      className="mt-1.5 line-clamp-2 block text-sm leading-snug font-bold text-foreground transition-colors hover:text-primary sm:text-base"
+                    >
+                      {item.title}
+                    </Link>
+                  ) : (
+                    <p className="mt-1.5 line-clamp-2 text-sm leading-snug font-bold text-foreground sm:text-base">
+                      {item.title}
+                    </p>
+                  )}
 
                   <div className="mt-2 flex flex-wrap items-center gap-1.5 text-sm leading-relaxed text-muted-foreground">
                     <CheckCircle2 className="size-3 text-success" />
-                    <span>{REPORT_STATUS_META[item.status]?.label ?? "প্রকাশিত"} · যাচাই স্তর: {VERIFICATION_LEVEL_META[item.verificationLevel]?.label ?? "অযাচাইকৃত"}</span>
+                    <span>{item.meta}</span>
                   </div>
                 </div>
               </div>

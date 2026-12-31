@@ -6,18 +6,28 @@ import { AreaMapBoard } from "@/components/sections/map/area-map-board";
 import { MapReadingNotes } from "@/components/sections/map/map-reading-notes";
 import { Button } from "@/components/ui/button";
 import { createPageMetadata } from "@/lib/seo";
+import { AREAS } from "@/lib/domain/geo";
+import { formatBnDate } from "@/lib/format";
 import { getAreaStatistics, type AreaStatistics } from "@/services";
 import { DataError } from "@/components/data-state";
 import { userFacingError } from "@/services/_shared/api-error";
 
 export const metadata = createPageMetadata({
-  title: "নাগরিক টেরিটরি ও এলাকাভিত্তিক ম্যাপ ভিউ",
+  title: "এলাকাভিত্তিক অভিযোগের ম্যাপ",
   description:
-    "শিবচর উপজেলার ১৯টি ইউনিয়ন ও পৌরসভার নাগরিক অভিযোগের এলাকাভিত্তিক গোপনীয়তা-সুরক্ষিত ডিজিটাল রেকর্ড ও অডিট চিত্র।",
+    "শিবচর উপজেলার পৌরসভা ও ১৮টি ইউনিয়নের (মোট ১৯টি এলাকা) প্রকাশিত নাগরিক অভিযোগের এলাকাভিত্তিক চিত্র।",
   path: "/map",
 });
 
-export default async function MapPage() {
+export default async function MapPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ area?: string }>;
+}) {
+  const { area: rawArea } = await searchParams;
+  const initialAreaSlug = AREAS.some((area) => area.slug === rawArea)
+    ? rawArea
+    : undefined;
   let statistics: AreaStatistics | null = null;
   let loadError: string | null = null;
   try {
@@ -36,10 +46,10 @@ export default async function MapPage() {
 
   return (
     <PageFrame
-      badgeText="গোপনীয়তা-সুরক্ষিত টেরিটরি ভিউ"
+      badgeText="গোপনীয়তা-সুরক্ষিত এলাকাভিত্তিক চিত্র"
       breadcrumbs={[{ label: "এলাকা পর্যবেক্ষণ ও ম্যাপ" }]}
-      copy="শিবচর উপজেলার পৌরসভা ও ১৮টি ইউনিয়নের নাগরিক অভিযোগের aggregate ভৌগোলিক পর্যবেক্ষণ। এটি কোনো অভিযোগকারীর ব্যক্তিগত বা বাড়ির সুনির্দিষ্ট অবস্থান প্রকাশ করে না।"
-      eyebrow="টেরিটরি ডসিয়ার / শিবচর উপজেলা"
+      copy="শিবচর উপজেলার পৌরসভা ও ১৮টি ইউনিয়নে সব সময়ের প্রকাশিত নাগরিক অভিযোগের সমষ্টিগত চিত্র। এটি কোনো অভিযোগকারীর ব্যক্তিগত বা বাড়ির সুনির্দিষ্ট অবস্থান প্রকাশ করে না।"
+      eyebrow="এলাকাভিত্তিক চিত্র / শিবচর উপজেলা"
       title="নাগরিক অভিযোগের এলাকাভিত্তিক ম্যাপ"
       action={
         <div className="flex flex-wrap items-center gap-2.5">
@@ -68,7 +78,18 @@ export default async function MapPage() {
             title="ম্যাপের তথ্য লোড হয়নি"
           />
         ) : (
-          <AreaMapBoard statistics={statistics} />
+          <>
+            <AreaMapBoard
+              initialAreaSlug={initialAreaSlug}
+              statistics={statistics}
+            />
+            {statistics.generatedAt && (
+              <p className="text-xs text-muted-foreground">
+                সর্বশেষ হিসাব: {formatBnDate(statistics.generatedAt)} ·
+                শুধু প্রকাশিত রিপোর্ট ধরা হয়েছে।
+              </p>
+            )}
+          </>
         )}
         <MapReadingNotes />
       </div>

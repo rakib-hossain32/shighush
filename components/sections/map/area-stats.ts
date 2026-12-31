@@ -17,8 +17,10 @@
 import {
   REPORT_CATEGORY_META,
   REPORT_STATUS_META,
+  VERIFICATION_LEVEL_META,
   type ReportCategory,
   type ReportStatus,
+  type VerificationLevel,
 } from "@/lib/domain/enums";
 import { AREAS, MUNICIPALITY, type AreaSlug } from "@/lib/domain/geo";
 import type { AreaStatistics } from "@/services";
@@ -40,6 +42,17 @@ export interface MapAreaStats {
     nameBn: string;
   }>;
   byStatus: Array<{ status: ReportStatus; count: number; nameBn: string }>;
+  byVerification: Array<{
+    level: VerificationLevel;
+    count: number;
+    nameBn: string;
+  }>;
+  moneyRequested: number | null;
+  moneyPaid: number | null;
+  evidenceRate: number | null;
+  responseRate: number | null;
+  latestPublishedAt: string | null;
+  institutionCount: number | null;
   coordinates: { x: number; y: number };
   summary: string;
 }
@@ -47,10 +60,16 @@ export interface MapAreaStats {
 export interface MapAnalytics {
   areas: MapAreaStats[];
   totalReports: number;
+  /** Reports whose area has no map node (unknown/non-canonical slug). */
+  unmappedReports: number;
+  areasWithReports: number;
   totalMoney: number | null;
   totalVerified: number | null;
   averageVerifiedRate: number | null;
+  latestPublishedAt: string | null;
+  /** Strictly-ahead top area; null on a tie (a tie is not a finding). */
   topHotspot: MapAreaStats | null;
+  tiedTopCount: number;
 }
 
 // Preset geographic layout coordinates for Shibchar Upazila (percentages on
@@ -208,6 +227,17 @@ export function buildMapAnalytics(statistics: AreaStatistics): MapAnalytics {
         count: entry.count,
         nameBn: REPORT_STATUS_META[entry.status].label,
       })),
+      byVerification: (row?.byVerification ?? []).map((entry) => ({
+        level: entry.level,
+        count: entry.count,
+        nameBn: VERIFICATION_LEVEL_META[entry.level].label,
+      })),
+      moneyRequested: row?.moneyRequested ?? null,
+      moneyPaid: row?.moneyPaid ?? null,
+      evidenceRate: row?.evidenceRate ?? null,
+      responseRate: row?.responseRate ?? null,
+      latestPublishedAt: row?.latestPublishedAt ?? null,
+      institutionCount: row?.institutionCount ?? null,
       coordinates: { x: layout.x, y: layout.y },
       summary: layout.summary,
     };
@@ -219,10 +249,24 @@ export function buildMapAnalytics(statistics: AreaStatistics): MapAnalytics {
     ? knownVerified.reduce((sum, a) => sum + (a.verifiedCount ?? 0), 0)
     : null;
   const sorted = [...areas].sort((a, b) => b.reportCount - a.reportCount);
+  const mappedReports = areas.reduce((sum, a) => sum + a.reportCount, 0);
+  const topCount = sorted[0]?.reportCount ?? 0;
+  const tiedTopCount =
+    topCount > 0 ? areas.filter((a) => a.reportCount === topCount).length : 0;
+  const latestPublishedAt =
+    areas
+      .map((a) => a.latestPublishedAt)
+      .filter((value): value is string => Boolean(value))
+      .sort()
+      .at(-1) ?? null;
 
   return {
     areas,
     totalReports: statistics.total,
+    unmappedReports: Math.max(0, statistics.total - mappedReports),
+    areasWithReports: areas.filter((a) => a.reportCount > 0).length,
+    latestPublishedAt,
+    tiedTopCount,
     totalMoney: knownMoney.length
       ? knownMoney.reduce((sum, a) => sum + (a.totalMoney ?? 0), 0)
       : null,
@@ -231,6 +275,7 @@ export function buildMapAnalytics(statistics: AreaStatistics): MapAnalytics {
       totalVerified !== null && statistics.total > 0
         ? Math.round((totalVerified / statistics.total) * 100)
         : null,
-    topHotspot: sorted[0]?.reportCount > 0 ? sorted[0] : null,
+    topHotspot:
+      topCount > 0 && tiedTopCount === 1 ? sorted[0] : null,
   };
 }

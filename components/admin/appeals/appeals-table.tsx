@@ -11,7 +11,8 @@ import { MetaBadge } from "@/components/ui/status-badge";
 import { APPEAL_REASON_META, APPEAL_STATUS_META } from "@/lib/domain/enums";
 import { formatBnRelative } from "@/lib/format";
 import type { Appeal } from "@/services";
-import { isAppealPending } from "./appeal-utils";
+import { appealAgeDays, isAppealPending } from "./appeal-utils";
+import { formatBnNumber } from "@/lib/format";
 
 export function AppealsTable({ appeals, onReview }: { appeals: Appeal[]; onReview: (appeal: Appeal) => void }) {
   return <>
@@ -50,7 +51,7 @@ export function AppealsTable({ appeals, onReview }: { appeals: Appeal[]; onRevie
             <AdminTableCell><div className="flex items-center gap-1.5"><MetaBadge meta={APPEAL_REASON_META[appeal.reason]} short size="sm" />{urgent && <ShieldAlert className="size-4 shrink-0 text-destructive" aria-label="জরুরি গোপনীয়তা ঝুঁকি" />}</div></AdminTableCell>
             <AdminTableCell className="max-w-96"><p className="line-clamp-2 break-all text-xs leading-5">{appeal.detail}</p></AdminTableCell>
             <AdminTableCell><span className={appeal.contactEmail ? "inline-flex items-center gap-1.5 text-xs" : "inline-flex items-center gap-1.5 text-xs text-warning dark:text-warning"}>{appeal.contactEmail ? <Mail className="size-3.5" /> : <MailWarning className="size-3.5" />}{appeal.contactEmail ? "ইমেইল আছে" : "ইমেইল নেই"}</span></AdminTableCell>
-            <AdminTableCell align="right" className="text-xs text-muted-foreground">{formatBnRelative(appeal.receivedAt)}</AdminTableCell>
+            <AdminTableCell align="right" className="text-xs text-muted-foreground">{formatBnRelative(appeal.receivedAt)}{isAppealPending(appeal) && (appealAgeDays(appeal) ?? 0) >= 2 && <span className="mt-1 block font-bold text-destructive">{formatBnNumber(appealAgeDays(appeal) ?? 0)} দিন অপেক্ষমাণ</span>}</AdminTableCell>
             <AdminTableCell align="right"><MetaBadge meta={APPEAL_STATUS_META[appeal.status]} short size="sm" /></AdminTableCell>
             <AdminTableCell align="right" className="pr-4"><Button onClick={() => onReview(appeal)} size="sm" variant="outline">পর্যালোচনা <ArrowRight /></Button></AdminTableCell>
           </TableRow>;

@@ -149,7 +149,6 @@ export const REPORT_STATUS_META = {
 export const PUBLIC_REPORT_STATUSES = [
   "published",
   "resolved",
-  "archived",
 ] as const;
 export type PublicReportStatus = (typeof PUBLIC_REPORT_STATUSES)[number];
 

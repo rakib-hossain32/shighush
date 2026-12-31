@@ -1,6 +1,13 @@
 import "server-only";
 import { apiRequest } from "@/services/_shared/server-api-client";
-import { parseDataRecord, parseListEnvelope } from "@/services/_shared/envelope";
+import {
+  asRecord,
+  parseDataRecord,
+  parseListEnvelope,
+  pickString,
+  type UnknownRecord,
+} from "@/services/_shared/envelope";
+import { parseMetrics } from "@/services/_shared/metrics";
 import {
   adaptInstitution,
   adaptInstitutionCandidate,
@@ -19,6 +26,24 @@ import type {
   PublicReport,
 } from "@/services/_shared/types";
 
+
+/**
+ * `adaptInstitution` always fabricates a metrics object of zeroes when
+ * the backend sent none. Re-parse presence-aware here: absent aggregate
+ * stays `undefined` so cards/tiles render "—" instead of false zeroes,
+ * and the new breakdowns (byStatus/byVerification/money/trend) survive.
+ */
+function adaptInstitutionWithMetrics(value: unknown): Institution {
+  const institution = adaptInstitution(value);
+  const record = asRecord(value);
+  return {
+    ...institution,
+    description:
+      pickString(record, "description") ?? institution.description,
+    metrics: parseMetrics(record),
+  };
+}
+
 /**
  * Institutions list. Canonical envelope is `{ success, data:[...], meta }`;
  * the legacy nested `{ data:{ institutions:[...], pagination } }` shape is
@@ -36,7 +61,7 @@ export async function getInstitutions(
   const { items, meta } = parseListEnvelope(payload, ["institutions"]);
   return {
     success: true,
-    data: items.map(adaptInstitution).filter((item) => item.slug !== ""),
+    data: items.map(adaptInstitutionWithMetrics).filter((item) => item.slug !== ""),
     meta,
   };
 }
@@ -50,7 +75,7 @@ export async function getAdminInstitutions(
   params: InstitutionListParams = {},
 ): Promise<ApiListResponse<Institution>> {
   const payload = await apiRequest<unknown>("institutions", {
-    query: { ...params, status: "all" },
+    query: { ...params, status: params.status ?? "all" },
     includeSession: true,
     revalidate: false,
     cache: "no-store",
@@ -58,7 +83,7 @@ export async function getAdminInstitutions(
   const { items, meta } = parseListEnvelope(payload, ["institutions"]);
   return {
     success: true,
-    data: items.map(adaptInstitution).filter((item) => item.slug !== ""),
+    data: items.map(adaptInstitutionWithMetrics).filter((item) => item.slug !== ""),
     meta,
   };
 }
@@ -66,15 +91,65 @@ export async function getAdminInstitutions(
 export type InstitutionDetail = Institution & {
   recentReports: PublicReport[];
   responses: InstitutionResponse[];
+  /**
+   * True when the payload actually carried response data (a responses
+   * array or a response count). When false the UI must not claim
+   * "কোনো জবাব নেই" — it simply does not know yet.
+   */
+  responsesKnown: boolean;
 };
 
+const HIDDEN_RESPONSE_STATUSES = new Set([
+  "hidden",
+  "draft",
+  "rejected",
+  "removed",
+  "archived",
+  "pending",
+]);
+
 /**
- * Institution detail with real recent reports and counts. Backend
- * metrics are preferred, but a stale counter must not contradict the
- * reports actually returned: totals are floored at the number of real
- * published reports in the payload, the 90-day count and the
- * evidence/response rates fall back to values computed from those
- * reports when the backend sends zeroes.
+ * Published institution responses from a detail payload. Accepts
+ * `responses` / `institutionResponses` / `publishedResponses`, drops
+ * anything explicitly non-published (the shared adapter does not carry
+ * `status`, so filtering must happen on the raw rows), and keeps the
+ * report link fields the adapter drops.
+ */
+function adaptPublishedResponses(raw: unknown): InstitutionResponse[] {
+  if (!Array.isArray(raw)) return [];
+  const responses: InstitutionResponse[] = [];
+  for (const entry of raw) {
+    const item = asRecord(entry);
+    if (!item) continue;
+    const status = pickString(item, "status", "visibility");
+    if (status && HIDDEN_RESPONSE_STATUSES.has(status)) continue;
+    const adapted = adaptInstitutionResponse(item);
+    if (!adapted) continue;
+    const report = asRecord(item.report) ?? asRecord(item.reportId);
+    responses.push({
+      ...adapted,
+      // Absent status on a public payload means published (see types);
+      // an explicit "published" is kept, anything else was filtered.
+      status: status === "published" ? "published" : adapted.status,
+      reportSlug:
+        pickString(item, "reportSlug") ?? pickString(report, "slug"),
+      reportTitle:
+        pickString(item, "reportTitle") ?? pickString(report, "title"),
+      caseId:
+        pickString(item, "caseId") ?? pickString(report, "caseId", "publicId"),
+    });
+  }
+  return responses;
+}
+
+function rawResponses(record: UnknownRecord): unknown {
+  return record.responses ?? record.institutionResponses ?? record.publishedResponses;
+}
+
+/**
+ * Institution detail with real recent reports, published responses and
+ * presence-aware metrics. Nothing is back-filled from the capped recent
+ * sample: a rate the backend did not send stays absent.
  */
 export async function getInstitutionBySlug(
   slug: string,
@@ -87,10 +162,16 @@ export async function getInstitutionBySlug(
   if (!record) {
     return {
       success: true,
-      data: { ...adaptInstitution(null), recentReports: [], responses: [] },
+      data: {
+        ...adaptInstitution(null),
+        metrics: undefined,
+        recentReports: [],
+        responses: [],
+        responsesKnown: false,
+      },
     };
   }
-  const institution = adaptInstitution(record);
+  const institution = adaptInstitutionWithMetrics(record);
   const recentRaw = Array.isArray(record.recentReports)
     ? record.recentReports
     : Array.isArray(record.reports)
@@ -103,56 +184,30 @@ export async function getInstitutionBySlug(
     )
     .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
 
-  const topLevelResponses = (
-    Array.isArray(record.responses) ? record.responses : []
-  )
-    .map(adaptInstitutionResponse)
-    .filter((item): item is InstitutionResponse => item !== null);
-  const reportResponses = recentReports.flatMap(
-    (report) => report.responses ?? [],
-  );
+  const topLevelRaw = rawResponses(record);
   const responsesById = new Map<string, InstitutionResponse>();
-  for (const response of [...topLevelResponses, ...reportResponses]) {
-    responsesById.set(response.id || `${response.respondedAt}-${response.body}`, response);
+  for (const response of [
+    ...adaptPublishedResponses(topLevelRaw),
+    ...recentReports.flatMap((report) => report.responses ?? []),
+  ]) {
+    if (response.status === "hidden") continue;
+    responsesById.set(
+      response.id || `${response.respondedAt}-${response.body}`,
+      response,
+    );
   }
   const responses = [...responsesById.values()].sort((a, b) =>
     b.respondedAt.localeCompare(a.respondedAt),
   );
-
-  const ninetyDaysAgo = Date.now() - 90 * 24 * 60 * 60 * 1000;
-  const recent90 = recentReports.filter((report) => {
-    const at = new Date(report.publishedAt).getTime();
-    return Number.isFinite(at) && at >= ninetyDaysAgo;
-  }).length;
-  const withEvidence = recentReports.filter(
-    (report) => (report.evidence?.length ?? 0) > 0,
-  ).length;
-  const withResponse = recentReports.filter(
-    (report) => (report.responses?.length ?? 0) > 0,
-  ).length;
-
-  const metrics = institution.metrics
-    ? {
-        ...institution.metrics,
-        totalReports: Math.max(
-          institution.metrics.totalReports,
-          recentReports.length,
-        ),
-        recentReports: Math.max(institution.metrics.recentReports, recent90),
-        evidenceRate:
-          institution.metrics.evidenceRate > 0 || recentReports.length === 0
-            ? institution.metrics.evidenceRate
-            : withEvidence / recentReports.length,
-        responseRate:
-          institution.metrics.responseRate > 0 || recentReports.length === 0
-            ? institution.metrics.responseRate
-            : withResponse / recentReports.length,
-      }
-    : institution.metrics;
+  const responsesKnown =
+    Array.isArray(topLevelRaw) ||
+    institution.metrics?.responseCount !== undefined ||
+    institution.metrics?.responseRate !== undefined ||
+    responses.length > 0;
 
   return {
     success: true,
-    data: { ...institution, metrics, recentReports, responses },
+    data: { ...institution, recentReports, responses, responsesKnown },
   };
 }
 
@@ -210,6 +265,7 @@ export type InstitutionWritePayload = {
   area?: string;
   address?: string;
   website?: string;
+  description?: string;
 };
 
 export async function createInstitution(
@@ -221,7 +277,7 @@ export async function createInstitution(
     revalidate: false,
     includeSession: true,
   });
-  return { success: true, data: adaptInstitution(parseDataRecord(response)) };
+  return { success: true, data: adaptInstitutionWithMetrics(parseDataRecord(response)) };
 }
 
 export async function updateInstitution(
@@ -237,7 +293,7 @@ export async function updateInstitution(
       includeSession: true,
     },
   );
-  return { success: true, data: adaptInstitution(parseDataRecord(response)) };
+  return { success: true, data: adaptInstitutionWithMetrics(parseDataRecord(response)) };
 }
 
 export async function deleteInstitution(

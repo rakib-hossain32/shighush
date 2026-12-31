@@ -32,6 +32,9 @@ const CAPABILITY_BY_DECISION: Record<string, Capability> = {
   request_info: "report:review",
   reject: "report:review",
   remove: "report:remove",
+  // Published-report transitions are Admin-only in the backend policy.
+  resolve: "report:remove",
+  archive: "report:remove",
 };
 
 export async function submitModerationDecision(
@@ -61,6 +64,12 @@ export async function submitModerationDecision(
     piiAttested: formData.get("piiAttested") === "on",
     piiOverrideReason:
       String(formData.get("piiOverrideReason") ?? "").trim() || undefined,
+    institutionId: (() => {
+      const value = String(formData.get("institutionId") ?? "");
+      if (value === "__keep__" || value === "") return undefined;
+      if (value === "__none__") return null;
+      return value;
+    })(),
   };
 
   const parsed = moderationDecisionSchema.safeParse(raw);
@@ -79,7 +88,16 @@ export async function submitModerationDecision(
     const current = await getModerationReport(parsed.data.reportId);
     if (!current?.data) return { error: "নথিটি পাওয়া যায়নি।" };
     if (session.role !== "Admin" && current.data.assignedTo?.id !== session.userId) return { error: "এই নথির দায়িত্ব আপনার কাছে নেই।" };
-    if (parsed.data.decision !== "remove" && !isReviewable(current.data)) return { error: "এই নথির পর্যালোচনা শেষ হয়েছে। আবার প্রকাশ করা যাবে না।" };
+    if (
+      !["remove", "resolve", "archive"].includes(parsed.data.decision) &&
+      !isReviewable(current.data)
+    )
+      return { error: "এই নথির পর্যালোচনা শেষ হয়েছে। আবার প্রকাশ করা যাবে না।" };
+    if (
+      ["resolve", "archive"].includes(parsed.data.decision) &&
+      current.data.status !== "published"
+    )
+      return { error: "শুধু প্রকাশিত নথি সমাধানকৃত বা আর্কাইভ করা যাবে।" };
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
     return {
@@ -101,6 +119,7 @@ export async function submitModerationDecision(
       moderatorNote: parsed.data.moderatorNote,
       piiAttested: parsed.data.piiAttested === true,
       piiOverrideReason: parsed.data.piiOverrideReason,
+      institutionId: parsed.data.institutionId,
     });
   } catch (err: unknown) {
     console.error("submitModerationDecision error:", err);

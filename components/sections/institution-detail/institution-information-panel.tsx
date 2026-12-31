@@ -23,7 +23,7 @@ import {
   OFFICE_LEVEL_META,
 } from "@/lib/domain/enums";
 import { areaName, DISTRICT_BN } from "@/lib/domain/geo";
-import { formatBnCount } from "@/lib/format";
+import { formatBnCount, formatBnDate, formatCaseId } from "@/lib/format";
 import type {
   Institution,
   InstitutionResponse,
@@ -55,9 +55,12 @@ function InfoRow({
 export function InstitutionInformationPanel({
   institution,
   responses = [],
+  responsesKnown = responses.length > 0,
 }: {
   institution: Institution;
   responses?: InstitutionResponse[];
+  /** False = payload carried no response data; do not claim "no reply". */
+  responsesKnown?: boolean;
 }) {
   const verifiedCount = responses.filter((r) => r.verified).length;
 
@@ -80,6 +83,42 @@ export function InstitutionInformationPanel({
           <InfoRow icon={MapPin} label="ভৌগোলিক এলাকা">
               {areaName(institution.location.area)}, {DISTRICT_BN}
             </InfoRow>
+          {institution.nameEn && (
+            <>
+              <Separator />
+              <InfoRow icon={Building2} label="ইংরেজি নাম">
+                {institution.nameEn}
+              </InfoRow>
+            </>
+          )}
+
+          {institution.location.addressPublic && (
+            <>
+              <Separator />
+              <InfoRow icon={MapPin} label="ঠিকানা">
+                {institution.location.addressPublic}
+              </InfoRow>
+            </>
+          )}
+
+          {institution.description && (
+            <>
+              <Separator />
+              <p className="leading-relaxed text-muted-foreground">
+                {institution.description}
+              </p>
+            </>
+          )}
+
+          {institution.metrics?.verifiedReportCount !== undefined && (
+            <>
+              <Separator />
+              <InfoRow icon={ShieldAlert} label="যাচাইকৃত রিপোর্ট">
+                {formatBnCount(institution.metrics.verifiedReportCount)}টি
+              </InfoRow>
+            </>
+          )}
+
           <Separator />
 
           {/* Service Category */}
@@ -154,15 +193,63 @@ export function InstitutionInformationPanel({
           </div>
 
           {responses.length > 0 ? (
+            <div className="space-y-3">
+              <p className="text-sm leading-relaxed text-background/80">
+                এই প্রতিষ্ঠানের মোট{" "}
+                <strong>{formatBnCount(responses.length)}টি</strong> প্রকাশিত
+                জবাব নথিভুক্ত হয়েছে
+                {verifiedCount > 0 && (
+                  <>
+                    , যার মধ্যে{" "}
+                    <strong>{formatBnCount(verifiedCount)}টি</strong>{" "}
+                    যাচাইকৃত জবাবদাতার
+                  </>
+                )}
+                । মূল রিপোর্ট অপরিবর্তিত রেখে জবাব আলাদাভাবে দেখানো হয়।
+              </p>
+              <ul className="space-y-2.5">
+                {responses.slice(0, 5).map((response) => (
+                  <li
+                    className="border border-background/40 bg-background/10 p-3"
+                    key={response.id || `${response.respondedAt}-${response.body}`}
+                  >
+                    <p className="text-sm leading-relaxed whitespace-pre-line text-background">
+                      {response.body}
+                    </p>
+                    <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-background/70">
+                      <span>{formatBnDate(response.respondedAt)}</span>
+                      {response.verified && <span>· যাচাইকৃত জবাবদাতা</span>}
+                      {response.reportSlug && (
+                        <Link
+                          className="font-bold text-background underline underline-offset-4 hover:text-background/80"
+                          href={`/reports/${response.reportSlug}`}
+                        >
+                          সংশ্লিষ্ট রিপোর্ট
+                          {response.caseId
+                            ? ` (${formatCaseId(response.caseId)})`
+                            : ""}
+                        </Link>
+                      )}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+              {responses.length > 5 && (
+                <p className="text-[13px] text-background/70">
+                  আরও {formatBnCount(responses.length - 5)}টি জবাব সংশ্লিষ্ট
+                  রিপোর্টের পাতায় পাওয়া যাবে।
+                </p>
+              )}
+            </div>
+          ) : responsesKnown ? (
             <p className="text-sm leading-relaxed text-background/80">
-              এই প্রতিষ্ঠানের সাথে সম্পর্কিত মোট <strong>{formatBnCount(responses.length)}টি</strong> আনুষ্ঠানিক জবাব নথিভুক্ত হয়েছে
-              {verifiedCount > 0 && <>, যার মধ্যে <strong>{formatBnCount(verifiedCount)}টি</strong> সম্পূর্ণ যাচাইকৃত</>}।
-              নাগরিক স্বচ্ছতার স্বার্থে মূল রিপোর্ট অপরিবর্তিত রেখে কর্তৃপক্ষের ব্যাখ্যা প্রদর্শিত হয়।
+              প্রতিষ্ঠানের পক্ষ থেকে এখনো কোনো প্রকাশিত লিখিত জবাব বা
+              সংশোধনী জমা পড়েনি। জবাব এলে আলাদা তারিখসহ এখানে যুক্ত হবে।
             </p>
           ) : (
             <p className="text-sm leading-relaxed text-background/80">
-              প্রতিষ্ঠানের পক্ষ থেকে কোনো আনুষ্ঠানিক লিখিত ব্যাখ্যা বা সংশোধনী এখনো জমা দেওয়া হয়নি।
-              কর্তৃপক্ষের যাচাইকৃত জবাব প্রাপ্তিমাত্র আলাদা টাইমস্ট্যাম্পসহ যুক্ত করা হবে।
+              জবাবের তথ্য এখনো সার্ভার থেকে পাওয়া যায়নি — জবাব নেই বলে ধরে
+              নেওয়া যাবে না। তথ্য এলে এখানে দেখা যাবে।
             </p>
           )}
 

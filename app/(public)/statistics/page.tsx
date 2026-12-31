@@ -38,9 +38,11 @@ export default async function StatisticsPage({
   searchParams,
 }: StatisticsPageProps) {
   const { period: rawPeriod } = await searchParams;
+  // Default to the widest window: at current volume a 30-day default
+  // is usually just the empty state.
   const period: StatisticsPeriod = isStatisticsPeriod(rawPeriod)
     ? rawPeriod
-    : "30d";
+    : "year";
 
   let statistics: Statistics | null = null;
   try {
@@ -50,10 +52,26 @@ export default async function StatisticsPage({
     console.error("Failed to load public statistics:", error);
   }
 
-  const generatedAtLabel =
-    statistics?.generatedAt && formatBnDate(statistics.generatedAt) !== "—"
-      ? formatBnDate(statistics.generatedAt)
-      : undefined;
+  const generatedAtLabel = (() => {
+    if (!statistics?.generatedAt) return undefined;
+    const date = new Date(statistics.generatedAt);
+    if (Number.isNaN(date.getTime())) return undefined;
+    // Asia/Dhaka (UTC+6, no DST) regardless of server timezone.
+    const dhaka = new Date(date.getTime() + 6 * 60 * 60 * 1000);
+    const hours24 = dhaka.getUTCHours();
+    const suffix = hours24 < 12 ? "সকাল/দুপুর" : "বিকাল/রাত";
+    const hours12 = hours24 % 12 === 0 ? 12 : hours24 % 12;
+    const minutes = String(dhaka.getUTCMinutes()).padStart(2, "0");
+    const dateLabel = formatBnDate(
+      new Date(
+        Date.UTC(dhaka.getUTCFullYear(), dhaka.getUTCMonth(), dhaka.getUTCDate()),
+      ).toISOString(),
+    );
+    return `${dateLabel}, ${suffix} ${hours12}:${minutes} (ঢাকা সময়)`.replace(
+      /\d/g,
+      (digit) => "০১২৩৪৫৬৭৮৯"[Number(digit)],
+    );
+  })();
 
   return (
     <PageFrame
@@ -92,7 +110,7 @@ export default async function StatisticsPage({
             <FactorAndMoneySection statistics={statistics} />
           </>
         )}
-        <PeopleComparisonSection />
+        <PeopleComparisonSection statistics={statistics ?? undefined} />
       </div>
     </PageFrame>
   );

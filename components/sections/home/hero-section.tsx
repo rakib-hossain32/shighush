@@ -9,6 +9,7 @@ import type { PublicReport } from "@/services/_shared/types";
 import { formatCaseId, toBnDigits } from "@/lib/format";
 import { areaName } from "@/lib/domain/geo";
 import {
+  REPORT_CATEGORY_META,
   VERIFICATION_LEVEL_META,
   verificationRank,
 } from "@/lib/domain/enums";
@@ -29,9 +30,11 @@ function formatDossierDate(iso?: string | null): string {
 interface HeroSectionProps {
   latestReport?: PublicReport | null;
   reports?: PublicReport[];
+  /** All-time published total from the reports list meta; null = unknown. */
+  totalPublished?: number | null;
 }
 
-export default function HeroSection({ latestReport, reports = [] }: HeroSectionProps) {
+export default function HeroSection({ latestReport, reports = [], totalPublished = null }: HeroSectionProps) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [detailOpen, setDetailOpen] = useState(false);
   const [activeRecordId, setActiveRecordId] = useState<string | null>(
@@ -61,26 +64,28 @@ export default function HeroSection({ latestReport, reports = [] }: HeroSectionP
 
   const instName = latestReport?.institution?.nameBn || "পৌরসভা / স্থানীয় প্রশাসন";
   const areaLabel = latestReport?.location?.area ? areaName(latestReport.location.area) : "শিবচর, মাদারীপুর";
-  const metaText = `${instName} · ${areaLabel}`;
+  const categoryLabel = latestReport
+    ? REPORT_CATEGORY_META[latestReport.category]?.label
+    : null;
+  const metaText = categoryLabel
+    ? `${categoryLabel} · ${instName} · ${areaLabel}`
+    : `${instName} · ${areaLabel}`;
 
   const displayDate = formatDossierDate(latestReport?.publishedAt || latestReport?.updatedAt);
 
   const verificationLevel = latestReport?.verificationLevel ?? "unverified";
+  // Stamp states the report's real verification level — never a generic
+  // "VERIFIED" for levels that are not official record.
   const verificationStamp = !latestReport
     ? "SAMPLE"
-    : verificationLevel === "official_record" ||
-        verificationLevel === "corroborated"
-      ? "VERIFIED"
-      : verificationLevel === "evidence_attached"
-        ? "EVIDENCE"
-        : "RECORDED";
+    : VERIFICATION_LEVEL_META[verificationLevel].short;
 
   const verificationSubtext = !latestReport
     ? "নমুনা নথি / SAMPLE"
     : VERIFICATION_LEVEL_META[verificationLevel].label;
 
-  // Rank on the 0–3 ladder, from the report's real level. A sample board
-  // shows no score at all.
+  // Rank on the 4-level ladder (displayed ১–৪), from the report's real
+  // level. A sample board shows no score at all.
   const verificationRankValue = latestReport
     ? verificationRank(verificationLevel)
     : null;
@@ -125,7 +130,7 @@ export default function HeroSection({ latestReport, reports = [] }: HeroSectionP
               <span className="absolute left-0 top-[5px] h-[3px] w-full bg-current" />
               <span className="absolute left-[5px] top-0 h-full w-[3px] bg-current" />
             </span>
-            নাগরিক কণ্ঠ • তথ্য • জবাবদিহিতা
+            শিবচর • নাগরিক কণ্ঠ • তথ্য • জবাবদিহিতা
           </p>
 
           <h1 id="hero-heading" className="reveal delay-1 mt-5 sm:mt-6 text-[clamp(49px,12.8vw,73px)] lg:text-[clamp(62px,5.86vw,86px)] font-bold leading-[1.16] tracking-[-0.035em] text-foreground">
@@ -157,9 +162,9 @@ export default function HeroSection({ latestReport, reports = [] }: HeroSectionP
           </p>
 
           <p className="reveal delay-2 mt-2.5 sm:mt-3 max-w-[445px] text-sm sm:text-base leading-[1.85] text-muted-foreground">
-            ঘুষ, হয়রানি কিংবা সেবা থেকে বঞ্চনা। পরিচয় গোপন রেখে অভিযোগ জানান,
-            প্রমাণ যুক্ত করুন, আর যাচাই থেকে প্রকাশ পর্যন্ত প্রতিটি ধাপের
-            অগ্রগতি জানুন।
+            শিবচরে ঘুষ, হয়রানি কিংবা সেবা থেকে বঞ্চনা। নাম, ফোন বা
+            অ্যাকাউন্ট ছাড়াই অভিযোগ জানান, প্রমাণ যুক্ত করুন, আর যাচাই
+            থেকে প্রকাশ পর্যন্ত প্রতিটি ধাপের অগ্রগতি জানুন।
           </p>
 
           <div className="reveal delay-3 mt-6 sm:mt-7 flex flex-wrap items-center gap-5 sm:gap-7">
@@ -180,7 +185,7 @@ export default function HeroSection({ latestReport, reports = [] }: HeroSectionP
               data-action="search"
               onClick={() => setSearchOpen(true)}
             >
-              রিপোর্ট খুঁজুন
+              সাম্প্রতিক রিপোর্ট খুঁজুন
               <svg className="icon size-4 text-foreground" aria-hidden="true">
                 <use href="#i-search" />
               </svg>
@@ -191,7 +196,7 @@ export default function HeroSection({ latestReport, reports = [] }: HeroSectionP
             <svg className="icon size-4 fill-accent text-[var(--ink)] shrink-0" aria-hidden="true">
               <use href="#i-shield" />
             </svg>
-            পরিচয় প্রকাশ বাধ্যতামূলক নয়
+            নাম, ফোন বা অ্যাকাউন্ট লাগবে না — Case ID ও Secret Token দিয়ে অগ্রগতি দেখুন
           </p>
         </div>
 
@@ -210,7 +215,11 @@ export default function HeroSection({ latestReport, reports = [] }: HeroSectionP
               </span>
               <span className="flex items-center gap-[0.65em] font-sans text-[1.22em] tracking-[0.02em]">
                 <i className="inline-block w-[0.45em] h-[0.45em] rounded-full bg-primary" aria-hidden="true"></i>
-                {isLive ? "সর্বশেষ প্রকাশিত নথি" : "নমুনা নথি"}
+                {isLive
+                  ? totalPublished !== null && totalPublished > 0
+                    ? `প্রকাশিত নথি · মোট ${toBnDigits(totalPublished)}টি`
+                    : "প্রকাশিত নথি"
+                  : "নমুনা নথি"}
               </span>
             </div>
             <div className="board-watermark" lang="en" aria-hidden="true">
@@ -281,7 +290,7 @@ export default function HeroSection({ latestReport, reports = [] }: HeroSectionP
                   </span>
                   <span className="redacted-copy" aria-hidden="true">
                     <span className="redacted-label">
-                      ঘটনার বিবরণ / সংবেদনশীল তথ্য গোপন
+                      ঘটনার বিবরণ
                     </span>
                     <span className="redacted-line">
                       <i className="redact" style={{ width: "37%" }}></i>
@@ -313,7 +322,7 @@ export default function HeroSection({ latestReport, reports = [] }: HeroSectionP
                       <svg className="icon" aria-hidden="true">
                         <use href="#i-lock" />
                       </svg>
-                      পরিচয় গোপন
+                      নাম ছাড়া জমা
                     </span>
                     <span className="mono flex items-center gap-[0.5em]">{displayDate}</span>
                   </span>
@@ -351,7 +360,7 @@ export default function HeroSection({ latestReport, reports = [] }: HeroSectionP
                   </span>
                   <span className="redacted-copy" aria-hidden="true">
                     <span className="redacted-label">
-                      ঘটনার বিবরণ / সংবেদনশীল তথ্য গোপন
+                      ঘটনার বিবরণ
                     </span>
                     <span className="redacted-line">
                       <i className="redact" style={{ width: "37%" }}></i>
@@ -383,7 +392,7 @@ export default function HeroSection({ latestReport, reports = [] }: HeroSectionP
                       <svg className="icon" aria-hidden="true">
                         <use href="#i-lock" />
                       </svg>
-                      পরিচয় গোপন
+                      নাম ছাড়া জমা
                     </span>
                     <span className="mono flex items-center gap-[0.5em]">{displayDate}</span>
                   </span>
@@ -396,15 +405,15 @@ export default function HeroSection({ latestReport, reports = [] }: HeroSectionP
               type="button"
               data-info="privacy"
               onClick={() => handleOpenInfo("privacy")}
-              aria-label="পরিচয় সুরক্ষা সম্পর্কে জানুন"
+              aria-label="নাম ছাড়া অভিযোগ ও সতর্কতা সম্পর্কে জানুন"
             >
               <svg className="icon" aria-hidden="true">
                 <use href="#i-shield" />
               </svg>
               <span>
-                <span className="slip-title">পরিচয় সুরক্ষিত</span>
+                <span className="slip-title">নাম লাগবে না</span>
                 <small className="block text-[0.52em] mt-[0.7em] opacity-75">
-                  নাম নয়, তথ্যই গুরুত্বপূর্ণ
+                  নিজের পরিচয় লিখবেন না
                 </small>
               </span>
             </button>
@@ -498,7 +507,7 @@ export default function HeroSection({ latestReport, reports = [] }: HeroSectionP
               aria-label={
                 verificationRankValue === null
                   ? "যাচাই স্তর সম্পর্কে জানুন (নমুনা নথি)"
-                  : `যাচাই স্তর ${toBnDigits(verificationRankValue)} / ০৩ — প্রমাণ যাচাই প্রক্রিয়া সম্পর্কে জানুন`
+                  : `যাচাই স্তর ${toBnDigits(verificationRankValue + 1)} / ০৪ (${VERIFICATION_LEVEL_META[verificationLevel].label}) — প্রমাণ যাচাই প্রক্রিয়া সম্পর্কে জানুন`
               }
             >
               <span className="verification-icon">
@@ -528,7 +537,7 @@ export default function HeroSection({ latestReport, reports = [] }: HeroSectionP
               <span className="verification-level">
                 {verificationRankValue === null
                   ? "নমুনা"
-                  : `${toBnDigits(verificationRankValue)} / ০৩`}
+                  : `${toBnDigits(verificationRankValue + 1)} / ০৪`}
               </span>
             </button>
             <span className="handwritten-note" aria-hidden="true">
@@ -617,20 +626,35 @@ export default function HeroSection({ latestReport, reports = [] }: HeroSectionP
         </figure>
       </div>
       <div className="page-width border-t border-border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-6 min-h-[66px] sm:min-h-[77px] py-4">
-        <Link
-          className="group inline-flex items-center gap-3 text-xs sm:text-[13px] font-medium text-foreground transition-colors hover:text-primary"
-          href="#how-it-works"
-        >
-          <svg
-            className="icon size-4 text-foreground transition-transform duration-200 group-hover:translate-y-1"
-            aria-hidden="true"
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+          <Link
+            className="group inline-flex items-center gap-3 text-xs sm:text-[13px] font-medium text-foreground transition-colors hover:text-primary"
+            href="#how-it-works"
           >
-            <use href="#i-arrow-down" />
-          </svg>
-          একটি অভিযোগ যেভাবে নথি হয়ে ওঠে
-        </Link>
+            <svg
+              className="icon size-4 text-foreground transition-transform duration-200 group-hover:translate-y-1"
+              aria-hidden="true"
+            >
+              <use href="#i-arrow-down" />
+            </svg>
+            একটি অভিযোগ যেভাবে নথি হয়ে ওঠে
+          </Link>
+          <Link
+            className="group inline-flex items-center gap-2 text-xs sm:text-[13px] font-medium text-foreground transition-colors hover:text-primary"
+            href="/track"
+          >
+            কেস ট্র্যাক করুন
+            <svg
+              className="icon size-4 text-foreground transition-transform duration-200 group-hover:translate-x-0.5"
+              aria-hidden="true"
+            >
+              <use href="#i-arrow-right" />
+            </svg>
+          </Link>
+        </div>
         <p className="text-xs sm:text-[13px] text-muted-foreground text-left sm:text-right">
-          প্রকাশিত তথ্য নাগরিক-প্রতিবেদন; চূড়ান্ত আইনি সিদ্ধান্ত নয়।
+          প্রকাশিত তথ্য নাগরিক-প্রতিবেদন; চূড়ান্ত আইনি সিদ্ধান্ত নয়। জরুরি
+          বিপদে ৯৯৯-এ কল করুন।
         </p>
       </div>
 

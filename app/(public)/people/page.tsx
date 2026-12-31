@@ -34,7 +34,14 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { formatBnNumber, toBnDigits } from "@/lib/format";
+import {
+  formatBnCurrency,
+  formatBnDate,
+  formatBnNumber,
+  formatBnPercent,
+  toBnDigits,
+} from "@/lib/format";
+import { REPORT_CATEGORY_META } from "@/lib/domain/enums";
 import { createPageMetadata } from "@/lib/seo";
 import { getPeople } from "@/services";
 import { userFacingError } from "@/services/_shared/api-error";
@@ -45,7 +52,7 @@ import type { PublicPerson } from "@/services/_shared/types";
 export const metadata = createPageMetadata({
   title: "রিপোর্টে উল্লিখিত ব্যক্তি",
   description:
-    "নীতিগত যাচাই ও মডারেটর-অনুমোদনের পর প্রকাশিত সীমিত ব্যক্তি-রেকর্ডের তালিকা। নাম প্রকাশ মানেই দোষ প্রমাণ নয়।",
+    "মডারেটর-অনুমোদনের পর প্রকাশিত সীমিত ব্যক্তি-রেকর্ডের তালিকা। নাম প্রকাশ মানেই দোষ প্রমাণ নয়।",
   path: "/people",
   index: false,
 });
@@ -75,7 +82,9 @@ function PersonCard({ person }: { person: PublicPerson }) {
           {nameVisible ? (
             <Badge variant="secondary">
               <ShieldCheck aria-hidden="true" />
-              যাচাইকৃত প্রকাশ
+              {person.nameVisibility === "official_record"
+                ? "সরকারি নথিভিত্তিক প্রকাশ"
+                : "অনুমোদিত প্রকাশ"}
             </Badge>
           ) : (
             <Badge variant="outline">নাম গোপন</Badge>
@@ -120,6 +129,71 @@ function PersonCard({ person }: { person: PublicPerson }) {
             </p>
           )}
         </div>
+
+        {person.metrics &&
+          (person.metrics.recentReports !== undefined ||
+            person.metrics.evidenceRate !== undefined ||
+            person.metrics.money?.requested !== undefined ||
+            person.metrics.money?.paid !== undefined ||
+            person.metrics.byCategory?.[0] ||
+            person.metrics.lastPublishedAt) && (
+            <dl className="space-y-1 border-t border-border pt-3 text-[13px] leading-relaxed text-muted-foreground">
+              {person.metrics.byCategory?.[0] && (
+                <div className="flex justify-between gap-2">
+                  <dt>প্রধান অভিযোগ</dt>
+                  <dd className="font-bold text-foreground">
+                    {
+                      REPORT_CATEGORY_META[person.metrics.byCategory[0].category]
+                        .label
+                    }{" "}
+                    ({formatBnNumber(person.metrics.byCategory[0].count)}টি)
+                  </dd>
+                </div>
+              )}
+              {person.metrics.recentReports !== undefined && (
+                <div className="flex justify-between gap-2">
+                  <dt>গত ৯০ দিনে</dt>
+                  <dd className="font-bold text-foreground">
+                    {formatBnNumber(person.metrics.recentReports)}টি রিপোর্ট
+                  </dd>
+                </div>
+              )}
+              {person.metrics.evidenceRate !== undefined && (
+                <div className="flex justify-between gap-2">
+                  <dt>প্রমাণ হার</dt>
+                  <dd className="font-bold text-foreground">
+                    {formatBnPercent(person.metrics.evidenceRate)}
+                  </dd>
+                </div>
+              )}
+              {(person.metrics.money?.requested !== undefined ||
+                person.metrics.money?.paid !== undefined) && (
+                <div className="flex justify-between gap-2">
+                  <dt>উল্লিখিত অর্থ</dt>
+                  <dd className="font-bold text-foreground">
+                    {[
+                      person.metrics.money.requested !== undefined
+                        ? `চাওয়া ${formatBnCurrency(person.metrics.money.requested)}`
+                        : null,
+                      person.metrics.money.paid !== undefined
+                        ? `দেওয়া ${formatBnCurrency(person.metrics.money.paid)}`
+                        : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </dd>
+                </div>
+              )}
+              {person.metrics.lastPublishedAt && (
+                <div className="flex justify-between gap-2">
+                  <dt>সর্বশেষ রিপোর্ট</dt>
+                  <dd className="font-bold text-foreground">
+                    {formatBnDate(person.metrics.lastPublishedAt)}
+                  </dd>
+                </div>
+              )}
+            </dl>
+          )}
 
         <div className="flex items-center justify-between gap-2 border-t border-border pt-3">
           <span className="flex items-center gap-1.5 text-xs font-bold text-foreground">
@@ -181,9 +255,9 @@ export default async function PeoplePage({ searchParams }: PeoplePageProps) {
           <div className="min-w-0 flex-1">
             <PageTitle>রিপোর্টে উল্লিখিত ব্যক্তি</PageTitle>
             <PageLead>
-              এখানে কেবল সেই ব্যক্তি-রেকর্ডগুলো আছে যেগুলো নীতিগত threshold
-              পূরণ করে মডারেটর-অনুমোদনের পর প্রকাশিত হয়েছে। নাম দেখানো
-              মানেই দোষ প্রমাণ নয় — প্রতিটি রিপোর্ট আলাদা নাগরিক নথি।
+              এখানে কেবল সেই ব্যক্তি-রেকর্ডগুলো আছে যেগুলো মডারেটর-অনুমোদনের
+              পর প্রকাশযোগ্য হয়েছে। নাম দেখানো মানেই দোষ প্রমাণ নয় —
+              প্রতিটি রিপোর্ট আলাদা নাগরিক নথি।
             </PageLead>
           </div>
 
@@ -281,8 +355,8 @@ export default async function PeoplePage({ searchParams }: PeoplePageProps) {
           <EmptyStateCard
             description={
               search
-                ? "বানান বদলে আবার খুঁজে দেখুন। কোনো ব্যক্তির নাম রিপোর্টে থাকলেই তা এখানে আসে না — নীতিগত শর্ত পূরণ ও মডারেটর-অনুমোদনের পরই রেকর্ড প্রকাশিত হয়।"
-                : "কোনো ব্যক্তির নাম রিপোর্টে থাকলেই তা এখানে আসে না। নীতিগত শর্ত পূরণ ও মডারেটর-অনুমোদনের পরই রেকর্ড প্রকাশিত হয়; তেমন রেকর্ড জমা হলেই এই তালিকায় দেখা যাবে।"
+                ? "বানান বদলে আবার খুঁজে দেখুন। কোনো ব্যক্তির নাম রিপোর্টে থাকলেই তা এখানে আসে না — মডারেটর-অনুমোদনের পরই রেকর্ড প্রকাশিত হয়।"
+                : "কোনো ব্যক্তির নাম রিপোর্টে থাকলেই তা এখানে আসে না। মডারেটর-অনুমোদনের পরই রেকর্ড প্রকাশিত হয়; তেমন রেকর্ড জমা হলেই এই তালিকায় দেখা যাবে।"
             }
             headingAs="h2"
             icon={<FileQuestion aria-hidden="true" className="size-6" />}

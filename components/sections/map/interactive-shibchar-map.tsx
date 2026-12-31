@@ -16,6 +16,7 @@ interface InteractiveShibcharMapProps {
   hoveredArea: MapAreaStats | null;
   onHoverArea: (area: MapAreaStats | null) => void;
   filterType: "all" | "পৌরসভা" | "ইউনিয়ন";
+  searchQuery?: string;
 }
 
 const ZOOM_STEPS = [0.85, 1, 1.25, 1.5] as const;
@@ -24,6 +25,7 @@ const LEGEND = [
   { label: "পৌরসভা", swatch: "bg-primary" },
   { label: "অভিযোগ আছে", swatch: "bg-foreground" },
   { label: "০ অভিযোগ", swatch: "bg-background" },
+  { label: "নির্বাচিত", swatch: "bg-background ring-2 ring-primary" },
 ] as const;
 
 /**
@@ -43,9 +45,14 @@ export function InteractiveShibcharMap({
   hoveredArea,
   onHoverArea,
   filterType,
+  searchQuery = "",
 }: InteractiveShibcharMapProps) {
   const [zoomIndex, setZoomIndex] = React.useState(1);
   const zoom = ZOOM_STEPS[zoomIndex];
+  // Pan offsets (px) so zoomed edge areas stay reachable by dragging.
+  const [pan, setPan] = React.useState({ x: 0, y: 0 });
+  const dragRef = React.useRef<{ x: number; y: number } | null>(null);
+  const query = searchQuery.trim().toLowerCase();
 
   return (
     <div
@@ -94,8 +101,11 @@ export function InteractiveShibcharMap({
         </Button>
         <Button
           aria-label="জুম আগের অবস্থায় ফেরান"
-          disabled={zoomIndex === 1}
-          onClick={() => setZoomIndex(1)}
+          disabled={zoomIndex === 1 && pan.x === 0 && pan.y === 0}
+          onClick={() => {
+            setZoomIndex(1);
+            setPan({ x: 0, y: 0 });
+          }}
           size="icon-sm"
           type="button"
           variant="ghost"
@@ -116,6 +126,10 @@ export function InteractiveShibcharMap({
         </Button>
       </div>
 
+      <p className="absolute top-3 left-3 z-20 border border-border bg-background/95 px-2 py-1 text-[11px] font-bold text-muted-foreground">
+        আনুমানিক অবস্থানভিত্তিক রূপরেখা — সীমানা/দূরত্ব নয়
+      </p>
+
       {/* Legend — single quiet strip, bottom-left */}
       <ul
         aria-label="ম্যাপের চিহ্নের অর্থ"
@@ -135,15 +149,43 @@ export function InteractiveShibcharMap({
       {/* Nodes */}
       <div
         className="h-full w-full origin-center transition-transform duration-300 ease-out motion-reduce:transition-none"
-        style={{ transform: `scale(${zoom})` }}
+        onPointerDown={(event) => {
+          if (zoom <= 1) return;
+          dragRef.current = { x: event.clientX - pan.x, y: event.clientY - pan.y };
+        }}
+        onPointerLeave={() => {
+          dragRef.current = null;
+        }}
+        onPointerMove={(event) => {
+          if (!dragRef.current) return;
+          const limit = 160 * (zoom - 1) + 40;
+          setPan({
+            x: Math.max(-limit, Math.min(limit, event.clientX - dragRef.current.x)),
+            y: Math.max(-limit, Math.min(limit, event.clientY - dragRef.current.y)),
+          });
+        }}
+        onPointerUp={() => {
+          dragRef.current = null;
+        }}
+        style={{
+          transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
+          touchAction: zoom > 1 ? "none" : undefined,
+        }}
       >
         <div className="relative h-full w-full">
           {areas.map((area) => {
             const isSelected = selectedArea?.slug === area.slug;
             const isHovered = hoveredArea?.slug === area.slug;
             const isMunicipality = area.type === "পৌরসভা";
+            const matchesSearch =
+              !query ||
+              area.nameBn.toLowerCase().includes(query) ||
+              area.slug.toLowerCase().includes(query);
+            // The selected area is never hidden by filter/search.
             const isFilteredOut =
-              filterType !== "all" && area.type !== filterType;
+              !isSelected &&
+              ((filterType !== "all" && area.type !== filterType) ||
+                !matchesSearch);
             const hasReports = area.reportCount > 0;
             const showLabel = isSelected || isHovered || isMunicipality;
 
@@ -187,8 +229,10 @@ export function InteractiveShibcharMap({
                         ? "size-7 border-foreground bg-foreground text-xs text-background shadow-hard-sm"
                         : "size-6 border-foreground/50 bg-background text-[10px] text-muted-foreground",
                     (isSelected || isHovered) && "scale-110",
+                    // Selected = ring, so it never collides with the
+                    // municipality's primary fill in the legend.
                     isSelected &&
-                      "border-foreground bg-primary text-primary-foreground shadow-hard",
+                      "border-foreground shadow-hard ring-4 ring-primary/50",
                   )}
                 >
                   {hasReports ? toBnDigits(area.reportCount) : "০"}

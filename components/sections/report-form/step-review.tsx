@@ -28,6 +28,7 @@ import {
 } from "@/lib/domain/enums";
 import { cn } from "@/lib/utils";
 import { officeNameBn } from "@/lib/domain/office-name";
+import { areaName } from "@/lib/domain/geo";
 import { formatEvidenceSize } from "@/lib/evidence/evidence-file";
 
 import { FieldError } from "./field";
@@ -121,6 +122,7 @@ export function StepReview() {
   const serviceName = watch("serviceName");
   const referenceNumber = watch("referenceNumber");
   const narrative = watch("narrative");
+  const area = watch("area");
 
   return (
     <div className="space-y-6">
@@ -169,6 +171,7 @@ export function StepReview() {
                   : "—"
               }
             />
+            <SummaryRow label="এলাকা" value={areaName(area)} />
             <SummaryRow
               label="শাখা / অফিস"
               muted={!officeName}
@@ -321,7 +324,7 @@ export function StepReview() {
               গোপন Inbox চালু রাখুন
             </Label>
             <MutedText as="span" className="block">
-              মডারেটর আপনার পরিচয় না জেনেই অতিরিক্ত তথ্য বা প্রমাণের জন্য যোগাযোগ করতে পারবেন।
+              চালু রাখলে মডারেটর আপনার পরিচয় না জেনেই অতিরিক্ত তথ্য চাইতে পারবেন; সেই বার্তা Case ID ও Secret Token দিয়ে ট্র্যাকিং পেজে দেখা যাবে এবং সেখান থেকেই উত্তর দেওয়া যাবে। বন্ধ রাখলে মডারেটর আপনার সঙ্গে যোগাযোগ করতে পারবেন না — তখন যা জানা আছে সব এখনই লিখে দিন।
             </MutedText>
           </span>
         </div>

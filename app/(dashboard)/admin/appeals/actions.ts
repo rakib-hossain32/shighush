@@ -12,30 +12,50 @@ const appealDecisionSchema = z.object({
   appealId: z.string().trim().min(1).max(128),
   status: z.enum(["in_review", "upheld", "rejected"]),
   resolution: z.string().trim().max(2000).optional(),
+  reportAction: z.enum(["remove", "redact_review", "none"]).optional(),
 });
 
 export async function updateAppealStatusAction(
   appealId: string,
   status: AppealDecisionStatus,
-  resolution?: string
+  resolution?: string,
+  reportAction?: "remove" | "redact_review" | "none"
 ) {
-  const parsed = appealDecisionSchema.safeParse({ appealId, status, resolution });
+  const parsed = appealDecisionSchema.safeParse({ appealId, status, resolution, reportAction });
   if (!parsed.success) {
     return { success: false, error: "সিদ্ধান্তটি সঠিক নয়। তথ্য যাচাই করে আবার চেষ্টা করুন।" };
   }
   try {
     await assertCapability("appeal:handle");
-    await updateAppealStatus(parsed.data.appealId, {
+    const result = await updateAppealStatus(parsed.data.appealId, {
       status: parsed.data.status,
       resolution: parsed.data.resolution,
+      // Backend rejects reportAction unless upheld — only forward it then.
+      reportAction:
+        parsed.data.status === "upheld" ? parsed.data.reportAction : undefined,
     });
 
     revalidatePath("/admin/appeals");
     revalidateTag("appeals", { expire: 0 });
 
+    const effect = result.data.reportEffect;
+    const effectNote =
+      parsed.data.status === "upheld" && effect && effect.from !== effect.to
+        ? ` নথিটি এখন “${effect.to}” অবস্থায়।`
+        : "";
+    const mailNote =
+      result.data.notification === "sent"
+        ? " সিদ্ধান্তের ইমেইল পাঠানো হয়েছে।"
+        : result.data.notification === "not_configured"
+          ? " ইমেইল সেবা চালু নেই — আবেদনকারীকে ইমেইলে জানানো যায়নি।"
+          : result.data.notification === "failed"
+            ? " সিদ্ধান্তের ইমেইল পাঠানো ব্যর্থ হয়েছে।"
+            : result.data.notification === "skipped_no_recipient"
+              ? " আবেদনকারীর ইমেইল নেই — ইমেইলে জানানো যায়নি।"
+              : "";
     return {
       success: true,
-      message: "স্ট্যাটাস আপডেট হয়েছে",
+      message: `স্ট্যাটাস আপডেট হয়েছে।${effectNote}${mailNote}`,
     };
   } catch (error) {
     console.error("Appeal status update error:", error);

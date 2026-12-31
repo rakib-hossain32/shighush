@@ -20,7 +20,8 @@ import { Progress } from "@/components/ui/progress";
 import { CardContent } from "@/components/ui/card";
 import { areaName } from "@/lib/domain/geo";
 import { organizationKindLabel } from "@/lib/domain/institution-groups";
-import { formatBnNumber} from "@/lib/format";
+import { formatBnCurrency, formatBnDate, formatBnNumber, formatBnPercent } from "@/lib/format";
+import { REPORT_CATEGORY_META } from "@/lib/domain/enums";
 import type { Institution } from "@/services/_shared/types";
 import { MetricTile, PanelFooter, PanelHeader, PanelTitle, SectionCard } from "@/components/sections/shared/section-primitives";
 
@@ -59,11 +60,29 @@ export function InstitutionCard({ institution }: { institution: Institution }) {
   const metrics = institution.metrics;
   const isReportedName = institution.source === "reported_name";
   const targetHref = `/institutions/${institution.slug}`;
-  const totalReports = metrics?.totalReports ?? 0;
-  const recentReports = metrics?.recentReports ?? 0;
-  const evidenceRatePercent = metrics?.evidenceRate
-    ? Math.round(metrics.evidenceRate * 100)
-    : 0;
+  // Absent aggregate ≠ zero: undefined renders "—", never a fake ০/০%.
+  const totalReports = metrics?.totalReports;
+  const recentReports = metrics?.recentReports;
+  const evidenceRate = metrics?.evidenceRate;
+  const evidenceRatePercent =
+    evidenceRate !== undefined ? Math.round(evidenceRate * 100) : null;
+  const topCategory = metrics?.byCategory?.[0];
+  const money = metrics?.money;
+  const moneyLine =
+    money?.requested !== undefined || money?.paid !== undefined
+      ? [
+          money.requested !== undefined
+            ? `চাওয়া ${formatBnCurrency(money.requested)}`
+            : null,
+          money.paid !== undefined
+            ? `দেওয়া ${formatBnCurrency(money.paid)}`
+            : null,
+        ]
+          .filter(Boolean)
+          .join(" · ")
+      : metrics?.reportedAmount !== undefined && metrics.reportedAmount > 0
+        ? `উল্লিখিত ${formatBnCurrency(metrics.reportedAmount)}`
+        : null;
 
   return (
     <SectionCard flush interactive className="group relative justify-between">
@@ -139,7 +158,7 @@ export function InstitutionCard({ institution }: { institution: Institution }) {
                 <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-primary" />
               </div>
               <p className="mt-1.5 font-heading text-2xl leading-none font-black text-foreground">
-                {formatBnNumber(totalReports)}
+                {totalReports !== undefined ? formatBnNumber(totalReports) : "—"}
               </p>
             </MetricTile>
 
@@ -150,35 +169,66 @@ export function InstitutionCard({ institution }: { institution: Institution }) {
                   <Clock3 aria-hidden="true" className="size-3.5 shrink-0 text-primary" />
                   <span className="leading-snug">গত ৯০ দিন</span>
                 </span>
-                {recentReports > 0 && (
+                {recentReports !== undefined && recentReports > 0 && (
                   <span aria-hidden="true" className="size-1.5 shrink-0 animate-pulse rounded-full bg-success" />
                 )}
               </div>
               <p className="mt-1.5 font-heading text-2xl leading-none font-black text-foreground">
-                {formatBnNumber(recentReports)}
+                {recentReports !== undefined ? formatBnNumber(recentReports) : "—"}
               </p>
             </MetricTile>
           </div>
 
-          {/* Credibility & Evidence Bar */}
-          <MetricTile className="bg-muted/40">
-            <div className="mb-1.5 flex items-center justify-between text-sm">
-              <span className="flex items-center gap-1.5 font-bold text-foreground">
-                <FileCheck2 aria-hidden="true" className="size-4 shrink-0 text-success" />
-                <span>প্রমাণ হার</span>
-              </span>
-              <span className="font-mono font-black text-foreground shrink-0">
-                {formatBnNumber(evidenceRatePercent)}%
-              </span>
-            </div>
+          {/* Evidence / response rates — only when the backend sent them */}
+          {evidenceRatePercent !== null ? (
+            <MetricTile className="bg-muted/40">
+              <div className="mb-1.5 flex items-center justify-between text-sm">
+                <span className="flex items-center gap-1.5 font-bold text-foreground">
+                  <FileCheck2 aria-hidden="true" className="size-4 shrink-0 text-success" />
+                  <span>প্রমাণ হার</span>
+                </span>
+                <span className="font-mono font-black text-foreground shrink-0">
+                  {formatBnPercent(evidenceRate)}
+                </span>
+              </div>
+              <Progress
+                aria-label={`প্রমাণ হার ${formatBnPercent(evidenceRate)}`}
+                className="[&_[data-slot=progress-track]]:h-2.5"
+                indicatorClassName="bg-success"
+                value={evidenceRatePercent}
+              />
+              {metrics?.responseRate !== undefined && (
+                <p className="mt-1.5 text-[13px] text-muted-foreground">
+                  প্রতিষ্ঠানের জবাবের হার {formatBnPercent(metrics.responseRate)}
+                </p>
+              )}
+            </MetricTile>
+          ) : (
+            <p className="border border-dashed border-border bg-muted/20 px-3 py-2 text-[13px] text-muted-foreground">
+              প্রমাণ ও জবাবের হার এখনো পাওয়া যায়নি — শূন্য বলে ধরে নেওয়া যাবে না।
+            </p>
+          )}
 
-            <Progress
-              aria-label={`প্রমাণ হার ${formatBnNumber(evidenceRatePercent)}%`}
-              className="[&_[data-slot=progress-track]]:h-2.5"
-              indicatorClassName="bg-success"
-              value={evidenceRatePercent}
-            />
-          </MetricTile>
+          {(topCategory || moneyLine || metrics?.lastPublishedAt) && (
+            <div className="space-y-1 text-[13px] leading-relaxed text-muted-foreground">
+              {topCategory && (
+                <p>
+                  প্রধান অভিযোগ:{" "}
+                  <strong className="text-foreground">
+                    {REPORT_CATEGORY_META[topCategory.category].label}
+                  </strong>{" "}
+                  ({formatBnNumber(topCategory.count)}টি)
+                </p>
+              )}
+              {moneyLine && <p>অর্থ: {moneyLine}</p>}
+              {metrics?.lastPublishedAt && (
+                <p>
+                  সর্বশেষ প্রকাশিত রিপোর্ট:{" "}
+                  {formatBnDate(metrics.lastPublishedAt)}
+                </p>
+              )}
+            </div>
+          )}
         </div>
       </CardContent>
 

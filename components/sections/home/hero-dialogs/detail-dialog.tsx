@@ -121,7 +121,7 @@ function DetailWorkflowProgress({ record }: { record: DisplayRecord }) {
           নথির অগ্রগতি ও যাচাইকরণ
         </span>
         <Badge variant="outline" className="px-2 py-0.5 shadow-hard-sm">
-          যাচাই স্তর: {toBnDigits(record.verification)}/৩
+          যাচাই স্তর: {toBnDigits(record.verification)}/৪
         </Badge>
       </div>
 
@@ -173,7 +173,7 @@ function DetailWorkflowProgress({ record }: { record: DisplayRecord }) {
 
       <p className="text-[13px] text-muted-foreground pt-1 border-t border-border font-medium">
         {record.verification
-          ? `যাচাই স্তর ${toBnDigits(record.verification)}/৩ অর্জিত। সংবেদনশীল তথ্য ও ব্যক্তিগত পরিচয় গোপন রেখে নথিবদ্ধ করা হয়েছে।`
+          ? `যাচাই স্তর ${toBnDigits(record.verification)}/৪। প্রকাশিত নথি নাগরিক প্রতিবেদন — চূড়ান্ত আইনি সিদ্ধান্ত নয়।`
           : "এখনও কোনো আনুষ্ঠানিক প্রমাণ যাচাই সম্পন্ন হয়নি।"}
       </p>
     </div>

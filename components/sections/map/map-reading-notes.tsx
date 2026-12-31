@@ -12,7 +12,7 @@ const notes = [
     badge: "ডেটা ব্যাখ্যা",
     title: "এলাকা ≠ অভিযোগকারীর অবস্থান",
     description:
-      "ম্যাপে শুধু ঘটনার সাথে প্রাসঙ্গিক ইউনিয়ন বা সেবা এলাকার aggregate view দেখা যায়। অভিযোগকারীর বাসস্থান বা ডিভাইসের জিপিএস তথ্য কখনোই ব্যবহৃত হয় না।",
+      "ম্যাপে শুধু ঘটনার সাথে প্রাসঙ্গিক ইউনিয়ন বা সেবা এলাকার সমষ্টিগত চিত্র দেখা যায়। বিন্দুগুলোর অবস্থান আনুমানিক রূপরেখা — প্রকৃত সীমানা বা দূরত্ব নয়। অভিযোগকারীর বাসস্থান বা ডিভাইসের জিপিএস তথ্য কখনোই ব্যবহৃত হয় না।",
   },
   {
     icon: FileSearch,
@@ -35,7 +35,7 @@ export function MapReadingNotes() {
     <section aria-label="ম্যাপ পড়ার নির্দেশনা" className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <span className={mapEyebrowClass}>Data interpretation guide</span>
+          <span className={mapEyebrowClass}>তথ্য পড়ার নির্দেশনা</span>
           <h2 className={mapHeadingClass + " mt-1 text-xl"}>
             এই ম্যাপ পড়ার আগে জেনে নিন
           </h2>
