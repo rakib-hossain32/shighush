@@ -23,7 +23,7 @@ export default function AuthError({
 
   return (
     <div className="flex min-h-svh items-center justify-center p-4">
-      <div className="w-full max-w-md border-2 border-foreground bg-card p-6 shadow-[6px_6px_0_var(--foreground)]">
+      <div className="w-full max-w-md border-2 border-foreground bg-card p-6 shadow-hard-lg">
         <div className="flex flex-col items-center text-center">
           <span className="grid size-12 place-items-center rounded-full bg-destructive/10 text-destructive">
             <AlertTriangleIcon className="size-6" />

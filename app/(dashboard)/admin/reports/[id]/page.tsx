@@ -4,6 +4,8 @@ import { User } from "lucide-react";
 
 import { AccessDenied } from "@/components/admin/access-denied";
 import { AssignReportButton } from "@/components/admin/assign-report-button";
+import { InstitutionResponseForm } from "@/components/admin/institution-response-form";
+import { RedactReportForm } from "@/components/admin/redact-report-form";
 import { ModerationDecisionForm } from "@/components/admin/moderation-decision-form";
 import {
   ReportContextGrid,
@@ -17,9 +19,9 @@ import {
 import { guard } from "@/lib/auth/dal";
 import { can } from "@/lib/auth/permissions";
 import { isReviewable } from "@/lib/domain/moderation";
-import { formatCaseId } from "@/lib/format";
 import { createPageMetadata } from "@/lib/seo";
-import { getModerationReport, getUsers } from "@/services";
+import { getModerationReport, getReportEvidence, getUsers } from "@/services";
+import { userFacingError } from "@/services/_shared/api-error";
 
 export function generateMetadata(): Metadata {
   return createPageMetadata({
@@ -44,18 +46,36 @@ export default async function ModerationDetailPage({
   }
 
   const canAssign = can(access.session.role, "user:write");
-  const [response, moderatorsResponse] = await Promise.all([
-    getModerationReport(id),
-    canAssign ? getUsers({ role: "Moderator", limit: 100 }) : Promise.resolve(null),
-  ]);
+  const [response, moderatorsResponse, evidenceResult] =
+    await Promise.allSettled([
+      getModerationReport(id),
+      canAssign
+        ? getUsers({ role: "Moderator", limit: 100 })
+        : Promise.resolve(null),
+      getReportEvidence(id),
+    ]);
 
-  if (!response?.data) notFound();
+  if (response.status !== "fulfilled" || !response.value?.data) notFound();
 
-  const report = response.data;
+  const report = response.value.data;
+  // The dedicated evidence endpoint is authoritative when it answers;
+  // the report payload's embedded evidence is the fallback.
+  const evidenceLoadError =
+    evidenceResult.status === "rejected"
+      ? userFacingError(
+          evidenceResult.reason,
+          "প্রমাণের তালিকা এখন লোড করা যাচ্ছে না। নথির অন্য অংশ ঠিক আছে।",
+        )
+      : undefined;
+  if (evidenceResult.status === "fulfilled" && evidenceResult.value.data.length > 0) {
+    report.evidence = evidenceResult.value.data;
+  }
+  const moderatorsData =
+    moderatorsResponse.status === "fulfilled" ? moderatorsResponse.value : null;
   const canRemove = can(access.session.role, "report:remove");
   const isPublished = report.status === "published" || report.status === "resolved";
-  const moderators = Array.isArray(moderatorsResponse?.data)
-    ? moderatorsResponse.data.map((user) => ({ id: user.id, name: user.name }))
+  const moderators = Array.isArray(moderatorsData?.data)
+    ? moderatorsData.data.map((user) => ({ id: user.id, name: user.name }))
     : [];
 
   return (
@@ -77,7 +97,20 @@ export default async function ModerationDetailPage({
           <ReportContextGrid report={report} />
 
           {/* Attached Evidence & Files */}
-          <ReportEvidenceSection report={report} />
+          <ReportEvidenceSection
+            canDelete={canRemove}
+            loadError={evidenceLoadError}
+            report={report}
+          />
+
+          {/* Institution right-to-reply, linked to this report */}
+          <InstitutionResponseForm
+            institutionId={report.institution?.id || undefined}
+            institutionName={report.institution?.nameBn || report.institutionName}
+            institutionSlug={report.institution?.slug || undefined}
+            reportId={report.id}
+            responses={report.responses ?? []}
+          />
 
           {/* Internal Notes & Lifecycle Timeline */}
           <ReportNotesTimeline report={report} />
@@ -87,9 +120,9 @@ export default async function ModerationDetailPage({
         <div className="space-y-6 xl:sticky xl:top-6 xl:h-fit">
           {/* Assignment Card (Admin only) */}
           {canAssign && (
-            <div className="border-2 border-foreground bg-card p-5 shadow-[3px_3px_0_var(--foreground)]">
+            <div className="border-2 border-foreground bg-card p-5 shadow-hard">
               <div className="mb-4 flex items-start gap-3">
-                <span className="grid size-9 shrink-0 place-items-center border border-foreground bg-primary/20 text-primary">
+                <span className="min-h-11 min-w-11 grid size-9 shrink-0 place-items-center border border-foreground bg-primary/20 text-primary">
                   <User className="size-4 text-foreground" />
                 </span>
                 <div>
@@ -112,12 +145,18 @@ export default async function ModerationDetailPage({
           {/* Quick SOP Checklist for Moderators */}
           <ReportModerationChecklist />
 
+          {/* Standalone redaction save */}
+          <RedactReportForm
+            initialNarrative={report.rawNarrative}
+            reportId={report.id}
+          />
+
           {/* Moderation Decision Form */}
           <ModerationDecisionForm canRemove={canRemove} report={report} />
 
           {/* Notice for non-reviewable reports */}
           {!isReviewable(report) && !canRemove && (
-            <div className="border-2 border-border bg-muted/40 p-5 shadow-[2px_2px_0_var(--foreground)]">
+            <div className="border-2 border-border bg-muted/40 p-5 shadow-hard-sm">
               <p className="text-sm font-bold text-foreground">
                 এই নথির পর্যালোচনা সম্পন্ন।
               </p>

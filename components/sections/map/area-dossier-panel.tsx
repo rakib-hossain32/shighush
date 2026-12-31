@@ -1,14 +1,8 @@
 import Link from "next/link";
 import {
   ArrowRight,
-  Building2,
-  CheckCircle2,
-  FileSpreadsheet,
-  FileText,
   MapPin,
   Plus,
-  ShieldCheck,
-  TrendingUp,
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
@@ -22,8 +16,6 @@ import {
 } from "@/components/ui/card";
 import {
   formatBnCurrency,
-  formatBnDate,
-  formatBnNumber,
   formatCaseId,
   toBnDigits,
 } from "@/lib/format";
@@ -36,7 +28,7 @@ interface AreaDossierPanelProps {
 export function AreaDossierPanel({ area }: AreaDossierPanelProps) {
   if (!area) {
     return (
-      <Card className="rounded-none border-2 border-foreground bg-card p-6 text-center space-y-3 shadow-[3px_3px_0_var(--foreground)] h-full flex flex-col justify-center items-center">
+      <Card className="border-2 border-foreground bg-card p-6 text-center space-y-3 shadow-hard h-full flex flex-col justify-center items-center">
         <div className="grid size-12 place-items-center border-2 border-foreground bg-primary/20 text-primary">
           <MapPin className="size-6" />
         </div>
@@ -53,14 +45,14 @@ export function AreaDossierPanel({ area }: AreaDossierPanelProps) {
   const hasReports = area.reportCount > 0;
 
   return (
-    <Card className="rounded-none border-2 border-foreground bg-card shadow-[3px_3px_0_var(--foreground)] h-full flex flex-col justify-between">
+    <Card className="border-2 border-foreground bg-card shadow-hard h-full flex flex-col justify-between">
       <div>
         {/* Dossier Header */}
-        <CardHeader className="border-b-2 border-foreground bg-primary/15 p-4 sm:p-5 rounded-none">
+        <CardHeader className="border-b-2 border-foreground bg-primary/15 p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="space-y-1">
               <div className="flex items-center gap-2">
-                <Badge className="rounded-none border border-foreground bg-background text-foreground text-[10px] font-bold">
+                <Badge className="border border-foreground bg-background text-foreground text-xs font-bold">
                   {area.type}
                 </Badge>
                 <span className="text-xs text-muted-foreground font-mono">
@@ -86,14 +78,14 @@ export function AreaDossierPanel({ area }: AreaDossierPanelProps) {
         {/* Content Body */}
         <CardContent className="p-4 sm:p-5 space-y-4 text-xs">
           {/* Territory Context Brief */}
-          <p className="text-muted-foreground leading-relaxed bg-muted/20 p-2.5 border-l-2 border-primary text-[11px] sm:text-xs">
+          <p className="text-muted-foreground leading-relaxed bg-muted/20 p-2.5 border-l-2 border-primary text-[13px] sm:text-xs">
             {area.summary}
           </p>
 
           {/* 3 Metric Ledger Cells */}
           <div className="grid grid-cols-3 gap-2 text-center">
             <div className="border border-border bg-background p-2">
-              <span className="text-[10px] text-muted-foreground block font-bold">
+              <span className="text-xs text-muted-foreground block font-bold">
                 যাচাইকৃত হার
               </span>
               <span className="text-sm font-black text-foreground">
@@ -101,7 +93,7 @@ export function AreaDossierPanel({ area }: AreaDossierPanelProps) {
               </span>
             </div>
             <div className="border border-border bg-background p-2">
-              <span className="text-[10px] text-muted-foreground block font-bold">
+              <span className="text-xs text-muted-foreground block font-bold">
                 আর্থিক স্কেল
               </span>
               <span className="text-sm font-black text-foreground">
@@ -109,7 +101,7 @@ export function AreaDossierPanel({ area }: AreaDossierPanelProps) {
               </span>
             </div>
             <div className="border border-border bg-background p-2">
-              <span className="text-[10px] text-muted-foreground block font-bold">
+              <span className="text-xs text-muted-foreground block font-bold">
                 প্রমাণযুক্ত
               </span>
               <span className="text-sm font-black text-foreground">
@@ -121,7 +113,7 @@ export function AreaDossierPanel({ area }: AreaDossierPanelProps) {
           {/* Top Categories Breakdown */}
           {hasReports && area.topCategories.length > 0 && (
             <div className="space-y-2 pt-2 border-t border-border">
-              <span className="font-bold text-foreground block text-[11px]">
+              <span className="font-bold text-foreground block text-[13px]">
                 শীর্ষ অভিযোগ খাতসমূহ:
               </span>
               <div className="space-y-1.5">
@@ -129,7 +121,7 @@ export function AreaDossierPanel({ area }: AreaDossierPanelProps) {
                   const percent = Math.round((cat.count / area.reportCount) * 100);
                   return (
                     <div key={i} className="space-y-0.5">
-                      <div className="flex items-center justify-between text-[11px]">
+                      <div className="flex items-center justify-between text-[13px]">
                         <span className="text-foreground/90 font-medium truncate max-w-[180px]">
                           {cat.nameBn}
                         </span>
@@ -153,7 +145,7 @@ export function AreaDossierPanel({ area }: AreaDossierPanelProps) {
           {/* Recent Reports in this area */}
           {hasReports && area.recentReports.length > 0 && (
             <div className="space-y-2 pt-2 border-t border-border">
-              <span className="font-bold text-foreground block text-[11px]">
+              <span className="font-bold text-foreground block text-[13px]">
                 সাম্প্রতিক নথিভুক্ত অভিযোগ:
               </span>
               <div className="space-y-1.5">
@@ -164,10 +156,10 @@ export function AreaDossierPanel({ area }: AreaDossierPanelProps) {
                     className="flex items-center justify-between gap-2 p-2 border border-border bg-background hover:bg-muted/40 transition-colors group"
                   >
                     <div className="truncate space-y-0.5">
-                      <span className="text-[10px] font-bold text-primary block font-mono">
+                      <span className="text-xs font-bold text-primary block font-mono">
                         {formatCaseId(report.publicId)}
                       </span>
-                      <p className="text-[11px] font-bold text-foreground truncate group-hover:text-primary transition-colors">
+                      <p className="text-[13px] font-bold text-foreground truncate group-hover:text-primary transition-colors">
                         {report.title}
                       </p>
                     </div>
@@ -181,13 +173,13 @@ export function AreaDossierPanel({ area }: AreaDossierPanelProps) {
           {/* Empty state for 0 reports */}
           {!hasReports && (
             <div className="border border-dashed border-border p-4 text-center space-y-2 bg-muted/10">
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-[13px] text-muted-foreground">
                 এই অঞ্চলে এখনও কোনো প্রকাশ্য অভিযোগ নথিভুক্ত হয়নি।
               </p>
               <Button
                 asChild
                 size="sm"
-                className="rounded-none border-2 border-foreground bg-primary text-foreground text-xs font-bold shadow-[1.5px_1.5px_0_var(--foreground)] hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition-all"
+                className="border-2 border-foreground bg-primary text-primary-foreground text-xs font-bold shadow-hard-sm hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition-all"
               >
                 <Link href={`/report/new?area=${area.slug}`}>
                   <Plus className="size-3 mr-1" />
@@ -204,7 +196,7 @@ export function AreaDossierPanel({ area }: AreaDossierPanelProps) {
         <div className="p-4 border-t-2 border-foreground bg-muted/30">
           <Button
             asChild
-            className="w-full h-10 rounded-none border-2 border-foreground bg-primary font-bold text-foreground shadow-[2px_2px_0_var(--foreground)] hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition-all cursor-pointer gap-2 text-xs"
+            className="w-full h-10 border-2 border-foreground bg-primary font-bold text-primary-foreground shadow-hard-sm hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition-all cursor-pointer gap-2 text-xs"
           >
             <Link href={`/reports?area=${area.slug}`}>
               <span>{area.nameBn}-র সব ({toBnDigits(area.reportCount)}) অভিযোগ দেখুন</span>

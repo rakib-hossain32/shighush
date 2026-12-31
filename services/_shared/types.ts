@@ -68,9 +68,15 @@ export type PaginationMeta = {
   totalPages: number;
 };
 
-export type ApiListResponse<T> = { data: T[]; meta: PaginationMeta };
+/** Canonical backend envelope: { success:true, data, meta? } / { success:false, message, code }. */
+export type ApiListResponse<T> = {
+  success?: boolean;
+  data: T[];
+  meta: PaginationMeta;
+};
 export type ApiSuccessResponse<T> = {
-  message: string;
+  success?: boolean;
+  message?: string;
   data: T;
 };
 
@@ -203,6 +209,10 @@ export type PublicReport = {
 export type InstitutionResponse = {
   id: string;
   institutionId: string;
+  /** Registry slug when the response is linked to a canonical institution. */
+  institutionSlug?: string;
+  institutionName?: string;
+  reportId?: string;
   body: string;
   respondedAt: string;
   /** Whether the responder's authority to speak for the institution was verified. */
@@ -212,6 +222,10 @@ export type InstitutionResponse = {
 export type ReportTimelineEntry = {
   id: string;
   status: ReportStatus;
+  /** Raw backend event kind (e.g. "institution_response"), when sent. */
+  kind?: string;
+  /** Backend-provided Bengali label for the event, when sent. */
+  label?: string;
   note?: string;
   at: string;
 };
@@ -236,7 +250,7 @@ export type InstitutionMetrics = {
 };
 
 export type Institution = {
-  serviceArea: any;
+  serviceArea: string;
   id: string;
   nameBn: string;
   nameEn?: string;
@@ -258,6 +272,9 @@ export type Institution = {
 export type InstitutionCandidate = {
   name: string;
   area?: string;
+  /** Present when the candidate already matches a registry institution. */
+  institutionId?: string;
+  slug?: string;
   reportCount: number;
   caseIds: string[];
   latestAt?: string;
@@ -393,11 +410,13 @@ export type Appeal = {
 
 export type Flag = {
   id: string;
+  reportId?: string;
   reportSlug: string;
   reportTitle: string;
   reason: FlagReason;
   detail?: string;
-  status: "open" | "actioned" | "dismissed";
+  contactEmail?: string;
+  status: "open" | "reviewed" | "actioned" | "dismissed";
   raisedAt: string;
 };
 

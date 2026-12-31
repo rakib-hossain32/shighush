@@ -9,11 +9,11 @@ export function ReportRawNarrative({ report }: { report: ModerationReport }) {
   const wordCount = report.rawNarrative?.trim() ? report.rawNarrative.trim().split(/\s+/).length : 0;
 
   return (
-    <div className="border-2 border-foreground bg-card shadow-[3px_3px_0_var(--foreground)]">
+    <div className="border-2 border-foreground bg-card shadow-hard">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-foreground bg-secondary/40 px-5 py-4">
         <div className="flex items-center gap-2.5">
-          <div className="grid size-8 place-items-center border border-foreground bg-primary text-foreground">
+          <div className="min-h-11 min-w-11 grid size-8 place-items-center border border-foreground bg-primary text-primary-foreground">
             <FileText className="size-4" />
           </div>
           <div>
@@ -27,7 +27,7 @@ export function ReportRawNarrative({ report }: { report: ModerationReport }) {
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1 border border-destructive/40 bg-destructive/10 px-2 py-0.5 text-[11px] font-bold text-destructive">
+          <span className="inline-flex items-center gap-1 border border-destructive/40 bg-destructive/10 px-2 py-0.5 text-[13px] font-bold text-destructive">
             <EyeOff className="size-3" />
             <span>গোপনীয় · অভ্যন্তরীণ</span>
           </span>

@@ -58,7 +58,7 @@ export function DataTable<T>({
   rows: T[];
   rowKey: (row: T) => string;
   /** When given, the `primary` column becomes a link that covers the whole row. */
-  rowHref?: (row: T) => string;
+  rowHref?: (row: T) => string | undefined;
   empty: { title: string; description?: string; action?: ReactNode };
   className?: string;
 }) {

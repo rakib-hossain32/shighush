@@ -1,34 +1,71 @@
 import "server-only";
 import { apiRequest } from "@/services/_shared/server-api-client";
+import {
+  asRecord,
+  parseDataRecord,
+  parseListEnvelope,
+  pickString,
+  toNonNegativeInt,
+} from "@/services/_shared/envelope";
+import { adaptPersonCandidate, adaptPublicReport } from "@/lib/api/adapters";
+import { PUBLIC_REPORT_STATUSES, type NameVisibility } from "@/lib/domain/enums";
 import type {
   ApiListResponse,
   ApiSuccessResponse,
-  PublicPerson,
   PersonCandidate,
+  PublicPerson,
 } from "@/services/_shared/types";
-import { adaptPublicReport } from "@/lib/api/adapters";
 
-type ApiPublicPerson = Omit<PublicPerson, "nameVisibility"> & {
-  name?: string;
-  nameVisibility: PublicPerson["nameVisibility"] | "published" | "redacted";
-};
+/**
+ * Person records are the most legally sensitive surface in the product.
+ * Adaptation is fail-closed: unless the backend explicitly marks the name
+ * visibility as approved/official-record, the name (and designation) are
+ * stripped here, before any page or metadata can render them.
+ */
+function adaptPerson(value: unknown, options: { staff?: boolean } = {}): PublicPerson {
+  const person = asRecord(value) ?? {};
+  const rawVisibility = pickString(person, "nameVisibility", "visibility");
+  const nameVisibility: NameVisibility =
+    rawVisibility === "approved" || rawVisibility === "published"
+      ? "approved"
+      : rawVisibility === "official_record" || rawVisibility === "redacted"
+        ? "official_record"
+        : "hidden";
+  // Public adaptation is fail-closed; the staff registry view may show
+  // the recorded name because it never leaves the authenticated admin.
+  const nameVisible = options.staff === true || nameVisibility !== "hidden";
+  const institution = asRecord(person.institution);
+  const reportsRaw = Array.isArray(person.reports) ? person.reports : [];
 
-function adaptPerson(person: ApiPublicPerson): PublicPerson {
   return {
-    ...person,
-    fullName: person.fullName ?? person.name,
-    nameVisibility:
-      person.nameVisibility === "published"
-        ? "approved"
-        : person.nameVisibility === "redacted"
-          ? "official_record"
-          : person.nameVisibility,
+    id: pickString(person, "id", "_id") ?? "",
+    slug: pickString(person, "slug") ?? "",
+    fullName: nameVisible ? pickString(person, "fullName", "name") : undefined,
+    nameVisibility,
+    designation: nameVisible ? pickString(person, "designation") : undefined,
+    institution: institution
+      ? {
+          id: pickString(institution, "id", "_id") ?? "",
+          nameBn: pickString(institution, "nameBn", "name") ?? "",
+          slug: pickString(institution, "slug") ?? "",
+        }
+      : undefined,
+    publicNote: nameVisible ? pickString(person, "publicNote") : undefined,
+    sourceLinks: Array.isArray(person.sourceLinks)
+      ? person.sourceLinks.filter(
+          (link): link is string =>
+            typeof link === "string" && /^https:\/\//.test(link),
+        )
+      : [],
+    reportCount: toNonNegativeInt(person.reportCount, reportsRaw.length),
+    reports: reportsRaw
+      .map(adaptPublicReport)
+      .filter((report) =>
+        (PUBLIC_REPORT_STATUSES as readonly string[]).includes(report.status),
+      ),
   };
 }
 
-/**
- * People List Params
- */
 export type PeopleListParams = {
   page?: number;
   limit?: number;
@@ -36,72 +73,92 @@ export type PeopleListParams = {
   search?: string;
 };
 
-/**
- * Get list of people (Public - only published names)
- */
-export async function getPeople(params: PeopleListParams = {}) {
-  const response = await apiRequest<ApiListResponse<ApiPublicPerson>>("people", {
+export async function getPersonCandidates(params: {
+  search?: string;
+  limit?: number;
+} = {}): Promise<{ data: PersonCandidate[] }> {
+  const payload = await apiRequest<unknown>("people/candidates", {
     query: params,
-    tags: ["people"],
-    revalidate: 60,
-  });
-  return { ...response, data: response.data.map(adaptPerson) };
-}
-
-export function getPersonCandidates() {
-  return apiRequest<{ data: PersonCandidate[] }>("people/candidates", {
     includeSession: true,
     tags: ["person-candidates"],
-    revalidate: 30,
+    revalidate: false,
+    cache: "no-store",
   });
-}
-
-/**
- * Get person by slug
- */
-export async function getPersonBySlug(slug: string) {
-  const response = await apiRequest<ApiSuccessResponse<ApiPublicPerson>>(
-    `people/${encodeURIComponent(slug)}`,
-    {
-      tags: ["people", `person:${slug}`],
-      revalidate: 60,
-    },
-  );
+  const { items } = parseListEnvelope(payload, ["candidates", "people"]);
   return {
-    ...response,
-    data: {
-      ...adaptPerson(response.data),
-      reports: (response.data.reports ?? []).map(adaptPublicReport),
-    },
+    data: items
+      .map(adaptPersonCandidate)
+      .filter((item): item is PersonCandidate => item !== null),
   };
 }
 
-/**
- * Create person (Admin only)
- */
-export function createPerson<TPayload, TResult>(payload: TPayload) {
-  return apiRequest<ApiSuccessResponse<TResult>>("people", {
+export async function getPersonBySlug(
+  slug: string,
+): Promise<ApiSuccessResponse<PublicPerson>> {
+  const payload = await apiRequest<unknown>(
+    `people/${encodeURIComponent(slug)}`,
+    { tags: ["people", `person:${slug}`], revalidate: 60 },
+  );
+  return { success: true, data: adaptPerson(parseDataRecord(payload)) };
+}
+
+/** Staff registry list — includes hidden records, session required. */
+export async function getAdminPeople(
+  params: PeopleListParams = {},
+): Promise<ApiListResponse<PublicPerson>> {
+  const payload = await apiRequest<unknown>("people", {
+    query: params,
+    revalidate: false,
+    cache: "no-store",
+    includeSession: true,
+  });
+  const { items, meta } = parseListEnvelope(payload, ["people"]);
+  return {
+    success: true,
+    data: items.map((item) => adaptPerson(item, { staff: true })),
+    meta,
+  };
+}
+
+export type PersonWritePayload = {
+  fullName: string;
+  designation?: string;
+  institutionId?: string;
+  institutionSlug?: string;
+  nameVisibility?: NameVisibility;
+  publicNote?: string;
+};
+
+export async function createPerson(
+  payload: PersonWritePayload,
+): Promise<ApiSuccessResponse<PublicPerson>> {
+  const response = await apiRequest<unknown>("people", {
     method: "POST",
     body: payload,
     revalidate: false,
     includeSession: true,
   });
+  return {
+    success: true,
+    data: adaptPerson(parseDataRecord(response), { staff: true }),
+  };
 }
 
-/**
- * Update person visibility (Admin only)
- */
-export function updatePersonVisibility<TPayload, TResult>(
+export async function updatePersonVisibility(
   personId: string,
-  payload: TPayload,
-) {
-  return apiRequest<ApiSuccessResponse<TResult>>(
-    `people/${personId}/visibility`,
+  nameVisibility: NameVisibility,
+): Promise<ApiSuccessResponse<PublicPerson>> {
+  const response = await apiRequest<unknown>(
+    `people/${encodeURIComponent(personId)}/visibility`,
     {
       method: "PATCH",
-      body: payload,
+      body: { nameVisibility, visibility: nameVisibility },
       revalidate: false,
       includeSession: true,
     },
   );
+  return {
+    success: true,
+    data: adaptPerson(parseDataRecord(response), { staff: true }),
+  };
 }

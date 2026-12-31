@@ -1,264 +1,759 @@
 /**
- * API Response Adapters
- * 
- * Converts backend API responses to frontend types
- * Ensures compatibility between backend and frontend data structures
+ * API response adapters — allowlist mapping, fail-closed.
+ *
+ * Everything the public UI renders passes through here, so this file is a
+ * privacy boundary, not a convenience shim:
+ *
+ *  - Unknown/missing report status is NEVER defaulted to "published".
+ *    It becomes "archived" (not publicly listable by the service layer,
+ *    which filters to public statuses) so an unpublished record cannot
+ *    render as public because a field was absent.
+ *  - Title/summary are never sliced out of the raw narrative. If the
+ *    backend did not send a redacted public title/summary, a neutral
+ *    Bengali placeholder is shown instead of unredacted text.
+ *  - Narrative is taken only from an explicitly public field
+ *    (`publicNarrative`), or from `narrative` when the record is already
+ *    in a public status. `rawNarrative` is staff-only and is never copied
+ *    into a PublicReport.
+ *  - Evidence is allowlisted field-by-field and only `redacted_public`
+ *    items survive into a public report. Original filenames, hashes and
+ *    staff review paths cannot leak through a spread.
+ *  - A reported person's name survives only when the backend explicitly
+ *    marks the name visibility as approved/published/official record.
+ *  - Dates are never invented: an invalid/missing date stays empty so the
+ *    UI shows "—" instead of a fabricated "just published" timestamp.
  */
 
-import type { 
-  ModerationReport, 
-  PublicReport, 
-  Institution, 
-  Appeal, 
-  Flag, 
-  StaffUser, 
-  AuditLogEntry 
-} from '@/services/_shared/types';
-import type { 
-  ReportCategory, 
-  ReportStatus, 
-  VerificationLevel, 
-  UserRole,
-  InstitutionType,
-  InstitutionCategory,
-  OfficeLevel,
-  AppealReason,
-  AppealStatus,
-  FlagReason
-} from '@/lib/domain/enums';
-import { officeNameBn } from '@/lib/domain/office-name';
-import { INSTITUTION_CATEGORIES, INSTITUTION_TYPES, OFFICE_LEVELS } from '@/lib/domain/enums';
+import type {
+  Appeal,
+  AuditLogEntry,
+  EvidenceRecord,
+  EvidenceSummary,
+  EvidenceVisibility,
+  Flag,
+  Institution,
+  InstitutionCandidate,
+  InstitutionResponse,
+  PersonCandidate,
+  ModerationReport,
+  PublicReport,
+  ReportTimelineEntry,
+  StaffUser,
+} from "@/services/_shared/types";
+import {
+  APPEAL_REASONS,
+  APPEAL_STATUSES,
+  DATE_PRECISIONS,
+  EVIDENCE_TYPES,
+  EVIDENCE_VISIBILITIES,
+  FLAG_REASONS,
+  FLAG_STATUSES,
+  INSTITUTION_CATEGORIES,
+  INSTITUTION_TYPES,
+  MONEY_TYPES,
+  OFFICE_LEVELS,
+  PUBLIC_REPORT_STATUSES,
+  REPORT_CATEGORIES,
+  REPORT_STATUSES,
+  VERIFICATION_LEVELS,
+  type AppealReason,
+  type AppealStatus,
+  type DatePrecision,
+  type EvidenceType,
+  type FlagReason,
+  type FlagStatus,
+  type InstitutionCategory,
+  type InstitutionType,
+  type MoneyType,
+  type OfficeLevel,
+  type ReportCategory,
+  type ReportStatus,
+  type UserRole,
+  type VerificationLevel,
+} from "@/lib/domain/enums";
+import { officeNameBn } from "@/lib/domain/office-name";
+import {
+  asArray,
+  asRecord,
+  pickString,
+  toFiniteNumber,
+  toNonNegativeInt,
+  type UnknownRecord,
+} from "@/services/_shared/envelope";
 
-function toIsoString(val: unknown): string {
-  if (!val) return new Date().toISOString();
-  if (val instanceof Date) return val.toISOString();
-  if (typeof val === 'string') {
-    const d = new Date(val);
-    return isNaN(d.getTime()) ? val : d.toISOString();
+function toIsoString(value: unknown): string {
+  if (value instanceof Date) {
+    return Number.isNaN(value.getTime()) ? "" : value.toISOString();
   }
-  return new Date().toISOString();
+  if (typeof value === "string" && value.trim() !== "") {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? "" : date.toISOString();
+  }
+  return "";
 }
 
-/**
- * Convert backend report to frontend PublicReport type
- */
-export function adaptPublicReport(apiReport: any): PublicReport {
-  const caseIdNum = typeof apiReport.caseId === 'number' 
-    ? apiReport.caseId 
-    : parseInt(String(apiReport.caseId || '').replace(/\D/g, ''), 10) || 0;
-  const populatedInstitution =
-    apiReport.institutionId && typeof apiReport.institutionId === 'object'
-      ? apiReport.institutionId
-      : apiReport.institution;
+function pickEnum<T extends string>(
+  value: unknown,
+  allowed: readonly T[],
+  fallback: T,
+): T {
+  return typeof value === "string" && (allowed as readonly string[]).includes(value)
+    ? (value as T)
+    : fallback;
+}
 
+function pickOptionalEnum<T extends string>(
+  value: unknown,
+  allowed: readonly T[],
+): T | undefined {
+  return typeof value === "string" && (allowed as readonly string[]).includes(value)
+    ? (value as T)
+    : undefined;
+}
+
+function adaptEvidenceSummary(value: unknown): EvidenceSummary | null {
+  const item = asRecord(value);
+  if (!item) return null;
+  // Fail-closed: only explicitly redacted-public evidence is public.
+  if (item.visibility !== "redacted_public") return null;
+  const id = pickString(item, "id", "_id");
+  if (!id) return null;
+  const publicPath = pickString(item, "publicPath", "url");
   return {
-    id: apiReport._id || apiReport.id || '',
-    publicId: caseIdNum,
-    slug: apiReport.slug || apiReport.caseId || '',
-    title: apiReport.title || apiReport.narrative?.substring(0, 60) || 'রিপোর্ট',
-    summary: apiReport.summary || apiReport.narrative?.substring(0, 150) || '',
-    narrative: apiReport.narrative,
-    category: (apiReport.category as ReportCategory) || 'other',
-    status: (apiReport.status as ReportStatus) || 'published',
-    verificationLevel: (apiReport.verificationLevel as VerificationLevel) || 'unverified',
-    institution: {
-      id: populatedInstitution?._id || populatedInstitution?.id || (typeof apiReport.institutionId === 'string' ? apiReport.institutionId : ''),
-      nameBn: populatedInstitution?.nameBn || apiReport.institutionName || '',
-      slug: apiReport.institutionSlug || populatedInstitution?.slug || '',
-    },
-    location: {
-      area: apiReport.incidentLocation || apiReport.area || apiReport.location?.area || 'unknown',
-      officeName: officeNameBn(apiReport.officeName || apiReport.location?.officeName),
-    },
-    incidentDate: typeof apiReport.incidentDate === 'string' 
-      ? { from: apiReport.incidentDate, precision: apiReport.incidentDatePrecision || 'exact' }
-      : (apiReport.incidentDate || undefined),
-    money: apiReport.money || (apiReport.moneyAmount != null ? {
-      amount: apiReport.moneyAmount,
-      currency: 'BDT',
-      type: apiReport.moneyType || 'unknown',
-      officialFee: apiReport.officialFee,
-    } : undefined),
-    evidence: apiReport.evidence || [],
-    responses: apiReport.responses || [],
-    timeline: apiReport.timeline || [],
-    reportedPerson: apiReport.reportedPerson,
-    publishedAt: toIsoString(apiReport.publishedAt || apiReport.createdAt),
-    updatedAt: toIsoString(apiReport.updatedAt || apiReport.createdAt),
+    id,
+    type: pickEnum<EvidenceType>(item.type, EVIDENCE_TYPES, "document"),
+    title: pickString(item, "title", "caption") ?? "সংযুক্ত প্রমাণ",
+    detail: pickString(item, "detail", "description"),
+    visibility: "redacted_public",
+    // Only same-site or https paths; never a javascript:/data: URL.
+    publicPath:
+      publicPath && (publicPath.startsWith("/") || publicPath.startsWith("https://"))
+        ? publicPath
+        : undefined,
+    metadataRemovedAt: toIsoString(item.metadataRemovedAt) || undefined,
   };
 }
 
+export function adaptInstitutionResponse(
+  value: unknown,
+): InstitutionResponse | null {
+  const item = asRecord(value);
+  if (!item) return null;
+  const body = pickString(item, "body", "response", "text", "message");
+  if (!body) return null;
+  const institution = asRecord(item.institutionId) ?? asRecord(item.institution);
+  return {
+    id: pickString(item, "id", "_id") ?? "",
+    institutionId:
+      pickString(institution, "id", "_id") ??
+      (typeof item.institutionId === "string" ? item.institutionId : ""),
+    institutionSlug:
+      pickString(item, "institutionSlug") ?? pickString(institution, "slug"),
+    institutionName:
+      pickString(item, "institutionName") ??
+      pickString(institution, "nameBn", "name"),
+    reportId:
+      typeof item.reportId === "string"
+        ? item.reportId
+        : pickString(asRecord(item.reportId), "id", "_id"),
+    body,
+    respondedAt: toIsoString(item.respondedAt ?? item.createdAt ?? item.at),
+    verified:
+      item.verified === true ||
+      item.isVerified === true ||
+      item.verificationStatus === "verified" ||
+      item.status === "verified" ||
+      item.status === "published",
+  };
+}
+
+function adaptResponses(value: unknown): InstitutionResponse[] {
+  return asArray(value)
+    .map(adaptInstitutionResponse)
+    .filter((item): item is InstitutionResponse => item !== null)
+    .sort((a, b) => a.respondedAt.localeCompare(b.respondedAt));
+}
+
 /**
- * Convert backend report to frontend ModerationReport type
+ * Timeline entries are real backend events only — the frontend never
+ * synthesises "submitted/published" steps. Backends have emitted the
+ * event under `status`, `type`, `event` or `action`; all are accepted,
+ * and non-status events (institution response, appeal, flag) keep their
+ * kind/label so the UI can name them honestly.
  */
-export function adaptModerationReport(apiReport: any): ModerationReport {
-  const base = adaptPublicReport(apiReport);
+const TIMELINE_KIND_TO_STATUS: Record<string, ReportStatus> = {
+  submitted: "submitted",
+  received: "submitted",
+  created: "submitted",
+  under_review: "under_review",
+  review_started: "under_review",
+  awaiting_redaction: "under_review",
+  needs_info: "needs_info",
+  info_requested: "needs_info",
+  published: "published",
+  resolved: "resolved",
+  rejected: "rejected",
+  removed: "removed",
+  archived: "archived",
+  institution_response: "published",
+  response: "published",
+  appeal: "published",
+  flag: "published",
+};
+
+export function adaptTimeline(value: unknown): ReportTimelineEntry[] {
+  const seen = new Set<string>();
+  return asArray(value)
+    .map((entry): ReportTimelineEntry | null => {
+      const item = asRecord(entry);
+      if (!item) return null;
+      const kind =
+        pickString(item, "status", "type", "event", "action") ?? "";
+      const status = TIMELINE_KIND_TO_STATUS[kind];
+      if (!status) return null;
+      const at = toIsoString(item.at ?? item.createdAt ?? item.timestamp);
+      const note = pickString(item, "note", "message", "description");
+      const key = `${kind}|${at}|${note ?? ""}`;
+      if (seen.has(key)) return null;
+      seen.add(key);
+      return {
+        id: pickString(item, "id", "_id") ?? key,
+        status,
+        kind: kind !== status ? kind : undefined,
+        label: pickString(item, "label", "title"),
+        note,
+        at,
+      };
+    })
+    .filter((item): item is ReportTimelineEntry => item !== null)
+    .sort((a, b) => a.at.localeCompare(b.at));
+}
+
+const NAME_VISIBLE = new Set(["approved", "published", "official_record"]);
+
+function adaptReportedPerson(
+  value: unknown,
+): PublicReport["reportedPerson"] {
+  const person = asRecord(value);
+  if (!person) return undefined;
+  const visibility = pickString(person, "nameVisibility", "visibility");
+  if (!visibility || !NAME_VISIBLE.has(visibility)) return undefined;
+  const name = pickString(person, "name", "fullName");
+  if (!name) return undefined;
+  return {
+    slug: pickString(person, "slug"),
+    name,
+    designation: pickString(person, "designation"),
+  };
+}
+
+export function adaptPublicReport(value: unknown): PublicReport {
+  const report: UnknownRecord = asRecord(value) ?? {};
+
+  const caseIdRaw = report.caseId ?? report.publicId;
+  const publicId =
+    typeof caseIdRaw === "number"
+      ? caseIdRaw
+      : Number.parseInt(String(caseIdRaw ?? "").replace(/\D/g, ""), 10) || 0;
+
+  const populatedInstitution =
+    asRecord(report.institutionId) ?? asRecord(report.institution);
+
+  // Fail-closed status: missing/unknown is archived, never published.
+  // Legacy backend spellings map to the canonical frontend statuses.
+  const statusAlias: Record<string, ReportStatus> = {
+    received: "submitted",
+    awaiting_redaction: "under_review",
+    pending: "submitted",
+  };
+  const status =
+    statusAlias[String(report.status)] ??
+    pickEnum<ReportStatus>(report.status, REPORT_STATUSES, "archived");
+  const isPublic = (PUBLIC_REPORT_STATUSES as readonly string[]).includes(status);
+
+  const moneyRecord = asRecord(report.money);
+  const moneyAmount = moneyRecord
+    ? toFiniteNumber(moneyRecord.amount, Number.NaN)
+    : toFiniteNumber(report.moneyAmount, Number.NaN);
+
+  const incidentRecord = asRecord(report.incidentDate);
+
+  return {
+    id: pickString(report, "id", "_id") ?? "",
+    publicId,
+    slug: pickString(report, "slug") ?? pickString(report, "caseId") ?? "",
+    title: pickString(report, "title", "publicTitle") ?? "নাগরিক রিপোর্ট",
+    summary: pickString(report, "summary", "publicSummary") ?? "",
+    narrative:
+      pickString(report, "publicNarrative") ??
+      (isPublic ? pickString(report, "narrative") : undefined),
+    category: pickEnum<ReportCategory>(report.category, REPORT_CATEGORIES, "other"),
+    status,
+    verificationLevel: pickEnum<VerificationLevel>(
+      report.verificationLevel,
+      VERIFICATION_LEVELS,
+      "unverified",
+    ),
+    institution: {
+      id:
+        pickString(populatedInstitution, "id", "_id") ??
+        (typeof report.institutionId === "string" ? report.institutionId : ""),
+      nameBn:
+        pickString(populatedInstitution, "nameBn", "name") ??
+        pickString(report, "institutionName") ??
+        "",
+      slug:
+        pickString(report, "institutionSlug") ??
+        pickString(populatedInstitution, "slug") ??
+        "",
+    },
+    institutionName: pickString(report, "institutionName"),
+    institutionNameUnknown: report.institutionNameUnknown === true,
+    reportedPerson: adaptReportedPerson(report.reportedPerson),
+    location: {
+      area:
+        pickString(report, "area", "incidentLocation") ??
+        pickString(asRecord(report.location), "area") ??
+        "unknown",
+      officeName: officeNameBn(
+        pickString(report, "officeName") ??
+          pickString(asRecord(report.location), "officeName"),
+      ),
+    },
+    incidentDate:
+      typeof report.incidentDate === "string"
+        ? {
+            from: report.incidentDate,
+            precision:
+              report.incidentDatePrecision === "approximate"
+                ? "month"
+                : pickEnum<DatePrecision>(
+                    report.incidentDatePrecision,
+                    DATE_PRECISIONS,
+                    "unknown",
+                  ),
+          }
+        : incidentRecord
+          ? {
+              from: pickString(incidentRecord, "from"),
+              to: pickString(incidentRecord, "to"),
+              precision: pickEnum<DatePrecision>(
+                incidentRecord.precision,
+                DATE_PRECISIONS,
+                "unknown",
+              ),
+            }
+          : undefined,
+    money: Number.isFinite(moneyAmount)
+      ? {
+          amount: moneyAmount,
+          currency: pickString(moneyRecord, "currency") ?? "BDT",
+          type: pickEnum<MoneyType>(
+            moneyRecord?.type ?? report.moneyType,
+            MONEY_TYPES,
+            "unknown",
+          ),
+          officialFee: (() => {
+            const fee = toFiniteNumber(
+              moneyRecord?.officialFee ?? report.officialFee,
+              Number.NaN,
+            );
+            return Number.isFinite(fee) ? fee : undefined;
+          })(),
+        }
+      : undefined,
+    evidence: asArray(report.evidence)
+      .map(adaptEvidenceSummary)
+      .filter((item): item is EvidenceSummary => item !== null),
+    responses: adaptResponses(report.responses),
+    timeline: adaptTimeline(report.timeline),
+    publishedAt: toIsoString(report.publishedAt),
+    updatedAt: toIsoString(report.updatedAt ?? report.createdAt),
+  };
+}
+
+function adaptStaffEvidence(value: unknown): EvidenceSummary | null {
+  const item = asRecord(value);
+  if (!item) return null;
+  const id = pickString(item, "id", "_id");
+  if (!id) return null;
+  const visibility = pickEnum<EvidenceVisibility>(
+    item.visibility,
+    EVIDENCE_VISIBILITIES,
+    "private",
+  );
+  const reviewPath = pickString(item, "reviewPath", "url", "fileUrl");
+  const publicPath = pickString(item, "publicPath");
+  const safePath = (path?: string) =>
+    path && (path.startsWith("/") || path.startsWith("https://"))
+      ? path
+      : undefined;
+  return {
+    id,
+    type: pickEnum<EvidenceType>(item.type, EVIDENCE_TYPES, "document"),
+    title:
+      pickString(item, "title", "caption", "originalFilename", "originalName") ??
+      "সংযুক্ত প্রমাণ",
+    detail: pickString(item, "detail", "description"),
+    visibility,
+    publicPath: visibility === "redacted_public" ? safePath(publicPath ?? reviewPath) : undefined,
+    reviewPath: safePath(reviewPath),
+    metadataRemovedAt: toIsoString(item.metadataRemovedAt) || undefined,
+  };
+}
+
+export function adaptEvidenceRecord(value: unknown): EvidenceRecord | null {
+  const item = asRecord(value);
+  const summary = adaptStaffEvidence(value);
+  if (!item || !summary) return null;
+  return {
+    ...summary,
+    reportSlug: pickString(item, "reportSlug", "caseId") ?? "",
+    originalName:
+      pickString(item, "originalName", "originalFilename", "filename") ?? "",
+    mimeType: pickString(item, "mimeType", "mimetype", "contentType") ?? "",
+    sizeBytes: toNonNegativeInt(item.sizeBytes ?? item.size),
+    sha256: pickString(item, "sha256", "hash") ?? "",
+    virusScan: pickEnum(item.virusScan, ["pending", "clean", "infected"] as const, "pending"),
+    reviewedAt: toIsoString(item.reviewedAt ?? item.verifiedAt) || undefined,
+  };
+}
+
+export function adaptModerationReport(value: unknown): ModerationReport {
+  const report: UnknownRecord = asRecord(value) ?? {};
+  const base = adaptPublicReport(report);
+  const assigned = asRecord(report.assignedTo);
   return {
     ...base,
-    rawNarrative: apiReport.rawNarrative || apiReport.narrative || '',
-    piiFindings: apiReport.piiFindings || [],
-    moderatorNotes: apiReport.moderatorNotes || [],
-    submittedAt: toIsoString(apiReport.createdAt),
-    assignedTo: apiReport.assignedTo ? {
-      id: apiReport.assignedTo._id || apiReport.assignedTo.id,
-      name: apiReport.assignedTo.name,
-    } : undefined,
+    // Staff surface only — this adapter must never feed a public page.
+    rawNarrative: pickString(report, "rawNarrative", "narrative") ?? "",
+    piiFindings: asArray(report.piiFindings).filter(
+      (item): item is string => typeof item === "string",
+    ),
+    // Staff see every evidence item, not only redacted-public ones.
+    evidence: asArray(report.evidence)
+      .map(adaptStaffEvidence)
+      .filter((item): item is EvidenceSummary => item !== null),
+    accused: (() => {
+      const list = asArray(report.accused)
+        .map((entry) => {
+          const item = asRecord(entry);
+          return item
+            ? {
+                nameSubmitted: pickString(item, "nameSubmitted", "name"),
+                designationSubmitted: pickString(
+                  item,
+                  "designationSubmitted",
+                  "designation",
+                ),
+              }
+            : null;
+        })
+        .filter((item): item is NonNullable<typeof item> => item !== null);
+      if (list.length > 0) return list;
+      const name = pickString(report, "accusedName");
+      const designation = pickString(report, "accusedDesignation");
+      return name || designation
+        ? [{ nameSubmitted: name, designationSubmitted: designation }]
+        : [];
+    })(),
+    moderatorNotes: asArray(report.moderatorNotes)
+      .map((entry) => {
+        const item = asRecord(entry);
+        if (!item) return null;
+        return {
+          id: pickString(item, "id", "_id") ?? "",
+          author: pickString(item, "author", "authorName") ?? "",
+          body: pickString(item, "body", "note") ?? "",
+          at: toIsoString(item.at ?? item.createdAt),
+        };
+      })
+      .filter((item): item is NonNullable<typeof item> => item !== null),
+    redactionNotes: pickString(report, "redactionNotes"),
+    submittedAt: toIsoString(report.submittedAt ?? report.createdAt),
+    assignedTo:
+      assigned && pickString(assigned, "id", "_id")
+        ? {
+            id: pickString(assigned, "id", "_id") ?? "",
+            name: pickString(assigned, "name") ?? "",
+          }
+        : undefined,
   };
 }
 
-/**
- * Convert backend institution to frontend Institution type
- */
-export function adaptInstitution(apiInstitution: any): Institution {
+export function adaptInstitution(value: unknown): Institution {
+  const institution: UnknownRecord = asRecord(value) ?? {};
+
   const categoryAliases: Record<string, InstitutionCategory> = {
-    health: 'healthcare',
-    land_administration: 'land',
-    law: 'law_enforcement',
+    health: "healthcare",
+    land_administration: "land",
+    law: "law_enforcement",
   };
-  const rawCategory = String(apiInstitution.category ?? 'other');
+  const rawCategory = pickString(institution, "category") ?? "other";
   const category = (INSTITUTION_CATEGORIES as readonly string[]).includes(rawCategory)
-    ? rawCategory as InstitutionCategory
-    : categoryAliases[rawCategory] ?? 'other';
+    ? (rawCategory as InstitutionCategory)
+    : (categoryAliases[rawCategory] ?? "other");
 
   const typeAliases: Record<string, InstitutionType> = {
-    upazila: 'government',
-    hospital: 'government',
-    ac_land_office: 'government',
-    police_station: 'government',
-    municipality: 'government',
-    union_parishad: 'government',
+    upazila: "government",
+    hospital: "government",
+    ac_land_office: "government",
+    police_station: "government",
+    municipality: "government",
+    union_parishad: "government",
   };
-  const rawType = String(apiInstitution.type ?? 'other');
+  const rawType = pickString(institution, "type") ?? "other";
   const type = (INSTITUTION_TYPES as readonly string[]).includes(rawType)
-    ? rawType as InstitutionType
-    : typeAliases[rawType] ?? 'other';
+    ? (rawType as InstitutionType)
+    : (typeAliases[rawType] ?? "other");
 
-  const rawLevel = String(apiInstitution.officeLevel ?? '');
-  const officeLevel = (OFFICE_LEVELS as readonly string[]).includes(rawLevel)
-    ? rawLevel as OfficeLevel
-    : rawType === 'municipality' ? 'municipality'
-      : rawType === 'union_parishad' ? 'branch'
-        : rawType === 'upazila' || rawType === 'hospital' || rawType === 'ac_land_office' || rawType === 'police_station' ? 'upazila'
-          : 'branch';
+  const rawLevel = pickString(institution, "officeLevel") ?? "";
+  const officeLevel: OfficeLevel = (OFFICE_LEVELS as readonly string[]).includes(rawLevel)
+    ? (rawLevel as OfficeLevel)
+    : rawType === "municipality"
+      ? "municipality"
+      : rawType === "upazila" ||
+          rawType === "hospital" ||
+          rawType === "ac_land_office" ||
+          rawType === "police_station"
+        ? "upazila"
+        : "branch";
 
-  const totalReports = Number(apiInstitution.metrics?.totalReports ?? apiInstitution.reportCount ?? 0);
-  const verifiedReports = Number(apiInstitution.metrics?.verifiedReports ?? apiInstitution.verifiedReportCount ?? 0);
+  const metrics = asRecord(institution.metrics);
+  const totalReports = toNonNegativeInt(
+    metrics?.totalReports ?? institution.reportCount,
+  );
+  const byCategory = asArray(metrics?.byCategory)
+    .map((entry) => {
+      const item = asRecord(entry);
+      if (!item) return null;
+      return {
+        category: pickEnum<ReportCategory>(item.category, REPORT_CATEGORIES, "other"),
+        count: toNonNegativeInt(item.count),
+      };
+    })
+    .filter((item): item is NonNullable<typeof item> => item !== null);
+
+  const location = asRecord(institution.location);
+  const area =
+    pickString(institution, "area") ?? pickString(location, "area");
+
   return {
-    id: apiInstitution._id || apiInstitution.id || '',
-    slug: apiInstitution.slug || '',
-    organizationKind: apiInstitution.organizationKind || apiInstitution.type,
-    directoryGroup: apiInstitution.directoryGroup,
-    source: apiInstitution.source,
-    nameBn: apiInstitution.nameBn || '',
-    nameEn: apiInstitution.nameEn,
+    id: pickString(institution, "id", "_id") ?? "",
+    slug: pickString(institution, "slug") ?? "",
+    organizationKind: pickString(institution, "organizationKind", "type"),
+    directoryGroup: pickOptionalEnum(institution.directoryGroup, [
+      "union_parishad",
+      "government_office",
+      "healthcare",
+      "education",
+      "other",
+    ] as const),
+    source: pickOptionalEnum(institution.source, [
+      "registry",
+      "reported_name",
+    ] as const),
+    nameBn: pickString(institution, "nameBn", "name") ?? "",
+    nameEn: pickString(institution, "nameEn"),
     category,
     type,
     officeLevel,
+    parentInstitutionSlug: pickString(institution, "parentInstitutionSlug"),
     location: {
-      area: apiInstitution.area || apiInstitution.location?.area,
-      addressPublic: apiInstitution.address || apiInstitution.location?.addressPublic,
+      area,
+      addressPublic:
+        pickString(institution, "address") ??
+        pickString(location, "addressPublic"),
     },
-    website: apiInstitution.website,
-    status: apiInstitution.status || 'active',
-    metrics: apiInstitution.metrics
-      ? {
-          ...apiInstitution.metrics,
-          totalReports: Number(apiInstitution.metrics.totalReports ?? totalReports),
-          recentReports: Number(apiInstitution.metrics.recentReports ?? 0),
-          evidenceRate: Number(apiInstitution.metrics.evidenceRate ?? 0),
-          responseRate: Number(apiInstitution.metrics.responseRate ?? 0),
-        }
-      : {
-          totalReports,
-          recentReports: 0,
-          evidenceRate: totalReports > 0 ? verifiedReports / totalReports : 0,
-          responseRate: 0,
-          lastUpdatedAt: apiInstitution.updatedAt,
-        },
-    serviceArea: apiInstitution.serviceArea || apiInstitution.area || apiInstitution.location?.area || 'upazila_wide',
+    website: (() => {
+      const site = pickString(institution, "website");
+      return site && /^https?:\/\//.test(site) ? site : undefined;
+    })(),
+    status: institution.status === "archived" ? "archived" : "active",
+    metrics: {
+      totalReports,
+      recentReports: toNonNegativeInt(metrics?.recentReports),
+      evidenceRate: Math.min(1, Math.max(0, toFiniteNumber(metrics?.evidenceRate))),
+      responseRate: Math.min(1, Math.max(0, toFiniteNumber(metrics?.responseRate))),
+      byCategory,
+      weightedReports:
+        metrics?.weightedReports === undefined
+          ? undefined
+          : toFiniteNumber(metrics.weightedReports),
+      lastUpdatedAt: toIsoString(metrics?.lastUpdatedAt ?? institution.updatedAt) || undefined,
+      firstPublishedAt: toIsoString(metrics?.firstPublishedAt) || undefined,
+      reportedAmount:
+        metrics?.reportedAmount === undefined
+          ? undefined
+          : toFiniteNumber(metrics.reportedAmount),
+    },
+    serviceArea:
+      pickString(institution, "serviceArea") ?? area ?? "upazila_wide",
   };
 }
 
 /**
- * Convert backend appeal to frontend Appeal type
+ * Canonical appeal/flag enums live in `lib/domain/enums.ts` (frontend
+ * values). Legacy backend spellings are normalised here so old records
+ * still render with the right Bengali label instead of falling back to
+ * "other":
+ *   appeal reason: privacy_violation→privacy_risk,
+ *                  institutional_response→institution_response
+ *   appeal status: resolved→upheld
+ *   flag reason:   pii_present→privacy_leak, false_info→misinformation,
+ *                  spam|duplicate|inappropriate→other
+ *   flag status:   pending→open, resolved→actioned
  */
-export function adaptAppeal(apiAppeal: any): Appeal {
+const APPEAL_REASON_ALIASES: Record<string, AppealReason> = {
+  privacy_violation: "privacy_risk",
+  institutional_response: "institution_response",
+  false_information: "incorrect_info",
+  correction: "incorrect_info",
+};
+
+const FLAG_REASON_ALIASES: Record<string, FlagReason> = {
+  pii_present: "privacy_leak",
+  privacy: "privacy_leak",
+  false_info: "misinformation",
+  spam: "other",
+  duplicate: "other",
+  inappropriate: "other",
+};
+
+export function adaptAppeal(value: unknown): Appeal {
+  const appeal: UnknownRecord = asRecord(value) ?? {};
+  const reportRecord = asRecord(appeal.reportId);
+  const statusRaw = pickString(appeal, "status");
   return {
-    id: apiAppeal._id || apiAppeal.id || '',
-    reportId: typeof apiAppeal.reportId === 'string' ? apiAppeal.reportId : apiAppeal.reportId?._id,
-    caseId: apiAppeal.caseId || '',
-    reportSlug: apiAppeal.reportSlug,
-    reportTitle: apiAppeal.reportTitle,
-    reportCategory: apiAppeal.reportCategory,
-    institutionName: apiAppeal.institutionName,
-    reason: (apiAppeal.reason as AppealReason) || 'other',
-    detail: apiAppeal.description || apiAppeal.detail || '',
-    status: (apiAppeal.status === 'resolved' ? 'upheld' : apiAppeal.status as AppealStatus) || 'received',
-    receivedAt: toIsoString(apiAppeal.createdAt || apiAppeal.receivedAt),
-    resolvedAt: apiAppeal.resolvedAt ? toIsoString(apiAppeal.resolvedAt) : undefined,
-    contactEmail: apiAppeal.contactEmail,
-    resolution: apiAppeal.resolution,
+    id: pickString(appeal, "id", "_id") ?? "",
+    reportId:
+      typeof appeal.reportId === "string"
+        ? appeal.reportId
+        : pickString(reportRecord, "id", "_id"),
+    caseId: pickString(appeal, "caseId") ?? pickString(reportRecord, "caseId") ?? "",
+    reportSlug:
+      pickString(appeal, "reportSlug") ??
+      pickString(reportRecord, "slug", "caseId"),
+    reportTitle: pickString(appeal, "reportTitle") ?? pickString(reportRecord, "title"),
+    reportCategory:
+      pickString(appeal, "reportCategory") ?? pickString(reportRecord, "category"),
+    institutionName:
+      pickString(appeal, "institutionName") ??
+      pickString(reportRecord, "institutionName"),
+    reason:
+      APPEAL_REASON_ALIASES[String(appeal.reason)] ??
+      pickEnum<AppealReason>(appeal.reason, APPEAL_REASONS, "other"),
+    detail: pickString(appeal, "detail", "description") ?? "",
+    status:
+      statusRaw === "resolved"
+        ? "upheld"
+        : pickEnum<AppealStatus>(statusRaw, APPEAL_STATUSES, "received"),
+    receivedAt: toIsoString(appeal.receivedAt ?? appeal.createdAt),
+    resolvedAt: toIsoString(appeal.resolvedAt ?? appeal.decidedAt) || undefined,
+    contactEmail: pickString(appeal, "contactEmail", "email"),
+    resolution: pickString(appeal, "resolution"),
   };
 }
 
-/**
- * Convert backend flag to frontend Flag type
- */
-export function adaptFlag(apiFlag: any): Flag {
+export function adaptFlag(value: unknown): Flag {
+  const flag: UnknownRecord = asRecord(value) ?? {};
+  const reportRecord = asRecord(flag.reportId);
   return {
-    id: apiFlag._id || apiFlag.id || '',
-    reportSlug: apiFlag.reportSlug || apiFlag.reportId?.slug || apiFlag.reportId?.caseId || '',
-    reportTitle: apiFlag.reportTitle || apiFlag.reportId?.title || apiFlag.reportId?.narrative?.substring(0, 60) || '',
-    reason: (apiFlag.reason as FlagReason) || 'misinformation',
-    detail: apiFlag.details || apiFlag.detail,
-    status: (apiFlag.status as 'open' | 'actioned' | 'dismissed') || 'open',
-    raisedAt: toIsoString(apiFlag.createdAt || apiFlag.raisedAt),
+    id: pickString(flag, "id", "_id") ?? "",
+    reportId:
+      typeof flag.reportId === "string"
+        ? flag.reportId
+        : pickString(reportRecord, "id", "_id"),
+    reportSlug:
+      pickString(flag, "reportSlug") ??
+      pickString(reportRecord, "slug", "caseId") ??
+      "",
+    // Never slice a title out of a narrative (unredacted PII risk).
+    reportTitle: pickString(flag, "reportTitle") ?? pickString(reportRecord, "title") ?? "",
+    reason:
+      FLAG_REASON_ALIASES[String(flag.reason)] ??
+      pickEnum<FlagReason>(flag.reason, FLAG_REASONS, "other"),
+    detail: pickString(flag, "detail", "details", "description"),
+    contactEmail: pickString(flag, "contactEmail", "email"),
+    status:
+      flag.status === "pending"
+        ? "open"
+        : flag.status === "resolved"
+          ? "actioned"
+          : pickEnum<FlagStatus>(flag.status, FLAG_STATUSES, "open"),
+    raisedAt: toIsoString(flag.raisedAt ?? flag.createdAt),
   };
 }
 
-/**
- * Convert backend user to frontend StaffUser type
- */
-export function adaptStaffUser(apiUser: any): StaffUser {
+export function adaptStaffUser(value: unknown): StaffUser {
+  const user: UnknownRecord = asRecord(value) ?? {};
   return {
-    id: apiUser._id || apiUser.id || '',
-    name: apiUser.name || '',
-    email: apiUser.email || '',
-    role: (apiUser.role as UserRole) || 'Moderator',
-    createdAt: toIsoString(apiUser.createdAt),
-    lastLoginAt: apiUser.lastLoginAt ? toIsoString(apiUser.lastLoginAt) : undefined,
+    id: pickString(user, "id", "_id") ?? "",
+    name: pickString(user, "name") ?? "",
+    email: pickString(user, "email") ?? "",
+    role: (user.role === "Admin" ? "Admin" : "Moderator") as UserRole,
+    createdAt: toIsoString(user.createdAt),
+    lastLoginAt: toIsoString(user.lastLoginAt) || undefined,
   };
 }
 
-/**
- * Convert backend audit log to frontend AuditLogEntry type
- */
-export function adaptAuditLog(apiLog: any): AuditLogEntry {
+export function adaptAuditLog(value: unknown): AuditLogEntry {
+  const log: UnknownRecord = asRecord(value) ?? {};
+  const actorRecord = asRecord(log.userId) ?? asRecord(log.actor);
+  const targetRecord = asRecord(log.target);
   return {
-    id: apiLog._id || apiLog.id || '',
+    id: pickString(log, "id", "_id") ?? "",
     actor: {
-      id: apiLog.userId?._id || apiLog.userId?.id || apiLog.actor?.id || '',
-      name: apiLog.userId?.name || apiLog.actor?.name || 'System',
-      role: (apiLog.userId?.role || apiLog.actor?.role || 'Moderator') as UserRole,
+      id: pickString(actorRecord, "id", "_id") ?? "",
+      name: pickString(actorRecord, "name") ?? "সিস্টেম",
+      role: (actorRecord?.role === "Admin" ? "Admin" : "Moderator") as UserRole,
     },
-    action: apiLog.action || '',
+    action: pickString(log, "action") ?? "",
     target: {
-      type: apiLog.targetType || apiLog.target?.type || 'report',
-      id: apiLog.targetId || apiLog.target?.id || '',
+      type: pickEnum(
+        log.targetType ?? targetRecord?.type,
+        ["report", "institution", "person", "user", "appeal", "flag"] as const,
+        "report",
+      ),
+      id: pickString(log, "targetId") ?? pickString(targetRecord, "id") ?? "",
     },
-    summary: apiLog.details || apiLog.summary || '',
-    at: toIsoString(apiLog.createdAt || apiLog.timestamp || apiLog.at),
+    summary: pickString(log, "summary", "details") ?? "",
+    at: toIsoString(log.at ?? log.createdAt ?? log.timestamp),
   };
 }
 
-/**
- * Pagination helper
- */
-export function adaptPagination(apiPagination: any) {
+export function adaptInstitutionCandidate(
+  value: unknown,
+): InstitutionCandidate | null {
+  const item = asRecord(value);
+  if (!item) return null;
+  const name = pickString(item, "name", "institutionName", "nameBn");
+  if (!name) return null;
   return {
-    total: apiPagination.total || 0,
-    page: apiPagination.page || 1,
-    pages: apiPagination.pages || 1,
-    limit: apiPagination.limit || 20,
+    name,
+    area: pickString(item, "area"),
+    institutionId: pickString(item, "institutionId", "id", "_id"),
+    slug: pickString(item, "slug", "institutionSlug"),
+    reportCount: toNonNegativeInt(item.reportCount ?? item.count),
+    caseIds: asArray(item.caseIds).filter(
+      (entry): entry is string => typeof entry === "string",
+    ),
+    latestAt: toIsoString(item.latestAt ?? item.lastReportedAt) || undefined,
+  };
+}
+
+export function adaptPersonCandidate(value: unknown): PersonCandidate | null {
+  const item = asRecord(value);
+  if (!item) return null;
+  const name = pickString(item, "name", "accusedName", "fullName");
+  if (!name) return null;
+  return {
+    name,
+    designation: pickString(item, "designation", "accusedDesignation"),
+    reportCount: toNonNegativeInt(item.reportCount ?? item.count),
+    caseIds: asArray(item.caseIds).filter(
+      (entry): entry is string => typeof entry === "string",
+    ),
+    latestAt: toIsoString(item.latestAt ?? item.lastReportedAt) || undefined,
   };
 }

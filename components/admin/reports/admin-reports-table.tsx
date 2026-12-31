@@ -59,7 +59,7 @@ export function AdminReportsTable({ reports, hasActiveFilters }: AdminReportsTab
           return (
             <div
               key={report.id}
-              className="border-2 border-border bg-card p-4 shadow-[2px_2px_0_var(--foreground)] transition-all hover:border-foreground"
+              className="border-2 border-border bg-card p-4 shadow-hard-sm transition-all hover:border-foreground"
             >
               <div className="flex items-center justify-between gap-2 border-b border-border/60 pb-2">
                 <span className="border-2 border-primary/40 bg-primary/10 px-2 py-0.5  text-xs font-bold text-primary">
@@ -73,7 +73,7 @@ export function AdminReportsTable({ reports, hasActiveFilters }: AdminReportsTab
                   {report.title || "শিরোনাম উল্লেখ করা হয়নি"}
                 </h3>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  <span className={institutionUnknown ? "font-semibold text-amber-700 dark:text-amber-300" : ""}>
+                  <span className={institutionUnknown ? "font-semibold text-warning dark:text-warning" : ""}>
                     {institutionName}
                   </span>
                   {officeName && <span> · শাখা: {officeName}</span>}
@@ -84,7 +84,7 @@ export function AdminReportsTable({ reports, hasActiveFilters }: AdminReportsTab
                 {categoryMeta && <MetaBadge meta={categoryMeta} short size="sm" />}
 
                 {report.location?.area && report.location.area !== "unknown" && (
-                  <span className="inline-flex items-center gap-1 text-[11px]">
+                  <span className="inline-flex items-center gap-1 text-[13px]">
                     <MapPin className="size-3 text-primary" />
                     <span>{areaName(report.location.area)}</span>
                   </span>
@@ -97,7 +97,7 @@ export function AdminReportsTable({ reports, hasActiveFilters }: AdminReportsTab
                 )}
 
                 {piiCount > 0 ? (
-                  <span className="inline-flex items-center gap-1 border border-destructive/50 bg-destructive/10 px-1.5 py-0.5 text-[11px] font-bold text-destructive">
+                  <span className="inline-flex items-center gap-1 border border-destructive/50 bg-destructive/10 px-1.5 py-0.5 text-[13px] font-bold text-destructive">
                     <AlertTriangle className="size-3" />
                     PII ঝুঁকি ({formatBnNumber(piiCount)})
                   </span>
@@ -105,13 +105,13 @@ export function AdminReportsTable({ reports, hasActiveFilters }: AdminReportsTab
               </div>
 
               <div className="mt-3 flex items-center justify-between border-t border-border/60 pt-2 text-xs">
-                <span className="text-[11px] text-muted-foreground">
+                <span className="text-[13px] text-muted-foreground">
                   {formatBnRelative(report.submittedAt)}
                 </span>
 
                 <Link
                   href={href}
-                  className="inline-flex items-center gap-1 border-2 border-foreground bg-primary px-3 py-1 text-xs font-bold text-foreground shadow-[2px_2px_0_var(--foreground)] transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
+                  className="inline-flex items-center gap-1 border-2 border-foreground bg-primary px-3 py-1 text-xs font-bold text-primary-foreground shadow-hard-sm transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
                 >
                   <span>রিভিউ</span>
                   <ArrowRight className="size-3" />
@@ -123,7 +123,7 @@ export function AdminReportsTable({ reports, hasActiveFilters }: AdminReportsTab
       </div>
 
       {/* Desktop Data Table (Hidden on sm and down) */}
-      <div className="hidden overflow-x-auto border-2 border-border bg-card shadow-[3px_3px_0_var(--foreground)] md:block">
+      <div className="hidden overflow-x-auto border-2 border-border bg-card shadow-hard md:block">
         <Table>
           <TableHeader>
             <TableRow className="border-b-2 border-border bg-muted/40 hover:bg-muted/40">
@@ -165,7 +165,7 @@ export function AdminReportsTable({ reports, hasActiveFilters }: AdminReportsTab
                   <TableCell className="py-3 pl-4 align-top">
                     <div className="flex flex-col gap-1">
                       <div className="flex items-center gap-2">
-                        <span className="border border-primary/40 bg-primary/10 px-1.5 py-0.5  text-[11px] font-bold text-primary">
+                        <span className="border border-primary/40 bg-primary/10 px-1.5 py-0.5  text-[13px] font-bold text-primary">
                           {formatCaseId(report.publicId)}
                         </span>
                         <Link
@@ -180,7 +180,7 @@ export function AdminReportsTable({ reports, hasActiveFilters }: AdminReportsTab
                         <span
                           className={
                             institutionUnknown
-                              ? "font-semibold text-amber-700 dark:text-amber-300"
+                              ? "font-semibold text-warning dark:text-warning"
                               : ""
                           }
                         >
@@ -225,7 +225,7 @@ export function AdminReportsTable({ reports, hasActiveFilters }: AdminReportsTab
                       </StatusBadge>
                     ) : (
                       <span className="inline-flex items-center gap-1 text-xs text-muted-foreground/80">
-                        <ShieldCheck className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+                        <ShieldCheck className="size-3.5 text-success dark:text-success" />
                         ঝুঁকি নেই
                       </span>
                     )}
@@ -246,11 +246,11 @@ export function AdminReportsTable({ reports, hasActiveFilters }: AdminReportsTab
                   <TableCell className="py-3 align-top">
                     {report.assignedTo ? (
                       <span className="inline-flex items-center gap-1 text-xs font-medium text-foreground">
-                        <UserCheck className="size-3 text-emerald-600" />
+                        <UserCheck className="size-3 text-success" />
                         {report.assignedTo.name}
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 text-[11px] font-bold text-amber-700 dark:text-amber-300">
+                      <span className="inline-flex items-center gap-1 border border-warning/40 bg-warning/10 px-1.5 py-0.5 text-[13px] font-bold text-warning dark:text-warning">
                         <UserX className="size-3" />
                         দায়িত্বহীন
                       </span>
@@ -275,7 +275,7 @@ export function AdminReportsTable({ reports, hasActiveFilters }: AdminReportsTab
                   <TableCell className="py-3 pr-4 text-right align-top">
                     <Link
                       href={href}
-                      className="inline-flex items-center gap-1 border-2 border-foreground bg-card px-2.5 py-1 text-xs font-bold text-foreground shadow-[2px_2px_0_var(--foreground)] transition-all hover:bg-primary hover:text-foreground hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
+                      className="inline-flex items-center gap-1 border-2 border-foreground bg-card px-2.5 py-1 text-xs font-bold text-foreground shadow-hard-sm transition-all hover:bg-primary hover:text-primary-foreground hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
                     >
                       <span>রিভিউ</span>
                       <ArrowRight className="size-3" />

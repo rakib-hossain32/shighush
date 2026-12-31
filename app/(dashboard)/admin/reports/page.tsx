@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ExternalLink, Info, ShieldCheck } from "lucide-react";
+import { ExternalLink, ShieldCheck } from "lucide-react";
 
 import { AccessDenied } from "@/components/admin/access-denied";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
@@ -13,8 +13,10 @@ import { Pagination } from "@/components/pagination";
 import { guard } from "@/lib/auth/dal";
 import type { ReportCategory, ReportStatus } from "@/lib/domain/enums";
 import { moderationQueueSchema, parseFilters } from "@/lib/domain/schemas";
-import { formatBnNumber } from "@/lib/format";
 import { getModerationQueue } from "@/services";
+import { DataError } from "@/components/data-state";
+import { userFacingError } from "@/services/_shared/api-error";
+import type { ModerationReport } from "@/services/_shared/types";
 import { createPageMetadata } from "@/lib/seo";
 
 export const metadata = createPageMetadata({
@@ -35,25 +37,47 @@ export default async function AdminReportsPage({ searchParams }: QueuePageProps)
 
   const raw = await searchParams;
   const filters = parseFilters(moderationQueueSchema, raw);
+  const notice = typeof raw.notice === "string" ? raw.notice : undefined;
+  const noticeText =
+    notice === "publish"
+      ? "নথিটি প্রকাশিত হয়েছে।"
+      : notice === "reject"
+        ? "অভিযোগটি প্রত্যাখ্যান করা হয়েছে।"
+        : notice === "remove"
+          ? "নথিটি পাবলিক পেজ থেকে সরানো হয়েছে।"
+          : notice === "request_info" || notice === "saved"
+            ? "সিদ্ধান্ত সংরক্ষিত হয়েছে; নথিটি পর্যালোচনায় রয়েছে।"
+            : notice === "completed"
+              ? "সিদ্ধান্ত সংরক্ষিত হয়েছে।"
+              : null;
 
   // Explicit status takes precedence over generic view
   const effectiveView = filters.status.length > 0 ? undefined : (filters.view ?? "all");
 
-  const response = await getModerationQueue({
-    page: filters.page,
-    limit: filters.limit,
-    view: effectiveView,
-    assignment: filters.assignment ?? (access.session.role === "Moderator" ? "mine" : "all"),
-    search: filters.search,
-    status: filters.status as readonly ReportStatus[],
-    category: filters.category as readonly ReportCategory[],
-    area: filters.area,
-    flaggedOnly: filters.flaggedOnly,
-    sort: filters.sort,
-  });
-
-  const reports = Array.isArray(response?.data) ? response.data : [];
-  const meta = response?.meta || { page: 1, limit: 20, total: 0, totalPages: 0 };
+  let reports: ModerationReport[] = [];
+  let meta = { page: 1, limit: 20, total: 0, totalPages: 0 };
+  let loadError: string | null = null;
+  try {
+    const response = await getModerationQueue({
+      page: filters.page,
+      limit: filters.limit,
+      view: effectiveView,
+      assignment: filters.assignment ?? (access.session.role === "Moderator" ? "mine" : "all"),
+      search: filters.search,
+      status: filters.status as readonly ReportStatus[],
+      category: filters.category as readonly ReportCategory[],
+      area: filters.area,
+      flaggedOnly: filters.flaggedOnly,
+      sort: filters.sort,
+    });
+    reports = Array.isArray(response?.data) ? response.data : [];
+    meta = response?.meta || meta;
+  } catch (error) {
+    loadError = userFacingError(
+      error,
+      "মডারেশন কিউ এখন লোড করা যাচ্ছে না। কিছুক্ষণ পরে আবার চেষ্টা করুন।",
+    );
+  }
 
   const hasActiveFilters =
     Boolean(filters.search) ||
@@ -70,7 +94,7 @@ export default async function AdminReportsPage({ searchParams }: QueuePageProps)
       <AdminPageHeader
         actions={
           <Link
-            className="inline-flex items-center gap-1.5 border-2 border-border bg-card px-3.5 py-1.5 text-xs font-bold text-foreground shadow-[2px_2px_0_var(--foreground)] transition-all hover:border-foreground hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
+            className="inline-flex items-center gap-1.5 border-2 border-border bg-card px-3.5 py-1.5 text-xs font-bold text-foreground shadow-hard-sm transition-all hover:border-foreground hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
             href="/reports"
             target="_blank"
           >
@@ -82,8 +106,18 @@ export default async function AdminReportsPage({ searchParams }: QueuePageProps)
         title="নথি ব্যবস্থাপনা"
       />
 
+      {noticeText && (
+        <div
+          className="flex items-center gap-3 border-2 border-success bg-success/10 p-3.5 text-sm font-bold text-success shadow-hard-sm"
+          role="status"
+        >
+          <ShieldCheck className="size-4 shrink-0" />
+          {noticeText}
+        </div>
+      )}
+
       {/* Moderation Guidance Banner */}
-      <div className="flex items-start gap-3 border-2 border-primary/40 bg-primary/5 p-3.5 shadow-[2px_2px_0_var(--foreground)]">
+      <div className="flex items-start gap-3 border-2 border-primary/40 bg-primary/5 p-3.5 shadow-hard-sm">
         <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" />
         <div className="text-xs leading-relaxed text-muted-foreground">
           <strong className="text-foreground font-bold">মডারেটর নির্দেশিকা:</strong>{" "}
@@ -109,10 +143,14 @@ export default async function AdminReportsPage({ searchParams }: QueuePageProps)
       />
 
       {/* Reports Table & Card View */}
-      <AdminReportsTable
-        hasActiveFilters={hasActiveFilters}
-        reports={reports}
-      />
+      {loadError ? (
+        <DataError message={loadError} title="মডারেশন কিউ লোড হয়নি" />
+      ) : (
+        <AdminReportsTable
+          hasActiveFilters={hasActiveFilters}
+          reports={reports}
+        />
+      )}
 
       {/* Pagination Controls */}
       <Pagination basePath="/admin/reports" meta={meta} params={raw} showSinglePage />

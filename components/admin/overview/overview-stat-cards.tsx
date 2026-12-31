@@ -1,6 +1,5 @@
 import Link from "next/link";
 import {
-  AlertTriangle,
   ArrowUpRight,
   Banknote,
   CheckCircle2,
@@ -100,26 +99,26 @@ export function OverviewStatCards({ stats }: { stats: DashboardStatsData }) {
           <Link
             href={card.href}
             key={card.key}
-            className={`group relative flex flex-col justify-between border-2 ${card.accentBorder} bg-card p-5 shadow-[3px_3px_0_var(--foreground)] transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none`}
+            className={`group relative flex flex-col justify-between border-2 ${card.accentBorder} bg-card p-5 shadow-hard transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none`}
           >
             <div>
               <div className="flex items-start justify-between gap-2">
-                <span className="grid size-9 shrink-0 place-items-center border border-foreground bg-muted/60 text-foreground transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+                <span className="min-h-11 min-w-11 grid size-9 shrink-0 place-items-center border border-foreground bg-muted/60 text-foreground transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
                   <Icon className="size-4" />
                 </span>
 
                 <div className="flex items-center gap-1.5">
                   {card.badge && (
                     <span
-                      className={`rounded-none border border-foreground px-2 py-0.5 text-[11px] font-bold shadow-[1px_1px_0_var(--foreground)] ${
+                      className={`border border-foreground px-2 py-0.5 text-[13px] font-bold shadow-hard-sm ${
                         card.badgeTone === "danger"
                           ? "bg-destructive text-destructive-foreground"
                           : card.badgeTone === "warning"
-                          ? "bg-amber-400 text-foreground"
+                          ? "bg-warning text-foreground"
                           : card.badgeTone === "success"
                           ? "bg-accent text-accent-foreground"
                           : card.badgeTone === "primary"
-                          ? "bg-primary text-foreground"
+                          ? "bg-primary text-primary-foreground"
                           : "bg-muted text-foreground"
                       }`}
                     >

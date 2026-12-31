@@ -9,6 +9,8 @@
 import "server-only";
 
 import { apiRequest } from "@/services/_shared/server-api-client";
+import { ApiError } from "@/services/_shared/api-error";
+import { parseDataRecord, pickString, asRecord } from "@/services/_shared/envelope";
 import type { UserRole } from "@/lib/domain/enums";
 
 type LoginResponse = {
@@ -25,11 +27,43 @@ type LoginResponse = {
  * layer inventing copy.
  */
 export async function loginRequest(email: string, password: string) {
-  const response = await apiRequest<LoginResponse>("auth/login", {
+  const payload = await apiRequest<unknown>("auth/login", {
     method: "POST",
     body: { email, password },
     revalidate: false,
   });
+  const record = parseDataRecord(payload);
+  const token = pickString(record, "token", "accessToken");
+  const userRecord = asRecord(record?.user);
+  const role = pickString(userRecord, "role");
+  if (!token || (role !== "Admin" && role !== "Moderator")) {
+    throw new ApiError({
+      status: 502,
+      message: "সার্ভার থেকে সঠিক লগইন উত্তর পাওয়া যায়নি।",
+      code: "LOGIN_RESPONSE_INVALID",
+    });
+  }
+  const result: LoginResponse["data"] = {
+    token,
+    user: {
+      id: pickString(userRecord, "id", "_id") ?? "",
+      name: pickString(userRecord, "name") ?? "",
+      email: pickString(userRecord, "email") ?? email,
+      role,
+    },
+  };
+  return result;
+}
 
-  return response.data;
+/**
+ * Revoke the staff token server-side (backend bumps tokenVersion).
+ * Best-effort: the cookie is cleared regardless, but without this call
+ * a copied token would stay valid until expiry after "logout".
+ */
+export async function logoutRequest(): Promise<void> {
+  await apiRequest<unknown>("auth/logout", {
+    method: "POST",
+    revalidate: false,
+    includeSession: true,
+  });
 }

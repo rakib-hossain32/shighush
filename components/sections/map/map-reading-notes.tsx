@@ -43,14 +43,14 @@ export function MapReadingNotes() {
           return (
             <article
               key={note.title}
-              className="flex flex-col justify-between border-2 border-border bg-card p-5 transition-all hover:border-foreground hover:shadow-[3px_3px_0_var(--foreground)] hover:-translate-y-0.5"
+              className="flex flex-col justify-between border-2 border-border bg-card p-5 transition-all hover:border-foreground hover:shadow-hard hover:-translate-y-0.5"
             >
               <div>
                 <div className="flex items-center justify-between gap-2 border-b-2 border-border pb-3">
                   <span className="grid size-8 place-items-center border-2 border-border bg-background text-primary">
                     <Icon className="size-4" />
                   </span>
-                  <span className="border border-border bg-background px-2 py-0.5  text-[10px] font-bold text-muted-foreground">
+                  <span className="border border-border bg-background px-2 py-0.5  text-xs font-bold text-muted-foreground">
                     {note.badge}
                   </span>
                 </div>
@@ -69,7 +69,7 @@ export function MapReadingNotes() {
       <div className="flex justify-end pt-2">
         <Link
           href="/methodology"
-          className="inline-flex items-center gap-1.5 border-2 border-foreground bg-background px-4 py-2 text-xs font-bold text-foreground shadow-[2px_2px_0_var(--foreground)] transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none cursor-pointer"
+          className="inline-flex items-center gap-1.5 border-2 border-foreground bg-background px-4 py-2 text-xs font-bold text-foreground shadow-hard-sm transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none cursor-pointer"
         >
           <span>তথ্য ব্যবহারের পূর্ণ পদ্ধতি পড়ুন</span>
           <ArrowUpRight className="size-3.5" />

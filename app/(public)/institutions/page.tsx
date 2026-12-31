@@ -23,6 +23,7 @@ import { institutionFilterSchema, parseFilters } from "@/lib/domain/schemas";
 import { formatBnNumber, toBnDigits } from "@/lib/format";
 import { createPageMetadata } from "@/lib/seo";
 import { getInstitutions } from "@/services";
+import { userFacingError } from "@/services/_shared/api-error";
 
 export const metadata = createPageMetadata({
   title: "প্রতিষ্ঠানভিত্তিক নাগরিক নথি",
@@ -49,14 +50,24 @@ export default async function InstitutionsPage({
   const raw = await searchParams;
   const filters = parseFilters(institutionFilterSchema, raw);
 
-  const response = await getInstitutions({
-    page: filters.page,
-    limit: 12,
-    search: filters.search,
-    category: filters.category as InstitutionCategory[],
-    area: filters.area,
-    group: filters.group,
-  });
+  let loadError: string | null = null;
+  let response: Awaited<ReturnType<typeof getInstitutions>> | null = null;
+  try {
+    response = await getInstitutions({
+      page: filters.page,
+      limit: 12,
+      search: filters.search,
+      category: filters.category as InstitutionCategory[],
+      area: filters.area,
+      group: filters.group,
+    });
+  } catch (error) {
+    console.error("Institutions list failed:", error);
+    loadError = userFacingError(
+      error,
+      "প্রতিষ্ঠানের তালিকা এখন লোড করা যাচ্ছে না। কিছুক্ষণ পরে আবার চেষ্টা করুন।",
+    );
+  }
 
   const institutions = response?.data ?? [];
   const meta = response?.meta ?? {
@@ -94,7 +105,7 @@ export default async function InstitutionsPage({
           <div className="flex items-center justify-between gap-2 border-b border-border/70 pb-2">
             <nav
               aria-label="ব্রেডক্রাম্ব"
-              className="flex items-center gap-1 text-[11px] sm:text-xs"
+              className="flex items-center gap-1 text-[13px] sm:text-xs"
             >
               <Link
                 href="/"
@@ -104,17 +115,17 @@ export default async function InstitutionsPage({
                 <span className="hidden xs:inline">হোম</span>
               </Link>
               <ChevronRight className="size-3 text-muted-foreground/60" />
-              <span className="font-bold text-foreground bg-muted px-1.5 py-0.5 text-[10px] sm:text-xs">
+              <span className="font-bold text-foreground bg-muted px-1.5 py-0.5 text-xs sm:text-xs">
                 প্রতিষ্ঠান সূচি
               </span>
             </nav>
 
             <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 border border-primary/40 bg-primary/10 px-2 py-0.5 text-[10px] sm:text-[11px] font-bold text-primary">
-                <span className="size-1.5 rounded-none bg-primary inline-block animate-pulse" />
-                <span>{formatBnNumber(meta.total)} প্রতিষ্ঠান নথিভুক্ত</span>
+              <span className="inline-flex items-center gap-1.5 border border-primary/40 bg-primary/10 px-2 py-0.5 text-xs sm:text-[13px] font-bold text-primary">
+                <span className="size-1.5 bg-primary inline-block" />
+                <span>{loadError ? "তালিকা লোড হয়নি" : `${formatBnNumber(meta.total)} প্রতিষ্ঠান নথিভুক্ত`}</span>
               </span>
-              <div className="hidden sm:inline-flex items-center gap-1 text-[10px] font-bold text-muted-foreground border border-border bg-background px-2 py-0.5">
+              <div className="hidden sm:inline-flex items-center gap-1 text-xs font-bold text-muted-foreground border border-border bg-background px-2 py-0.5">
                 <Shield className="size-3 text-primary" />
                 <span>নাগরিক রেকর্ড</span>
               </div>
@@ -124,7 +135,7 @@ export default async function InstitutionsPage({
           {/* Main Title Row: Heading & Action in single line */}
           <div className="py-2 sm:py-3 flex items-center justify-between gap-2.5">
             <div className="min-w-0 flex-1">
-              <div className="hidden sm:inline-flex items-center gap-1 border border-primary/30 bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary mb-1">
+              <div className="hidden sm:inline-flex items-center gap-1 border border-primary/30 bg-primary/10 px-2 py-0.5 text-xs font-bold text-primary mb-1">
                 <span>নাগরিক অডিট ও জবাবদিহিতা রেকর্ড</span>
               </div>
               <h1 className="font-heading text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-foreground leading-[1.2] max-md:py-4">
@@ -139,29 +150,29 @@ export default async function InstitutionsPage({
             {/* Desktop Stats + Mobile Compact Action */}
             <div className="flex items-center gap-2 shrink-0">
               <div className="hidden md:flex items-center gap-2">
-                <div className="border-2 border-foreground bg-background px-2.5 py-1 text-center shadow-[1.5px_1.5px_0_var(--foreground)]">
+                <div className="border-2 border-foreground bg-background px-2.5 py-1 text-center shadow-hard-sm">
                   <span className="block text-sm font-black text-foreground leading-none">
                     {formatBnNumber(meta.total)}
                   </span>
-                  <span className="text-[9px] text-muted-foreground font-medium">প্রতিষ্ঠান</span>
+                  <span className="text-xs text-muted-foreground font-medium">প্রতিষ্ঠান</span>
                 </div>
-                <div className="border-2 border-foreground bg-background px-2.5 py-1 text-center shadow-[1.5px_1.5px_0_var(--foreground)]">
+                <div className="border-2 border-foreground bg-background px-2.5 py-1 text-center shadow-hard-sm">
                   <span className="block text-sm font-black text-foreground leading-none">
                     {formatBnNumber(visibleReports)}
                   </span>
-                  <span className="text-[9px] text-muted-foreground font-medium">রিপোর্ট</span>
+                  <span className="text-xs text-muted-foreground font-medium">রিপোর্ট</span>
                 </div>
-                <div className="border-2 border-foreground bg-background px-2.5 py-1 text-center shadow-[1.5px_1.5px_0_var(--foreground)]">
+                <div className="border-2 border-foreground bg-background px-2.5 py-1 text-center shadow-hard-sm">
                   <span className="block text-sm font-black text-foreground leading-none">
                     {toBnDigits(meta.page)}/{toBnDigits(meta.totalPages || 1)}
                   </span>
-                  <span className="text-[9px] text-muted-foreground font-medium">পাতা</span>
+                  <span className="text-xs text-muted-foreground font-medium">পাতা</span>
                 </div>
               </div>
 
               <Link
                 href="/report/new"
-                className="inline-flex items-center gap-1 border-2 border-foreground bg-primary px-2.5 py-1.5 sm:px-3.5 sm:py-2 text-[11px] sm:text-xs font-bold text-foreground shadow-[1.5px_1.5px_0_var(--foreground)] sm:shadow-[2px_2px_0_var(--foreground)] transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-1 border-2 border-foreground bg-primary px-2.5 py-1.5 sm:px-3.5 sm:py-2 text-[13px] sm:text-xs font-bold text-primary-foreground shadow-hard-sm sm:shadow-hard-sm transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none cursor-pointer whitespace-nowrap"
               >
                 <Plus className="size-3 sm:size-3.5" />
                 <span className="sm:hidden">অভিযোগ</span>
@@ -208,13 +219,35 @@ export default async function InstitutionsPage({
             </span>
           </div>
 
-          <span className="text-[11px] text-muted-foreground hidden xs:inline">
+          <span className="text-[13px] text-muted-foreground hidden xs:inline">
             রিপোর্টের সংখ্যা অনুযায়ী সাজানো
           </span>
         </div>
 
         {/* Institution Dossier Cards Grid — 2 Columns on Mobile, 3 on Desktop */}
-        {institutions.length > 0 ? (
+        {loadError ? (
+          <Card className="border-2 border-dashed border-foreground bg-card p-6 sm:p-10 text-center shadow-hard">
+            <CardContent className="flex flex-col items-center p-0">
+              <div className="mx-auto flex size-12 items-center justify-center border-2 border-foreground bg-muted text-foreground">
+                <FileQuestion className="size-6" />
+              </div>
+              <h3 className="mt-3 font-heading text-base sm:text-lg font-black text-foreground">
+                প্রতিষ্ঠানের তালিকা এখন পাওয়া যাচ্ছে না
+              </h3>
+              <p className="mt-1 max-w-md text-xs leading-relaxed text-muted-foreground">
+                {loadError} এটি “কোনো প্রতিষ্ঠান নেই” নয় — সার্ভার থেকে তথ্য
+                আসেনি বলে তালিকা দেখানো যাচ্ছে না।
+              </p>
+              <Button
+                asChild
+                size="sm"
+                className="mt-4 border-2 border-foreground bg-primary px-3.5 text-xs font-bold text-primary-foreground shadow-hard-sm cursor-pointer"
+              >
+                <Link href="/institutions">আবার চেষ্টা করুন</Link>
+              </Button>
+            </CardContent>
+          </Card>
+        ) : institutions.length > 0 ? (
           <div className="grid grid-cols-2 gap-2 min-[480px]:gap-3 sm:gap-4 lg:grid-cols-3">
             {institutions.map((institution) => (
               <InstitutionCard institution={institution} key={institution.slug} />
@@ -222,7 +255,7 @@ export default async function InstitutionsPage({
           </div>
         ) : (
           /* Elevated Neo-Brutalist Empty State */
-          <Card className="rounded-none border-2 border-dashed border-foreground bg-card p-6 sm:p-10 text-center shadow-[3px_3px_0_var(--foreground)]">
+          <Card className="border-2 border-dashed border-foreground bg-card p-6 sm:p-10 text-center shadow-hard">
             <CardContent className="flex flex-col items-center p-0">
               <div className="mx-auto flex size-12 items-center justify-center border-2 border-foreground bg-muted text-foreground">
                 <FileQuestion className="size-6" />
@@ -241,7 +274,7 @@ export default async function InstitutionsPage({
                     asChild
                     variant="outline"
                     size="sm"
-                    className="rounded-none border-2 border-border bg-background text-xs font-bold text-foreground shadow-[1.5px_1.5px_0_var(--foreground)] cursor-pointer"
+                    className="border-2 border-border bg-background text-xs font-bold text-foreground shadow-hard-sm cursor-pointer"
                   >
                     <Link href="/institutions">
                       <FilterX className="size-3.5 mr-1" />
@@ -252,7 +285,7 @@ export default async function InstitutionsPage({
                 <Button
                   asChild
                   size="sm"
-                  className="rounded-none border-2 border-foreground bg-primary px-3.5 text-xs font-bold text-foreground shadow-[1.5px_1.5px_0_var(--foreground)] cursor-pointer"
+                  className="border-2 border-foreground bg-primary px-3.5 text-xs font-bold text-primary-foreground shadow-hard-sm cursor-pointer"
                 >
                   <Link href="/report/new">
                     <span>নতুন অভিযোগ দাখিল করুন</span>
@@ -274,7 +307,7 @@ export default async function InstitutionsPage({
         {/* Explanatory Information Note */}
         <Alert
           variant="default"
-          className="rounded-none border border-border bg-card p-3 sm:p-4 text-foreground shadow-[1.5px_1.5px_0_var(--foreground)] mt-4"
+          className="border border-border bg-card p-3 sm:p-4 text-foreground shadow-hard-sm mt-4"
         >
           <Info className="size-3.5 text-primary" />
           <AlertTitle className="font-heading font-bold text-xs sm:text-sm">

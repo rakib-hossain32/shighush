@@ -54,7 +54,7 @@ export function ReportsFilterPanel({
     (filters.search ? 1 : 0);
 
   return (
-    <div className={cn("h-fit border-2 border-border bg-card p-4 sm:p-5 shadow-[3px_3px_0_var(--foreground)]", className)}>
+    <div className={cn("h-fit border-2 border-border bg-card p-4 sm:p-5 shadow-hard", className)}>
       {/* Header */}
       <div className="flex items-center justify-between border-b-2 border-border pb-3.5">
         <div className="flex items-center gap-2">
@@ -63,7 +63,7 @@ export function ReportsFilterPanel({
             ফিল্টার
           </span>
           {activeCount > 0 && (
-            <span className="border border-primary/40 bg-primary/10 px-1.5 py-0.25  text-[10px] font-bold text-primary">
+            <span className="border border-primary/40 bg-primary/10 px-1.5 py-0.25  text-xs font-bold text-primary">
               {activeCount}
             </span>
           )}
@@ -116,7 +116,7 @@ export function ReportsFilterPanel({
                       className={cn(
                         "grid size-4 shrink-0 place-items-center border-2 transition-colors",
                         isChecked
-                          ? "border-primary bg-primary text-foreground"
+                          ? "border-primary bg-primary text-primary-foreground"
                           : "border-border bg-background"
                       )}
                     >
@@ -131,7 +131,7 @@ export function ReportsFilterPanel({
 
         <div className="pt-4">
           <button
-            className="w-full border-2 border-foreground bg-primary py-2.5 text-xs font-bold text-foreground shadow-[3px_3px_0_var(--foreground)] transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none cursor-pointer"
+            className="w-full border-2 border-foreground bg-primary py-2.5 text-xs font-bold text-primary-foreground shadow-hard transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none cursor-pointer"
             type="submit"
           >
             ফিল্টার প্রয়োগ করুন

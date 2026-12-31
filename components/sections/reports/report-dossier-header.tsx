@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "sonner";
 import { useState } from "react";
 import Link from "next/link";
 import {
@@ -71,11 +72,13 @@ export function ReportDossierHeader({ report }: { report: PublicReport }) {
       : "এলাকা উল্লেখ নেই";
   const office = officeNameBn(report.location?.officeName);
 
-  const handleCopyLink = () => {
-    if (typeof window !== "undefined") {
-      navigator.clipboard.writeText(window.location.href);
+  const handleCopyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
+    } catch {
+      toast.error("লিংক কপি করা যায়নি। ঠিকানাটি নিজে কপি করুন।");
     }
   };
 
@@ -106,7 +109,7 @@ export function ReportDossierHeader({ report }: { report: PublicReport }) {
               অভিযোগের রেকর্ড
             </Link>
             <span className="text-muted-foreground/50">/</span>
-            <span className="font-bold text-foreground bg-muted px-1.5 py-0.5 text-[10px] sm:text-xs truncate">
+            <span className="font-bold text-foreground bg-muted px-1.5 py-0.5 text-xs sm:text-xs truncate">
               {formatCaseId(report.publicId)}
             </span>
           </nav>
@@ -117,11 +120,11 @@ export function ReportDossierHeader({ report }: { report: PublicReport }) {
               variant="outline"
               size="sm"
               onClick={handleCopyLink}
-              className="h-7 px-2 rounded-none border border-foreground text-[11px] font-bold shadow-[1px_1px_0_var(--foreground)] hover:bg-muted gap-1 cursor-pointer"
+              className="h-7 px-2 border border-foreground text-[13px] font-bold shadow-hard-sm hover:bg-muted gap-1 cursor-pointer"
             >
               {copied ? (
                 <>
-                  <Check className="size-3 text-emerald-600" />
+                  <Check className="size-3 text-success" />
                   <span>কপি হয়েছে</span>
                 </>
               ) : (
@@ -137,7 +140,7 @@ export function ReportDossierHeader({ report }: { report: PublicReport }) {
               variant="outline"
               size="sm"
               onClick={handlePrint}
-              className="h-7 px-2 rounded-none border border-foreground text-[11px] font-bold shadow-[1px_1px_0_var(--foreground)] hover:bg-muted gap-1 hidden sm:inline-flex cursor-pointer"
+              className="h-7 px-2 border border-foreground text-[13px] font-bold shadow-hard-sm hover:bg-muted gap-1 hidden sm:inline-flex cursor-pointer"
             >
               <Printer className="size-3 text-foreground" />
               <span>প্রিন্ট</span>
@@ -145,7 +148,7 @@ export function ReportDossierHeader({ report }: { report: PublicReport }) {
 
             <Link
               href="/reports"
-              className="inline-flex items-center gap-1 text-[11px] font-bold text-muted-foreground hover:text-foreground transition-colors ml-1"
+              className="inline-flex items-center gap-1 text-[13px] font-bold text-muted-foreground hover:text-foreground transition-colors ml-1"
             >
               <ArrowLeft className="size-3" />
               <span>সব নথি</span>
@@ -157,7 +160,7 @@ export function ReportDossierHeader({ report }: { report: PublicReport }) {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             {/* Case ID Stamp */}
-            <span className="inline-flex items-center gap-1 border-2 border-foreground bg-background px-2 py-0.5 text-xs font-black tracking-wider text-foreground shadow-[1.5px_1.5px_0_var(--foreground)]">
+            <span className="inline-flex items-center gap-1 border-2 border-foreground bg-background px-2 py-0.5 text-xs font-black tracking-wider text-foreground shadow-hard-sm">
               <FileText className="size-3.5 text-primary shrink-0" />
               <span>নথি: {formatCaseId(report.publicId)}</span>
             </span>
@@ -165,7 +168,7 @@ export function ReportDossierHeader({ report }: { report: PublicReport }) {
             {/* Category Badge */}
             <Badge
               variant="outline"
-              className="rounded-none border border-foreground bg-primary/15 px-2 py-0.5 text-xs font-bold text-foreground"
+              className="border border-foreground bg-primary/15 px-2 py-0.5 text-xs font-bold text-foreground"
             >
               <span className="size-1.5 bg-primary inline-block mr-1.5" />
               <span>{category.label}</span>
@@ -175,17 +178,17 @@ export function ReportDossierHeader({ report }: { report: PublicReport }) {
             <Badge
               variant="outline"
               className={cn(
-                "rounded-none border px-2 py-0.5 text-xs font-bold",
+                "border px-2 py-0.5 text-xs font-bold",
                 report.verificationLevel === "official_record"
-                  ? "border-foreground bg-accent text-accent-foreground shadow-[1px_1px_0_var(--foreground)]"
+                  ? "border-foreground bg-accent text-accent-foreground shadow-hard-sm"
                   : report.verificationLevel === "corroborated" ||
                       report.verificationLevel === "evidence_attached"
-                    ? "border-emerald-700 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300"
+                    ? "border-success bg-success text-success-foreground dark:bg-success/50 dark:text-success-foreground"
                     : "border-border bg-muted/60 text-muted-foreground"
               )}
             >
               {hasEvidence ? (
-                <BadgeCheck className="size-3.5 mr-1 text-emerald-600 shrink-0" />
+                <BadgeCheck className="size-3.5 mr-1 text-success shrink-0" />
               ) : (
                 <ShieldCheck className="size-3.5 mr-1 shrink-0" />
               )}
@@ -249,7 +252,7 @@ export function ReportDossierHeader({ report }: { report: PublicReport }) {
 
           {/* Evidence Chip (if attached) */}
           {hasEvidence && (
-            <div className="inline-flex items-center gap-1 border border-emerald-600/40 bg-emerald-500/10 px-2 py-1 font-bold text-emerald-800 dark:text-emerald-300">
+            <div className="inline-flex items-center gap-1 border border-success/40 bg-success/10 px-2 py-1 font-bold text-success dark:text-success">
               <FileCheck2 className="size-3 shrink-0" />
               <span>{formatBnNumber(evidenceCount)}টি প্রমাণ সংযুক্ত</span>
             </div>

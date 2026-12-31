@@ -1,7 +1,6 @@
 import Link from "next/link";
 import {
   Building2,
-  FileCheck2,
   FileSearch,
   History,
   ShieldAlert,
@@ -83,9 +82,9 @@ export function OverviewQuickTools({ canManageUsers, canViewAudit }: { canManage
             <Link
               key={tool.href}
               href={tool.href}
-              className="group flex items-start gap-3.5 border-2 border-border bg-card p-4 shadow-[2px_2px_0_var(--foreground)] transition-all hover:border-foreground hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
+              className="group flex items-start gap-3.5 border-2 border-border bg-card p-4 shadow-hard-sm transition-all hover:border-foreground hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
             >
-              <span className="grid size-9 shrink-0 place-items-center border border-foreground bg-muted text-foreground transition-colors group-hover:bg-primary group-hover:text-foreground">
+              <span className="grid size-9 shrink-0 place-items-center border border-foreground bg-muted text-foreground transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
                 <Icon className="size-4" />
               </span>
               <div className="min-w-0 flex-1">
@@ -93,7 +92,7 @@ export function OverviewQuickTools({ canManageUsers, canViewAudit }: { canManage
                   <h3 className="truncate font-heading text-xs font-bold text-foreground group-hover:text-primary">
                     {tool.title}
                   </h3>
-                  <span className="shrink-0 rounded-none border border-border bg-muted/40 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                  <span className="shrink-0 border border-border bg-muted/40 px-1.5 py-0.5 text-xs font-medium text-muted-foreground">
                     {tool.badge}
                   </span>
                 </div>

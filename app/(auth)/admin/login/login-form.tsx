@@ -27,7 +27,7 @@ export function LoginForm({ returnTo }: { returnTo?: string }) {
   const [showPassword, setShowPassword] = useState(false);
 
   return (
-    <div className="reveal delay-2 w-full max-w-md rounded-xl border border-border bg-card p-8 shadow-sm">
+    <div className="reveal delay-2 w-full max-w-md border border-border bg-card p-8 shadow-sm">
       <div className="mb-8 text-center">
         <h2 className="mb-2 font-heading text-3xl font-bold tracking-tight text-card-foreground">
           স্বাগতম
@@ -39,7 +39,7 @@ export function LoginForm({ returnTo }: { returnTo?: string }) {
 
       {state.error && (
         <div
-          className="mb-6 rounded-md border border-destructive/20 bg-destructive/10 p-3 text-center text-sm text-destructive"
+          className="mb-6 border border-destructive/20 bg-destructive/10 p-3 text-center text-sm text-destructive"
           role="alert"
         >
           {state.error}
@@ -97,7 +97,7 @@ export function LoginForm({ returnTo }: { returnTo?: string }) {
             />
             <button
               aria-label={showPassword ? "পাসওয়ার্ড লুকান" : "পাসওয়ার্ড দেখুন"}
-              className="absolute right-3 top-3 rounded-sm text-muted-foreground transition-colors hover:text-primary focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+              className="absolute right-3 top-3 text-muted-foreground transition-colors hover:text-primary focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
               onClick={() => setShowPassword((visible) => !visible)}
               type="button"
             >
@@ -112,7 +112,7 @@ export function LoginForm({ returnTo }: { returnTo?: string }) {
         </div>
 
         <Button
-          className="h-11 w-full rounded-md bg-primary text-primary-foreground transition-all duration-300 hover:bg-primary/90"
+          className="h-11 w-full bg-primary text-primary-foreground transition-all duration-300 hover:bg-primary/90"
           disabled={isPending}
           type="submit"
         >

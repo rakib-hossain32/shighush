@@ -5,6 +5,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
 import { SITE_NAME, SITE_URL } from "@/lib/seo";
 import { IconSprite } from "@/components/ui/icon-sprite";
+import { themeInitScript } from "@/components/theme-toggle";
 
 const bangla = Hind_Siliguri({
   subsets: ["bengali"],
@@ -48,7 +49,10 @@ export const metadata: Metadata = {
 };
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="bn" className={`${bangla.variable} ${manrope.variable} ${ibmPlexMono.variable}`}>
+    <html lang="bn" suppressHydrationWarning className={`${bangla.variable} ${manrope.variable} ${ibmPlexMono.variable}`}>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
       <body className="overflow-x-hidden font-sans">
         <IconSprite />
         <TooltipProvider>{children}</TooltipProvider>

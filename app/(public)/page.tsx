@@ -11,8 +11,8 @@ import { VerificationSection } from "@/components/sections/home/verification-sec
 import { createPageMetadata } from "@/lib/seo";
 import { StatisticsSection } from "@/components/sections/home/statistics-section";
 import HeroSection from "@/components/sections/home/hero-section";
-import { getReports } from "@/services";
-import type { PublicReport } from "@/services/_shared/types";
+import { getPublicStatistics, getReports } from "@/services";
+import type { PublicReport, Statistics } from "@/services/_shared/types";
 
 export const metadata = createPageMetadata({
   title: "শিবচরের নাগরিক নথি",
@@ -22,14 +22,25 @@ export const metadata = createPageMetadata({
 });
 
 export default async function HomePage() {
-  let reports: PublicReport[] = [];
-  try {
-    const response = await getReports({ limit: 50 });
-    if (response?.data && response.data.length > 0) {
-      reports = response.data;
-    }
-  } catch (error) {
-    console.error("Failed to fetch reports for homepage:", error);
+  // One statistics payload feeds every number on the home page, so the
+  // sections can never contradict each other. A failed fetch becomes an
+  // honest error state in each section — never invented numbers.
+  const [reportsResult, statisticsResult] = await Promise.allSettled([
+    getReports({ limit: 50 }),
+    getPublicStatistics("30d"),
+  ]);
+  const reports: PublicReport[] =
+    reportsResult.status === "fulfilled" ? reportsResult.value.data : [];
+  if (reportsResult.status === "rejected") {
+    console.error("Failed to fetch reports for homepage:", reportsResult.reason);
+  }
+  const statistics: Statistics | null =
+    statisticsResult.status === "fulfilled" ? statisticsResult.value.data : null;
+  if (statisticsResult.status === "rejected") {
+    console.error(
+      "Failed to fetch statistics for homepage:",
+      statisticsResult.reason,
+    );
   }
 
   const latestReport = reports.length > 0 ? reports[0] : null;
@@ -37,15 +48,15 @@ export default async function HomePage() {
   return (
     <div className="overflow-hidden">
       <HeroSection latestReport={latestReport} reports={reports} />
-      <StatisticsSection />
+      <StatisticsSection statistics={statistics} />
       <PlatformIntroSection />
       <RecentReportsSection />
       <CategoryOverviewSection />
-      <ComparisonPreviewSection />
+      <ComparisonPreviewSection statistics={statistics} />
       <ProcessSection />
       <InstitutionPreviewSection />
       <VerificationSection />
-      <LocationSection />
+      <LocationSection statistics={statistics} />
       <FaqSection />
       <FinalCtaSection />
     </div>

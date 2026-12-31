@@ -47,7 +47,7 @@ export function CategoryPicker({ control, error }: CategoryPickerProps) {
           </span>
           <span className="sr-only">(আবশ্যক)</span>
         </span>
-        <span className="shrink-0 text-[11px] text-muted-foreground">
+        <span className="shrink-0 text-[13px] text-muted-foreground">
           একটি বেছে নিন
         </span>
       </div>
@@ -89,15 +89,15 @@ export function CategoryPicker({ control, error }: CategoryPickerProps) {
 
                   <span
                     className={cn(
-                      "flex h-full flex-col gap-1 sm:gap-1.5 rounded-none border-2 p-2 sm:p-3 transition-all",
+                      "flex h-full flex-col gap-1 sm:gap-1.5 border-2 p-2 sm:p-3 transition-all",
                       "peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring",
                       selected
-                        ? "border-foreground bg-primary/10 shadow-[2px_2px_0_var(--foreground)]"
+                        ? "border-foreground bg-primary/10 shadow-hard-sm"
                         : "border-border bg-background hover:border-foreground",
                     )}
                   >
-                    <span className="flex items-start justify-between gap-1 sm:gap-1.5">
-                      <span className="flex min-w-0 items-center gap-1 sm:gap-1.5 text-[11px] sm:text-xs font-bold text-foreground leading-tight">
+                    <span className="flex flex-wrap items-start justify-between gap-1 sm:gap-1.5">
+                      <span className="flex min-w-0 items-center gap-1 sm:gap-1.5 text-[13px] sm:text-xs font-bold text-foreground leading-tight">
                         {selected && (
                           <CheckIcon
                             aria-hidden="true"
@@ -110,7 +110,7 @@ export function CategoryPicker({ control, error }: CategoryPickerProps) {
                       </span>
                       <span
                         className={cn(
-                          "shrink-0 rounded-none border px-1 py-0.5 sm:px-1.5 text-[8px] sm:text-[9px] font-bold",
+                          "max-w-full border px-1 py-0.5 text-center text-[11px] leading-tight font-bold break-words sm:px-1.5 sm:text-xs",
                           selected
                             ? "border-foreground bg-primary text-primary-foreground"
                             : "border-border bg-card text-muted-foreground",
@@ -120,14 +120,14 @@ export function CategoryPicker({ control, error }: CategoryPickerProps) {
                       </span>
                     </span>
 
-                    <span className="text-[10px] sm:text-[11px] leading-snug sm:leading-relaxed text-muted-foreground line-clamp-2">
+                    <span className="text-xs sm:text-[13px] leading-snug sm:leading-relaxed text-muted-foreground line-clamp-2">
                       {scenario.shortHint}
                     </span>
 
                     {/* Money requirement indicator */}
                     <span
                       className={cn(
-                        "mt-auto inline-flex items-center gap-1 sm:gap-1.5 pt-0.5 sm:pt-1 text-[9px] sm:text-[10px] font-bold uppercase tracking-wider",
+                        "mt-auto inline-flex items-center gap-1 sm:gap-1.5 pt-0.5 sm:pt-1 text-xs sm:text-xs font-bold uppercase tracking-wider",
                         scenario.needsMoney
                           ? "text-primary"
                           : "text-muted-foreground",

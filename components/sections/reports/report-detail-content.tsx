@@ -21,12 +21,12 @@ export function ReportDetailContent({ report }: { report: PublicReport }) {
   const contentBlocks = hasNarrative ? narrativeBlocks : report.summary ? [report.summary] : [];
 
   return (
-    <Card className="rounded-none border-2 border-foreground bg-card shadow-[3px_3px_0_var(--foreground)]">
+    <Card className="border-2 border-foreground bg-card shadow-hard">
       {/* Dossier Section Header */}
-      <CardHeader className="border-b-2 border-foreground bg-muted/30 p-3.5 sm:p-5 rounded-none">
+      <CardHeader className="border-b-2 border-foreground bg-muted/30 p-3.5 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className="grid size-6 place-items-center border border-foreground bg-primary/20 text-primary rounded-none">
+            <span className="grid size-6 place-items-center border border-foreground bg-primary/20 text-primary">
               <FileText className="size-3.5" />
             </span>
             <div>
@@ -41,9 +41,9 @@ export function ReportDetailContent({ report }: { report: PublicReport }) {
 
           <Badge
             variant="outline"
-            className="rounded-none border-foreground/40 bg-background text-[10px] font-bold text-muted-foreground"
+            className="border-foreground/40 bg-background text-xs font-bold text-muted-foreground"
           >
-            <ShieldCheck className="size-3 text-emerald-600 mr-1" />
+            <ShieldCheck className="size-3 text-success mr-1" />
             <span>আইনগত ও নাগরিক সংরক্ষণাধীন</span>
           </Badge>
         </div>
@@ -71,7 +71,7 @@ export function ReportDetailContent({ report }: { report: PublicReport }) {
         </div>
 
         {/* Compact Industry-Standard Privacy & Civic Notice (Zero wasted space) */}
-        <div className="flex items-center gap-2 pt-2.5 border-t border-border/70 text-[11px] text-muted-foreground leading-snug">
+        <div className="flex items-center gap-2 pt-2.5 border-t border-border/70 text-[13px] text-muted-foreground leading-snug">
           <ShieldCheck className="size-3.5 text-primary shrink-0" />
           <span>
             ব্যক্তিগত গোপনীয়তা সুরক্ষায় এই নথিটি রিডাক্টেড (Redacted)। এটি নাগরিক অভিজ্ঞতার ডিজিটাল পর্যবেক্ষণ রেকর্ড; চূড়ান্ত আইনি রায় নয়।

@@ -53,7 +53,7 @@ export function AppealFilters() {
       <form
         action="/admin/appeals"
         method="GET"
-        className="flex flex-col gap-3 rounded-none border-2 border-border bg-card p-3.5 shadow-[3px_3px_0_var(--foreground)] lg:flex-row lg:items-center"
+        className="flex flex-col gap-3 border-2 border-border bg-card p-3.5 shadow-hard lg:flex-row lg:items-center"
       >
         {status !== "all" && (
           <input type="hidden" name="status" value={status} />
@@ -69,7 +69,7 @@ export function AppealFilters() {
             type="search"
             defaultValue={search}
             placeholder="Case ID বা আবেদনের বিবরণ দিয়ে খুঁজুন..."
-            className="h-9 w-full rounded-none border-2 border-border bg-background pl-9 pr-3 text-sm focus:border-foreground"
+            className="h-9 w-full border-2 border-border bg-background pl-9 pr-3 text-sm focus:border-foreground"
           />
         </label>
         <div className="flex flex-wrap items-center gap-2">
@@ -77,18 +77,18 @@ export function AppealFilters() {
             value={status}
             onValueChange={(value) => update("status", value)}
           >
-            <SelectTrigger className="h-10 min-w-40 rounded-none border-2 border-border bg-background text-xs font-bold hover:border-foreground">
+            <SelectTrigger className="h-10 min-w-40 border-2 border-border bg-background text-xs font-bold hover:border-foreground">
               <Filter className="size-3.5 text-muted-foreground" />
               <SelectValue>
                 {STATUS_LABELS[status] || STATUS_LABELS.all}
               </SelectValue>
             </SelectTrigger>
-            <SelectContent className="rounded-none border-2 border-foreground shadow-[4px_4px_0_var(--foreground)]">
+            <SelectContent className="border-2 border-foreground shadow-hard">
               {Object.entries(STATUS_LABELS).map(([value, label]) => (
                 <SelectItem
                   key={value}
                   value={value}
-                  className="rounded-none text-xs"
+                  className="text-xs"
                 >
                   {label}
                 </SelectItem>
@@ -99,17 +99,17 @@ export function AppealFilters() {
             value={reason}
             onValueChange={(value) => update("reason", value)}
           >
-            <SelectTrigger className="h-10 min-w-44 rounded-none border-2 border-border bg-background text-xs font-bold hover:border-foreground">
+            <SelectTrigger className="h-10 min-w-44 border-2 border-border bg-background text-xs font-bold hover:border-foreground">
               <SelectValue>
                 {REASON_LABELS[reason] || REASON_LABELS.all}
               </SelectValue>
             </SelectTrigger>
-            <SelectContent className="rounded-none border-2 border-foreground shadow-[4px_4px_0_var(--foreground)]">
+            <SelectContent className="border-2 border-foreground shadow-hard">
               {Object.entries(REASON_LABELS).map(([value, label]) => (
                 <SelectItem
                   key={value}
                   value={value}
-                  className="rounded-none text-xs"
+                  className="text-xs"
                 >
                   {label}
                 </SelectItem>
@@ -118,14 +118,14 @@ export function AppealFilters() {
           </Select>
           <Button
             type="submit"
-            className="h-9 rounded-none border-2 border-foreground px-4 text-xs font-bold shadow-[2px_2px_0_var(--foreground)] hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
+            className="h-9 border-2 border-foreground px-4 text-xs font-bold shadow-hard-sm hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
           >
             খুঁজুন
           </Button>
         </div>
       </form>
       {active && (
-        <div className="flex items-center justify-between gap-3 border-2 border-border bg-card px-3.5 py-2.5 text-xs shadow-[2px_2px_0_var(--foreground)]">
+        <div className="flex items-center justify-between gap-3 border-2 border-border bg-card px-3.5 py-2.5 text-xs shadow-hard-sm">
           <span className="text-muted-foreground">
             ফিল্টার করা ফলাফল দেখানো হচ্ছে
           </span>

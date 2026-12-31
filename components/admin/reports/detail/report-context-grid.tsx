@@ -5,7 +5,6 @@ import {
   Building2,
   Calendar,
   Clock,
-  Coins,
   Lock,
   MapPin,
   UserX,
@@ -30,7 +29,7 @@ export function ReportContextGrid({ report }: { report: ModerationReport }) {
       : undefined;
 
   return (
-    <div className="border-2 border-foreground bg-card shadow-[3px_3px_0_var(--foreground)]">
+    <div className="border-2 border-foreground bg-card shadow-hard">
       {/* Header */}
       <div className="border-b-2 border-foreground bg-secondary/40 px-5 py-4">
         <h2 className="font-heading text-sm font-bold text-foreground sm:text-base">
@@ -146,7 +145,7 @@ export function ReportContextGrid({ report }: { report: ModerationReport }) {
             <ul className="space-y-2.5">
               {report.accused.map((person, index) => (
                 <li
-                  className="rounded-none border border-border bg-background p-2.5 text-xs"
+                  className="border border-border bg-background p-2.5 text-xs"
                   key={`accused-${index}`}
                 >
                   <div className="font-bold text-foreground">
@@ -157,7 +156,7 @@ export function ReportContextGrid({ report }: { report: ModerationReport }) {
                     <div className="mt-1.5 flex items-center gap-1.5 text-destructive font-semibold">
                       <Lock className="size-3 shrink-0" />
                       <span>নাম: {person.nameSubmitted}</span>
-                      <span className="text-[10px] uppercase font-bold text-muted-foreground">
+                      <span className="text-xs uppercase font-bold text-muted-foreground">
                         (প্রকাশে §৭ মানুন)
                       </span>
                     </div>

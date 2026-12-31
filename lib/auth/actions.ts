@@ -4,8 +4,8 @@ import { redirect } from "next/navigation";
 
 import { createSession, destroySession } from "@/lib/auth/session";
 import { loginSchema } from "@/lib/domain/schemas";
-import { isApiError } from "@/services/_shared/api-error";
-import { loginRequest } from "@/services/auth/auth.service";
+import { isApiError, userFacingError } from "@/services/_shared/api-error";
+import { loginRequest, logoutRequest } from "@/services/auth/auth.service";
 
 /**
  * Session Server Actions.
@@ -28,8 +28,8 @@ export type LoginState = {
 function safeReturnTo(raw: FormDataEntryValue | null): string {
   const value = typeof raw === "string" ? raw : "";
   // Reject protocol-relative (`//evil.com`) and non-dashboard targets.
-  if (!value.startsWith("/admin") || value.startsWith("//")) return "/admin";
-  if (value.startsWith("/admin/login")) return "/admin";
+  if (!/^\/admin(?:[/?#]|$)/.test(value)) return "/admin";
+  if (value.includes("\\") || value.startsWith("/admin/login")) return "/admin";
   return value;
 }
 
@@ -63,9 +63,10 @@ export async function loginAction(
       const message =
         error.status === 401
           ? "ইমেইল বা পাসওয়ার্ড সঠিক নয়"
-          : error.status === 0 || error.status === 408
-            ? "সার্ভারের সঙ্গে সংযোগ করা যায়নি। আবার চেষ্টা করুন।"
-            : error.message;
+          : userFacingError(
+              error,
+              "লগইন সম্পন্ন করা যায়নি। আবার চেষ্টা করুন।",
+            );
       return { error: message, values: { email } };
     }
     return { error: "লগইন সম্পন্ন করা যায়নি। আবার চেষ্টা করুন।", values: { email } };
@@ -77,6 +78,13 @@ export async function loginAction(
 }
 
 export async function logoutAction() {
+  try {
+    await logoutRequest();
+  } catch {
+    // Backend unreachable: still clear the cookie. The token then
+    // remains valid until expiry — a known, logged degradation.
+    console.error("logout revocation failed; cookie cleared only");
+  }
   await destroySession();
   redirect("/admin/login");
 }

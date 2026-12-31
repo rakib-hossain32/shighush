@@ -10,11 +10,11 @@ export function ReportNotesTimeline({ report }: { report: ModerationReport }) {
   const timeline = report.timeline ?? [];
 
   return (
-    <div className="border-2 border-foreground bg-card shadow-[3px_3px_0_var(--foreground)]">
+    <div className="border-2 border-foreground bg-card shadow-hard">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-foreground bg-secondary/40 px-5 py-4">
         <div className="flex items-center gap-2.5">
-          <div className="grid size-8 place-items-center border border-foreground bg-primary text-foreground">
+          <div className="min-h-11 min-w-11 grid size-8 place-items-center border border-foreground bg-primary text-primary-foreground">
             <History className="size-4" />
           </div>
           <div>
@@ -48,7 +48,7 @@ export function ReportNotesTimeline({ report }: { report: ModerationReport }) {
                   <p className="leading-relaxed text-foreground whitespace-pre-wrap">
                     {note.body}
                   </p>
-                  <div className="mt-2 flex items-center justify-between border-t border-border/40 pt-2 text-[11px] text-muted-foreground">
+                  <div className="mt-2 flex items-center justify-between border-t border-border/40 pt-2 text-[13px] text-muted-foreground">
                     <span className="flex items-center gap-1 font-semibold text-foreground">
                       <User className="size-3 text-primary" />
                       {note.author}
@@ -89,7 +89,7 @@ export function ReportNotesTimeline({ report }: { report: ModerationReport }) {
                       {meta.label}
                     </div>
 
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-[13px] text-muted-foreground">
                       {formatBnDateTime(entry.at)}
                       {entry.note && (
                         <span className="block mt-0.5 text-foreground font-normal">

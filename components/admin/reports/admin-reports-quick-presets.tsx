@@ -75,10 +75,10 @@ export function AdminReportsQuickPresets({ filters, role }: AdminReportsQuickPre
           <Link
             key={preset.label}
             href={preset.href}
-            className={`inline-flex shrink-0 items-center gap-1.5 rounded-none border-2 px-3 py-1.5 text-xs font-bold transition-all ${
+            className={`inline-flex shrink-0 items-center gap-1.5 border-2 px-3 py-1.5 text-xs font-bold transition-all ${
               preset.isActive
-                ? "border-foreground bg-primary text-foreground shadow-[2px_2px_0_var(--foreground)]"
-                : "border-border bg-card text-foreground hover:border-foreground hover:shadow-[2px_2px_0_var(--foreground)] hover:-translate-y-0.5"
+                ? "border-foreground bg-primary text-primary-foreground shadow-hard-sm"
+                : "border-border bg-card text-foreground hover:border-foreground hover:shadow-hard-sm hover:-translate-y-0.5"
             }`}
           >
             <Icon className="size-3.5" />

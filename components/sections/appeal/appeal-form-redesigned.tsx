@@ -56,13 +56,13 @@ interface SubmittedAppeal {
   submittedAt: Date;
 }
 
-export function AppealFormRedesigned() {
+export function AppealFormRedesigned({ initialCaseId = "" }: { initialCaseId?: string }) {
   const [isPending, startTransition] = useTransition();
   const [submitted, setSubmitted] = useState<SubmittedAppeal | null>(null);
   const [copiedId, setCopiedId] = useState(false);
 
   // Form state
-  const [caseId, setCaseId] = useState("");
+  const [caseId, setCaseId] = useState(initialCaseId);
   const [selectedReason, setSelectedReason] = useState<AppealFormInput["reason"]>("incorrect_info");
   const [description, setDescription] = useState("");
   const [contactEmail, setContactEmail] = useState("");
@@ -136,22 +136,25 @@ export function AppealFormRedesigned() {
     setSelectedReason("incorrect_info");
   };
 
-  const copyAppealId = () => {
-    if (submitted?.appealId) {
-      navigator.clipboard.writeText(submitted.appealId);
+  const copyAppealId = async () => {
+    if (!submitted?.appealId) return;
+    try {
+      await navigator.clipboard.writeText(submitted.appealId);
       setCopiedId(true);
       toast.success("Appeal ID কপি হয়েছে");
       setTimeout(() => setCopiedId(false), 2000);
+    } catch {
+      toast.error("কপি করা যায়নি। আইডিটি নিজে লিখে রাখুন।");
     }
   };
 
   // Success state
   if (submitted) {
     return (
-      <div className="border-2 border-emerald-600 bg-emerald-50 dark:bg-emerald-950/30 p-6 sm:p-8 shadow-[4px_4px_0_var(--foreground)]">
+      <div className="border-2 border-success bg-success dark:bg-success/30 p-6 sm:p-8 shadow-hard">
         <div className="text-center space-y-5">
           {/* Success Icon */}
-          <div className="mx-auto grid size-16 place-items-center border-2 border-emerald-600 bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 shadow-[3px_3px_0_rgba(0,0,0,0.1)]">
+          <div className="mx-auto grid size-16 place-items-center border-2 border-success bg-success dark:bg-success/50 text-success-foreground dark:text-success-foreground shadow-[3px_3px_0_rgba(0,0,0,0.1)]">
             <CheckCircle2 className="size-9" />
           </div>
 
@@ -164,7 +167,7 @@ export function AppealFormRedesigned() {
               আপনার আপিল আমাদের মডারেশন টিমের কাছে পাঠানো হয়েছে।
               {selectedReason === "privacy_risk" && (
                 <span className="block mt-1 font-semibold text-primary">
-                  গোপনীয়তা সংক্রান্ত আপিল ২৪-৪৮ ঘণ্টার মধ্যে অগ্রাধিকার ভিত্তিতে পর্যালোচনা করা হবে।
+                  গোপনীয়তা সংক্রান্ত আপিল অগ্রাধিকার ভিত্তিতে পর্যালোচনা করা হয়।
                 </span>
               )}
             </p>
@@ -204,7 +207,7 @@ export function AppealFormRedesigned() {
               </div>
               <div>
                 <span className="block text-muted-foreground font-medium">স্ট্যাটাস</span>
-                <span className="inline-block mt-0.5 border border-primary/40 bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary">
+                <span className="inline-block mt-0.5 border border-primary/40 bg-primary/10 px-2 py-0.5 text-xs font-bold text-primary">
                   {submitted.status === "received" ? "গৃহীত" : submitted.status}
                 </span>
               </div>
@@ -215,8 +218,8 @@ export function AppealFormRedesigned() {
           <div className="flex items-start gap-2 border border-border/60 bg-muted/30 p-3 text-xs text-left">
             <Shield className="size-4 text-primary shrink-0 mt-0.5" />
             <p className="text-muted-foreground leading-relaxed">
-              এই আপিলটি সম্পূর্ণ গোপনীয় এবং ওয়েবসাইটে প্রকাশ্যে দেখানো হবে না। পর্যালোচনা সম্পন্ন হলে
-              {contactEmail && " আপনার প্রদত্ত ইমেইলে"} জানানো হবে।
+              এই আপিলটি ওয়েবসাইটে প্রকাশ্যে দেখানো হবে না। আপিলের Case ID
+              সংরক্ষণ করে রাখুন — সিদ্ধান্ত জানতে এটি প্রয়োজন হতে পারে।
             </p>
           </div>
 
@@ -224,7 +227,7 @@ export function AppealFormRedesigned() {
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
             <button
               onClick={handleReset}
-              className="inline-flex items-center gap-2 border-2 border-foreground bg-background px-5 py-2.5 text-xs font-bold text-foreground shadow-[3px_3px_0_var(--foreground)] transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
+              className="inline-flex items-center gap-2 border-2 border-foreground bg-background px-5 py-2.5 text-xs font-bold text-foreground shadow-hard transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
             >
               আরেকটি আপিল জমা দিন
             </button>
@@ -236,7 +239,7 @@ export function AppealFormRedesigned() {
 
   // Form state
   return (
-    <form onSubmit={handleSubmit} className="border-2 border-border bg-card shadow-[4px_4px_0_var(--foreground)]">
+    <form onSubmit={handleSubmit} className="border-2 border-border bg-card shadow-hard">
       {/* Form Header */}
       <div className="border-b-2 border-border bg-muted/30 p-5 sm:p-6">
         <div className="flex items-start justify-between gap-4">
@@ -245,7 +248,7 @@ export function AppealFormRedesigned() {
               <FileText className="size-5" />
             </span>
             <div>
-              <span className="font-mono text-[10px] font-bold tracking-wider uppercase text-primary">
+              <span className="font-mono text-xs font-bold tracking-wider uppercase text-primary">
                 APPEAL & CORRECTION REQUEST
               </span>
               <h2 className="text-xl sm:text-2xl font-black font-heading mt-0.5 text-foreground">
@@ -253,7 +256,7 @@ export function AppealFormRedesigned() {
               </h2>
             </div>
           </div>
-          <span className="shrink-0 border border-primary/40 bg-primary/10 px-2.5 py-1 text-[10px] font-bold text-primary whitespace-nowrap">
+          <span className="shrink-0 border border-primary/40 bg-primary/10 px-2.5 py-1 text-xs font-bold text-primary whitespace-nowrap">
             গোপন পর্যালোচনা
           </span>
         </div>
@@ -284,12 +287,12 @@ export function AppealFormRedesigned() {
               disabled={isPending}
             />
             {errors.caseId && (
-              <p className="flex items-center gap-1.5 text-[11px] text-destructive">
+              <p className="flex items-center gap-1.5 text-[13px] text-destructive">
                 <AlertCircle className="size-3" />
                 {errors.caseId}
               </p>
             )}
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-[13px] text-muted-foreground">
               রিপোর্টের শিরোনামের উপরে প্রদর্শিত শনাক্তকারী নম্বর।
             </p>
           </div>
@@ -312,13 +315,13 @@ export function AppealFormRedesigned() {
               disabled={isPending}
             />
             {errors.contactEmail && (
-              <p className="flex items-center gap-1.5 text-[11px] text-destructive">
+              <p className="flex items-center gap-1.5 text-[13px] text-destructive">
                 <AlertCircle className="size-3" />
                 {errors.contactEmail}
               </p>
             )}
-            <p className="text-[11px] text-muted-foreground">
-              এটি কোনো নথির সঙ্গে প্রকাশ্যে সংযুক্ত হবে না।
+            <p className="text-[13px] text-muted-foreground">
+              ইমেইল সংরক্ষিত থাকবে এবং প্রকাশ্যে দেখানো হবে না। ইমেইল সেবা চালু থাকলে সিদ্ধান্তের খবর এই ঠিকানায় পাঠানো হবে; না থাকলে Case ID দিয়ে খোঁজ নিতে হবে।
             </p>
           </div>
         </div>
@@ -343,7 +346,7 @@ export function AppealFormRedesigned() {
               >
                 {/* Priority Badge */}
                 {reason.priority && (
-                  <span className="absolute -top-2 -right-2 border-2 border-destructive bg-destructive text-white px-2 py-0.5 text-[9px] font-bold shadow-[2px_2px_0_rgba(0,0,0,0.2)]">
+                  <span className="absolute -top-2 -right-2 border-2 border-destructive bg-destructive text-destructive-foreground px-2 py-0.5 text-xs font-bold shadow-[2px_2px_0_rgba(0,0,0,0.2)]">
                     জরুরি
                   </span>
                 )}
@@ -353,15 +356,15 @@ export function AppealFormRedesigned() {
                     <span className="text-2xl mt-0.5">{reason.icon}</span>
                     <div>
                       <span className="block text-sm font-bold text-foreground">{reason.label}</span>
-                      <span className="block text-[11px] text-muted-foreground mt-0.5 leading-relaxed">
+                      <span className="block text-[13px] text-muted-foreground mt-0.5 leading-relaxed">
                         {reason.description}
                       </span>
                     </div>
                   </div>
                   <span
-                    className={`shrink-0 border px-2 py-0.5 text-[9px] font-bold transition-colors ${
+                    className={`shrink-0 border px-2 py-0.5 text-xs font-bold transition-colors ${
                       selectedReason === reason.id
-                        ? "border-primary bg-primary text-white"
+                        ? "border-primary bg-primary text-primary-foreground"
                         : "border-border bg-card text-muted-foreground"
                     }`}
                   >
@@ -372,7 +375,7 @@ export function AppealFormRedesigned() {
                 {/* Checkmark */}
                 {selectedReason === reason.id && (
                   <div className="absolute bottom-3 right-3">
-                    <div className="grid size-5 place-items-center border border-primary bg-primary text-white">
+                    <div className="grid size-5 place-items-center border border-primary bg-primary text-primary-foreground">
                       <CheckCircle2 className="size-3.5" />
                     </div>
                   </div>
@@ -388,7 +391,7 @@ export function AppealFormRedesigned() {
             <label htmlFor="description" className="text-xs font-bold uppercase tracking-wider text-foreground">
               বিস্তারিত বিবরণ ও সংশোধন প্রস্তাব <span className="text-destructive">*</span>
             </label>
-            <span className={`text-[11px] tabular-nums ${description.length > 2000 ? "text-destructive font-bold" : "text-muted-foreground"}`}>
+            <span className={`text-[13px] tabular-nums ${description.length > 2000 ? "text-destructive font-bold" : "text-muted-foreground"}`}>
               {description.length} / 2000
             </span>
           </div>
@@ -405,12 +408,12 @@ export function AppealFormRedesigned() {
             disabled={isPending}
           />
           {errors.description && (
-            <p className="flex items-center gap-1.5 text-[11px] text-destructive">
+            <p className="flex items-center gap-1.5 text-[13px] text-destructive">
               <AlertCircle className="size-3" />
               {errors.description}
             </p>
           )}
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-[13px] text-muted-foreground">
             প্রমাণপত্র বা দাপ্তরিক আদেশের কোনো লিংক থাকলে বিবরণের ভেতরে উল্লেখ করতে পারেন।
           </p>
         </div>
@@ -425,7 +428,7 @@ export function AppealFormRedesigned() {
               setAgreed(e.target.checked);
               setErrors((prev) => ({ ...prev, agreed: "" }));
             }}
-            className="mt-1 size-4 rounded-none border-2 border-border cursor-pointer accent-primary"
+            className="mt-1 size-4 border-2 border-border cursor-pointer accent-primary"
             disabled={isPending}
           />
           <label htmlFor="agreed" className="text-xs leading-relaxed text-foreground cursor-pointer font-medium flex-1">
@@ -434,7 +437,7 @@ export function AppealFormRedesigned() {
           </label>
         </div>
         {errors.agreed && (
-          <p className="flex items-center gap-1.5 text-[11px] text-destructive -mt-3">
+          <p className="flex items-center gap-1.5 text-[13px] text-destructive -mt-3">
             <AlertCircle className="size-3" />
             {errors.agreed}
           </p>
@@ -451,7 +454,7 @@ export function AppealFormRedesigned() {
         <button
           type="submit"
           disabled={isPending || !agreed}
-          className="inline-flex items-center gap-2 border-2 border-foreground bg-primary px-6 py-2.5 text-xs font-bold text-foreground shadow-[3px_3px_0_var(--foreground)] transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-x-0 disabled:hover:translate-y-0 disabled:hover:shadow-[3px_3px_0_var(--foreground)]"
+          className="inline-flex items-center gap-2 border-2 border-foreground bg-primary px-6 py-2.5 text-xs font-bold text-primary-foreground shadow-hard transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-x-0 disabled:hover:translate-y-0 disabled:hover:shadow-hard"
         >
           {isPending ? (
             <>

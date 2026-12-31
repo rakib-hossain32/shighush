@@ -18,7 +18,7 @@ import { redirect } from "next/navigation";
 import { verifyJwt, type SessionClaims } from "@/lib/auth/jwt";
 import { readSessionToken } from "@/lib/auth/session";
 import { can, type Capability } from "@/lib/auth/permissions";
-import { getUsers, type StaffUser } from "@/services";
+import { getCurrentStaffUser, type StaffUser } from "@/services";
 
 export type Session = {
   userId: string;
@@ -110,38 +110,30 @@ export async function assertCapability(
 }
 
 /**
- * The staff record for the current session.
- *
- * Reads from fixtures today; in Phase 2 this becomes a call to the API's `/auth/me`.
- * Either way it returns a narrow projection — never a whole user document, so a password
- * hash cannot ride along into a Client Component.
+ * The staff record for the current session, from `GET auth/me`.
+ * Works for Moderators too (the old implementation listed all users,
+ * which Moderators cannot read, and fabricated a placeholder identity).
+ * If the backend is unreachable the role proven by the token is shown
+ * rather than logging the user out mid-task.
  */
 export const getCurrentUser = cache(async (): Promise<StaffUser | null> => {
   const session = await getSession();
   if (!session) return null;
 
   try {
-    const response = await getUsers({ limit: 100 });
-    // Check if response has data array
-    if (response.data && Array.isArray(response.data)) {
-      const found = response.data.find((user) => user.id === session.userId);
-      if (found) return found;
-    }
+    const user = await getCurrentStaffUser();
+    if (user.id) return user;
   } catch (error) {
-    // Silently fail if user doesn't have permission to fetch users
-    // This can happen for Moderators who can't access user list
-    if (process.env.NODE_ENV === 'development') {
-      console.warn('Failed to fetch users (possibly insufficient permissions):', error);
+    if (process.env.NODE_ENV === "development") {
+      console.warn("Failed to load current user from auth/me:", error);
     }
   }
 
-  // A valid token for a user we cannot load: show the role we can prove from the token
-  // rather than logging them out mid-task.
   return {
     id: session.userId,
     name: session.role === "Admin" ? "অ্যাডমিন" : "মডারেটর",
     email: "",
     role: session.role,
-    createdAt: new Date(0).toISOString(),
+    createdAt: "",
   };
 });

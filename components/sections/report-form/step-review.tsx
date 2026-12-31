@@ -26,6 +26,7 @@ import {
 } from "@/lib/domain/enums";
 import { cn } from "@/lib/utils";
 import { officeNameBn } from "@/lib/domain/office-name";
+import { formatEvidenceSize } from "@/lib/evidence/evidence-file";
 
 import { FieldError } from "./field";
 import { useReportForm } from "./form-context";
@@ -43,7 +44,7 @@ function SummaryRow({
 }) {
   return (
     <div className="border-b border-border/60 pb-2">
-      <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+      <span className="text-[13px] font-bold uppercase tracking-wider text-muted-foreground">
         {label}
       </span>
       <p
@@ -72,11 +73,11 @@ function SummaryGroup({
   return (
     <section className="space-y-2.5">
       <div className="flex items-center justify-between gap-2 border-b-2 border-border pb-1.5">
-        <h5 className="text-[11px] font-bold uppercase tracking-wider text-foreground">
+        <h5 className="text-[13px] font-bold uppercase tracking-wider text-foreground">
           {title}
         </h5>
         <button
-          className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-none border border-border bg-background px-1.5 py-0.5 text-[10px] font-bold text-muted-foreground transition-colors hover:border-foreground hover:text-foreground"
+          className="inline-flex shrink-0 cursor-pointer items-center gap-1 border border-border bg-background px-1.5 py-0.5 text-xs font-bold text-muted-foreground transition-colors hover:border-foreground hover:text-foreground"
           onClick={() => goToStep(step)}
           type="button"
         >
@@ -91,7 +92,7 @@ function SummaryGroup({
 }
 
 export function StepReview() {
-  const { form, selectedCategory, scenario } = useReportForm();
+  const { form, selectedCategory, scenario, evidenceFiles } = useReportForm();
   const {
     register,
     control,
@@ -119,10 +120,10 @@ export function StepReview() {
   return (
     <div className="space-y-6">
       {/* Summary */}
-      <div className="rounded-none border-2 border-foreground bg-card p-4 shadow-[4px_4px_0_var(--foreground)] sm:p-5">
+      <div className="border-2 border-foreground bg-card p-4 shadow-hard sm:p-5">
         <div className="mb-4 flex flex-col gap-2 border-b-2 border-border pb-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-2">
-            <span className="grid size-7 shrink-0 place-items-center rounded-none border-2 border-foreground bg-primary text-primary-foreground">
+            <span className="grid size-7 shrink-0 place-items-center border-2 border-foreground bg-primary text-primary-foreground">
               <ShieldCheckIcon aria-hidden="true" className="size-4" />
             </span>
             <h4 className="text-xs font-bold uppercase tracking-wider text-foreground">
@@ -132,14 +133,14 @@ export function StepReview() {
           <div className="flex flex-wrap items-center gap-2">
             {scenario && (
               <Badge
-                className="rounded-none border-primary/40 bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary"
+                className="border-primary/40 bg-primary/10 px-2 py-0.5 text-xs font-bold text-primary"
                 variant="outline"
               >
                 {scenario.badge}
               </Badge>
             )}
             <Badge
-              className="rounded-none border-foreground bg-background px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-foreground"
+              className="border-foreground bg-background px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-foreground"
               variant="outline"
             >
               চূড়ান্ত যাচাই
@@ -198,7 +199,7 @@ export function StepReview() {
                       </span>
                     )}
                     {officialFee !== undefined ? (
-                      <span className="ml-1 text-[11px] font-normal text-muted-foreground">
+                      <span className="ml-1 text-[13px] font-normal text-muted-foreground">
                         [সরকারি ফি: ৳{officialFee.toLocaleString("bn-BD")}]
                       </span>
                     ) : null}
@@ -239,18 +240,51 @@ export function StepReview() {
           </SummaryGroup>
         </div>
 
+        {/* Evidence chosen in step 3 — uploaded after submission */}
+        <div className="mt-5 border-t-2 border-border pt-3">
+          <span className="text-[13px] font-bold tracking-wider text-muted-foreground uppercase">
+            সংযুক্ত প্রমাণ ({evidenceFiles.length.toLocaleString("bn-BD")}টি)
+          </span>
+          {evidenceFiles.length === 0 ? (
+            <p className="mt-1 text-xs text-muted-foreground">
+              কোনো প্রমাণ ফাইল বেছে নেওয়া হয়নি। প্রমাণ ছাড়াও অভিযোগ জমা
+              দেওয়া যায়।
+            </p>
+          ) : (
+            <ul className="mt-2 space-y-1.5">
+              {evidenceFiles.map((file) => (
+                <li
+                  className="flex items-center justify-between gap-3 border border-border bg-muted/20 px-2.5 py-1.5 text-xs"
+                  key={`${file.name}-${file.size}`}
+                >
+                  <span className="min-w-0 truncate font-medium text-foreground">
+                    {file.name}
+                  </span>
+                  <span className="shrink-0 text-muted-foreground tabular-nums">
+                    {formatEvidenceSize(file.size)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="mt-1.5 text-[13px] text-muted-foreground">
+            জমা দেওয়ার পর ফাইলগুলো আপলোড হবে; প্রতিটি ফাইলের অবস্থা
+            সফলতার পাতায় দেখা যাবে।
+          </p>
+        </div>
+
         {/* Narrative preview */}
         {narrative && (
           <div className="mt-5 border-t-2 border-border pt-3">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+              <span className="text-[13px] font-bold uppercase tracking-wider text-muted-foreground">
                 বিবরণ পূর্বরূপ
               </span>
-              <span className="text-[10px] text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 {narrative.length.toLocaleString("bn-BD")} অক্ষর
               </span>
             </div>
-            <p className="mt-1 line-clamp-4 rounded-none border border-border bg-muted/20 p-2.5 text-xs leading-relaxed text-foreground/90">
+            <p className="mt-1 line-clamp-4 border border-border bg-muted/20 p-2.5 text-xs leading-relaxed text-foreground/90">
               {narrative}
             </p>
           </div>
@@ -258,7 +292,7 @@ export function StepReview() {
       </div>
 
       {/* Anonymous inbox */}
-      <div className="rounded-none border-2 border-border bg-background p-4 shadow-[2px_2px_0_var(--foreground)]">
+      <div className="border-2 border-border bg-background p-4 shadow-hard-sm">
         <label
           className="flex cursor-pointer items-start gap-3"
           htmlFor="enableAnonymousInbox"
@@ -269,7 +303,7 @@ export function StepReview() {
             render={({ field }) => (
               <Checkbox
                 checked={!!field.value}
-                className="mt-0.5 rounded-none border-2 border-foreground"
+                className="mt-0.5 border-2 border-foreground"
                 id="enableAnonymousInbox"
                 onChange={(e) =>
                   field.onChange((e.target as HTMLInputElement).checked)
@@ -284,7 +318,7 @@ export function StepReview() {
             >
               গোপন Inbox চালু রাখুন
             </Label>
-            <span className="block text-[11px] leading-relaxed text-muted-foreground">
+            <span className="block text-[13px] leading-relaxed text-muted-foreground">
               মডারেটর আপনার পরিচয় না জেনেই অতিরিক্ত তথ্য বা প্রমাণের জন্য যোগাযোগ করতে পারবেন।
             </span>
           </span>
@@ -292,7 +326,7 @@ export function StepReview() {
       </div>
 
       {/* Mandatory consents */}
-      <div className="space-y-4 rounded-none border-2 border-foreground bg-background p-4 shadow-[2px_2px_0_var(--foreground)] sm:p-5">
+      <div className="space-y-4 border-2 border-foreground bg-background p-4 shadow-hard-sm sm:p-5">
         <div className="flex items-center gap-2 border-b-2 border-border pb-2.5">
           <CheckCircle2Icon aria-hidden="true" className="size-4 shrink-0 text-primary" />
           <p className="text-xs font-bold uppercase tracking-wider text-foreground">
@@ -312,7 +346,7 @@ export function StepReview() {
                 <Checkbox
                   aria-invalid={!!errors.truthAcknowledged}
                   checked={!!field.value}
-                  className="mt-0.5 rounded-none border-2 border-foreground"
+                  className="mt-0.5 border-2 border-foreground"
                   id="truthAcknowledgedInput"
                   onChange={(e) =>
                     field.onChange((e.target as HTMLInputElement).checked)
@@ -345,7 +379,7 @@ export function StepReview() {
                 <Checkbox
                   aria-invalid={!!errors.policyAcknowledged}
                   checked={!!field.value}
-                  className="mt-0.5 rounded-none border-2 border-foreground"
+                  className="mt-0.5 border-2 border-foreground"
                   id="policyAcknowledgedInput"
                   onChange={(e) =>
                     field.onChange((e.target as HTMLInputElement).checked)

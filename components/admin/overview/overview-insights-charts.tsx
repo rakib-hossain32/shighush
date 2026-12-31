@@ -39,7 +39,7 @@ export function OverviewInsightsCharts({
       {/* Row 1: Area + Institution */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Area Distribution */}
-        <div className="border-2 border-foreground bg-card p-5 shadow-[3px_3px_0_var(--foreground)] flex flex-col justify-between">
+        <div className="border-2 border-foreground bg-card p-5 shadow-hard flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between border-b border-border pb-3 mb-4">
               <div className="flex items-center gap-2">
@@ -76,7 +76,7 @@ export function OverviewInsightsCharts({
                             {areaName(item.area)}
                           </span>
                           {catMeta && (
-                            <span className="shrink-0 rounded-none border border-border bg-muted/40 px-1.5 py-0.5 text-[9px] font-medium text-muted-foreground">
+                            <span className="shrink-0 border border-border bg-muted/40 px-1.5 py-0.5 text-xs font-medium text-muted-foreground">
                               {catMeta.short}
                             </span>
                           )}
@@ -101,13 +101,13 @@ export function OverviewInsightsCharts({
             </div>
           </div>
 
-          <p className="mt-4 border-t border-border pt-3 text-[11px] text-muted-foreground">
+          <p className="mt-4 border-t border-border pt-3 text-[13px] text-muted-foreground">
             * কোন এলাকায় সবচেয়ে বেশি দুর্নীতির অভিযোগ এসেছে তার ভৌগলিক বণ্টন।
           </p>
         </div>
 
         {/* Institution Distribution */}
-        <div className="border-2 border-foreground bg-card p-5 shadow-[3px_3px_0_var(--foreground)] flex flex-col justify-between">
+        <div className="border-2 border-foreground bg-card p-5 shadow-hard flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between border-b border-border pb-3 mb-4">
               <div className="flex items-center gap-2">
@@ -147,12 +147,12 @@ export function OverviewInsightsCharts({
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       {item.totalAmount && item.totalAmount > 0 && (
-                        <span className="inline-flex items-center gap-1 border border-border bg-muted/40 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                        <span className="inline-flex items-center gap-1 border border-border bg-muted/40 px-1.5 py-0.5 text-xs font-medium text-muted-foreground">
                           <Banknote className="size-3" />
                           {formatBnCurrency(item.totalAmount)}
                         </span>
                       )}
-                      <span className="rounded-none border border-foreground bg-primary px-2 py-0.5 text-[10px] font-bold text-foreground shadow-[1px_1px_0_var(--foreground)]">
+                      <span className="border border-foreground bg-primary px-2 py-0.5 text-xs font-bold text-primary-foreground shadow-hard-sm">
                         {formatBnNumber(item.count)}টি
                       </span>
                     </div>
@@ -162,7 +162,7 @@ export function OverviewInsightsCharts({
             </div>
           </div>
 
-          <p className="mt-4 border-t border-border pt-3 text-[11px] text-muted-foreground">
+          <p className="mt-4 border-t border-border pt-3 text-[13px] text-muted-foreground">
             * সবচেয়ে বেশি অভিযোগপ্রাপ্ত শীর্ষ প্রতিষ্ঠান ও সংশ্লিষ্ট অর্থের পরিমাণ।
           </p>
         </div>
@@ -171,7 +171,7 @@ export function OverviewInsightsCharts({
       {/* Row 2: Accused + Service */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Accused Persons */}
-        <div className="border-2 border-foreground bg-card p-5 shadow-[3px_3px_0_var(--foreground)] flex flex-col justify-between">
+        <div className="border-2 border-foreground bg-card p-5 shadow-hard flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between border-b border-border pb-3 mb-4">
               <div className="flex items-center gap-2">
@@ -207,23 +207,23 @@ export function OverviewInsightsCharts({
                               {item.name}
                             </span>
                             {catMeta && (
-                              <span className="rounded-none border border-border bg-muted/40 px-1 py-0.2 text-[9px] font-medium text-muted-foreground">
+                              <span className="border border-border bg-muted/40 px-1 py-0.2 text-xs font-medium text-muted-foreground">
                                 {catMeta.short}
                               </span>
                             )}
                           </div>
-                          <p className="text-[11px] text-muted-foreground">
+                          <p className="text-[13px] text-muted-foreground">
                             {item.designation}
                             {item.institution ? ` — ${item.institution}` : ""}
                           </p>
                         </div>
                         <div className="flex items-center gap-1.5 shrink-0">
                           {item.totalAmount && item.totalAmount > 0 && (
-                            <span className="text-[10px]   text-muted-foreground">
+                            <span className="text-xs   text-muted-foreground">
                               {formatBnCurrency(item.totalAmount)}
                             </span>
                           )}
-                          <span className="rounded-none border border-foreground bg-destructive/10 px-1.5 py-0.5 text-[10px] font-bold text-destructive">
+                          <span className="border border-foreground bg-destructive/10 px-1.5 py-0.5 text-xs font-bold text-destructive">
                             {formatBnNumber(item.count)}টি
                           </span>
                         </div>
@@ -235,13 +235,13 @@ export function OverviewInsightsCharts({
             </div>
           </div>
 
-          <p className="mt-4 border-t border-border pt-3 text-[11px] text-muted-foreground">
+          <p className="mt-4 border-t border-border pt-3 text-[13px] text-muted-foreground">
             * নাগরিকদের প্রদত্ত তথ্যের ভিত্তিতে — চূড়ান্ত যাচাই নয়।
           </p>
         </div>
 
         {/* Service Breakdown */}
-        <div className="border-2 border-foreground bg-card p-5 shadow-[3px_3px_0_var(--foreground)] flex flex-col justify-between">
+        <div className="border-2 border-foreground bg-card p-5 shadow-hard flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between border-b border-border pb-3 mb-4">
               <div className="flex items-center gap-2">
@@ -278,12 +278,12 @@ export function OverviewInsightsCharts({
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
                         {item.totalAmount && item.totalAmount > 0 && (
-                          <span className="inline-flex items-center gap-1 border border-border bg-muted/40 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                          <span className="inline-flex items-center gap-1 border border-border bg-muted/40 px-1.5 py-0.5 text-xs font-medium text-muted-foreground">
                             <Banknote className="size-3" />
                             {formatBnCurrency(item.totalAmount)}
                           </span>
                         )}
-                        <span className="rounded-none border border-foreground bg-muted px-2 py-0.5 text-[10px] font-bold text-foreground">
+                        <span className="border border-foreground bg-muted px-2 py-0.5 text-xs font-bold text-foreground">
                           {formatBnNumber(item.count)}টি ({toBnDigits(percentage)}%)
                         </span>
                       </div>
@@ -294,7 +294,7 @@ export function OverviewInsightsCharts({
             </div>
           </div>
 
-          <p className="mt-4 border-t border-border pt-3 text-[11px] text-muted-foreground">
+          <p className="mt-4 border-t border-border pt-3 text-[13px] text-muted-foreground">
             * কোন ধরনের সেবা নিতে গিয়ে সবচেয়ে বেশি অনিয়মের শিকার হয়েছেন নাগরিকরা।
           </p>
         </div>

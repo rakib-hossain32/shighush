@@ -1,6 +1,10 @@
 import { AccessDenied } from "@/components/admin/access-denied";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { CreateUserDialog } from "@/components/admin/create-user-dialog";
+import { SectionError } from "@/components/admin/section-state";
+import { UserRoleSelect } from "@/components/admin/user-role-select";
+import { Pagination } from "@/components/pagination";
+import { userFacingError } from "@/services/_shared/api-error";
 import {
   CellStack,
   DataTable,
@@ -20,7 +24,11 @@ export const metadata = createPageMetadata({
   index: false,
 });
 
-export default async function AdminUsersPage() {
+export default async function AdminUsersPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const access = await guard("user:read", "/admin/users");
   if (!access.allowed) {
     return (
@@ -29,8 +37,21 @@ export default async function AdminUsersPage() {
   }
 
   const mayWrite = can(access.session.role, "user:write");
-  const response = await getUsers({ page: 1, limit: 50 });
-  const users = Array.isArray(response.data) ? response.data : [];
+  const raw = await searchParams;
+  const page = Math.max(1, Number(raw.page) || 1);
+  let users: StaffUser[] = [];
+  let meta = { page, limit: 20, total: 0, totalPages: 1 };
+  let loadError: string | undefined;
+  try {
+    const response = await getUsers({ page, limit: 20 });
+    users = response.data;
+    meta = response.meta;
+  } catch (error) {
+    loadError = userFacingError(
+      error,
+      "স্টাফ তালিকা এখন লোড করা যাচ্ছে না। কিছুক্ষণ পরে আবার চেষ্টা করুন।",
+    );
+  }
 
   const columns: Array<Column<StaffUser>> = [
     {
@@ -42,7 +63,12 @@ export default async function AdminUsersPage() {
     {
       key: "role",
       header: "ভূমিকা",
-      cell: (user) => <MetaBadge meta={USER_ROLE_META[user.role]} size="sm" />,
+      cell: (user) =>
+        mayWrite && user.id !== access.session.userId ? (
+          <UserRoleSelect userId={user.id} value={user.role} />
+        ) : (
+          <MetaBadge meta={USER_ROLE_META[user.role]} size="sm" />
+        ),
     },
     {
       key: "capabilities",
@@ -87,12 +113,18 @@ export default async function AdminUsersPage() {
         title="ব্যবহারকারী"
       />
 
+      {loadError && <SectionError message={loadError} title="স্টাফ তালিকা লোড হয়নি" />}
+
       <DataTable
         columns={columns}
-        empty={{ title: "কোনো স্টাফ অ্যাকাউন্ট নেই" }}
+        empty={{
+          title: loadError ? "তালিকা পাওয়া যায়নি" : "কোনো স্টাফ অ্যাকাউন্ট নেই",
+        }}
         rowKey={(user) => user.id}
         rows={users}
       />
+
+      <Pagination basePath="/admin/users" meta={meta} params={raw} />
 
       <p className="text-xs leading-6 text-muted-foreground">
         মনে রাখুন: অভিযোগ জমা দিতে কোনো অ্যাকাউন্ট লাগে না। এখানে শুধু

@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
+
+import { beginTrackingAction } from "@/app/(public)/track/actions";
 import {
   ArrowRight,
   Eye,
@@ -13,7 +14,7 @@ import {
 } from "lucide-react";
 
 export function TrackAccessForm() {
-  const router = useRouter();
+  const [, startTransition] = useTransition();
   const [caseId, setCaseId] = useState("");
   const [secretToken, setSecretToken] = useState("");
   const [showToken, setShowToken] = useState(false);
@@ -39,30 +40,47 @@ export function TrackAccessForm() {
     setError(null);
     setIsLoading(true);
 
-    const targetSlug = encodeURIComponent(cleanId);
-    router.push(`/track/${targetSlug}?token=${encodeURIComponent(cleanToken)}`);
+    // The token goes to a Server Action and into an httpOnly cookie.
+    // It is never placed in the URL.
+    startTransition(async () => {
+      try {
+        const result = await beginTrackingAction({
+          caseId: cleanId,
+          token: cleanToken,
+        });
+        if (result?.error) {
+          setError(result.error);
+          setIsLoading(false);
+        }
+      } catch {
+        setError(
+          "ট্র্যাকিং শুরু করা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।",
+        );
+        setIsLoading(false);
+      }
+    });
   };
 
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1.8fr)_minmax(280px,1.2fr)]">
       {/* Main Form Vault Card (Neo-Brutalist Dossier) */}
-      <div className="border-2 border-border bg-card p-5 sm:p-7 shadow-[4px_4px_0_var(--foreground)]">
+      <div className="border-2 border-border bg-card p-5 sm:p-7 shadow-hard">
         <div className="flex items-center justify-between gap-3 border-b-2 border-border pb-5">
           <div className="flex items-center gap-3">
             <span className="grid size-11 place-items-center border-2 border-border bg-background text-primary">
               <KeyRound className="size-5" />
             </span>
             <div>
-              <span className="font-mono text-[10px] font-bold tracking-wider uppercase text-primary">
-                ENCRYPTED ACCESS PORTAL
+              <span className="font-mono text-xs font-bold tracking-wider uppercase text-primary">
+                PRIVATE ACCESS PORTAL
               </span>
               <h2 className="text-xl font-bold font-heading mt-0.5 text-foreground">
                 গোপন নথির বর্তমান অবস্থা দেখুন
               </h2>
             </div>
           </div>
-          <span className="hidden sm:inline-flex border border-emerald-600/30 bg-emerald-500/10 px-2.5 py-1  text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
-            এনক্রিপ্টেড
+          <span className="hidden sm:inline-flex border border-success/30 bg-success/10 px-2.5 py-1  text-xs font-bold text-success dark:text-success">
+            টোকেন-সুরক্ষিত
           </span>
         </div>
 
@@ -86,7 +104,7 @@ export function TrackAccessForm() {
               >
                 <span className="font-mono">Case ID</span> / ট্র্যাকিং নম্বর
               </label>
-              <span className="text-[11px] text-muted-foreground ">
+              <span className="text-[13px] text-muted-foreground ">
                 যেমন: শি-xxxx
               </span>
             </div>
@@ -100,7 +118,7 @@ export function TrackAccessForm() {
               autoComplete="off"
               required
             />
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-[13px] text-muted-foreground">
               রিপোর্ট জমা দেওয়ার সময় স্ক্রিনে এবং স্লিপে এই আইডিটি প্রদর্শিত
               হয়েছিল।
             </p>
@@ -114,7 +132,7 @@ export function TrackAccessForm() {
               >
                 <span className="font-mono">Secret Token</span> (গোপন চাবি)
               </label>
-              <span className="text-[11px] text-muted-foreground ">
+              <span className="text-[13px] text-muted-foreground ">
                 এককালীন টোকেন
               </span>
             </div>
@@ -134,7 +152,7 @@ export function TrackAccessForm() {
                 type="button"
                 onClick={() => setShowToken(!showToken)}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
-                aria-label={showToken ? "Hide token" : "Show token"}
+                aria-label={showToken ? "টোকেন লুকান" : "টোকেন দেখুন"}
               >
                 {showToken ? (
                   <EyeOff className="size-4" />
@@ -143,7 +161,7 @@ export function TrackAccessForm() {
                 )}
               </button>
             </div>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-[13px] text-muted-foreground">
               এই টোকেনটি আপনার পাসওয়ার্ডের মতোই গোপন। এটি কখনো কারো সাথে শেয়ার
               করবেন না।
             </p>
@@ -152,13 +170,13 @@ export function TrackAccessForm() {
           <div className="flex flex-wrap items-center justify-between gap-4 border-t-2 border-border pt-5 mt-6">
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground ">
               <ShieldCheck className="size-4 text-primary" />
-              <span>জিরো-লগ ট্র্যাকিং সুরক্ষিত</span>
+              <span>টোকেন URL-এ যায় না — নিরাপদ কুকিতে থাকে</span>
             </div>
 
             <button
               type="submit"
               disabled={isLoading}
-              className="inline-flex items-center gap-2 border-2 border-foreground bg-primary px-6 py-2.5 text-xs font-bold text-foreground shadow-[3px_3px_0_var(--foreground)] transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-2 border-2 border-foreground bg-primary px-6 py-2.5 text-xs font-bold text-primary-foreground shadow-hard transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none cursor-pointer disabled:opacity-50"
             >
               {isLoading ? (
                 <span>যাচাই হচ্ছে...</span>
@@ -175,7 +193,7 @@ export function TrackAccessForm() {
 
       {/* Security Aside Banner */}
       <div className="space-y-4">
-        <div className="border-2 border-border bg-card p-5 shadow-[3px_3px_0_var(--foreground)]">
+        <div className="border-2 border-border bg-card p-5 shadow-hard">
           <div className="flex items-center gap-2 text-primary border-b-2 border-border pb-3">
             <LockKeyhole className="size-4.5" />
             <span className="font-mono text-xs font-bold uppercase tracking-wider">
@@ -191,7 +209,7 @@ export function TrackAccessForm() {
             রিসেটের মাধ্যমে উদ্ধার করা সম্ভব নয়।
           </p>
           <div className="mt-3.5 border border-border bg-background p-3 space-y-1 text-xs">
-            <span className="font-bold block text-[11px] text-primary ">
+            <span className="font-bold block text-[13px] text-primary ">
               পরামর্শ:
             </span>
             <p className="text-muted-foreground text-xs leading-relaxed">
@@ -212,7 +230,7 @@ export function TrackAccessForm() {
           <div className="pt-2">
             <a
               href="/report/new"
-              className="inline-flex w-full items-center justify-center gap-2 border-2 border-foreground bg-background px-4 py-2 text-xs font-bold text-foreground shadow-[2px_2px_0_var(--foreground)] transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
+              className="inline-flex w-full items-center justify-center gap-2 border-2 border-foreground bg-background px-4 py-2 text-xs font-bold text-foreground shadow-hard-sm transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
             >
               <span>নতুন অভিযোগ শুরু করুন</span>
               <ArrowRight className="size-3.5" />

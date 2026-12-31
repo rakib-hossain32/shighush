@@ -4,7 +4,7 @@ import { ShieldCheck } from "lucide-react";
 import { PageFrame } from "@/components/page-frame";
 import { ProcessGuide } from "@/components/sections/report-form/process-guide";
 import { ReportSubmissionForm } from "@/components/sections/report-form/report-submission-form";
-import { SafetyRail, SafetyStrip, TrackingCard } from "@/components/sections/report-form/safety-rail";
+import { SafetyRail, TrackingCard } from "@/components/sections/report-form/safety-rail";
 import { createPageMetadata } from "@/lib/seo";
 
 export const metadata = createPageMetadata({
@@ -18,14 +18,14 @@ export const metadata = createPageMetadata({
 export default function NewReportPage() {
   return (
     <PageFrame
-      badgeText="এনক্রিপ্টেড ও পরিচয়-মুক্ত"
+      badgeText="নাম ছাড়াই অভিযোগ"
       breadcrumbs={[{ label: "অভিযোগ জমা দিন" }]}
-      copy="পরিচয় সম্পূর্ণ গোপন রেখে ঘটনার বস্তুনিষ্ঠ তথ্য দিন। নিজের বা অন্য কারও ব্যক্তিগত ফোন নম্বর বা NID লিখবেন না।"
+      copy="নাম বা অ্যাকাউন্ট ছাড়াই ঘটনার বস্তুনিষ্ঠ তথ্য দিন। নিজের বা অন্য কারও ব্যক্তিগত ফোন নম্বর বা NID লিখবেন না।"
       eyebrow="নিরাপদ অভিযোগ ফরম"
       title="নাগরিক অভিযোগ জমা দিন"
       action={
         <Link
-          className="inline-flex cursor-pointer items-center gap-1.5 border-2 border-foreground bg-primary px-3.5 py-1.5 text-xs font-bold text-foreground shadow-[2px_2px_0_var(--foreground)] transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
+          className="inline-flex cursor-pointer items-center gap-1.5 border-2 border-foreground bg-primary px-3.5 py-1.5 text-xs font-bold text-primary-foreground shadow-hard-sm transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
           href="/safety"
         >
           <ShieldCheck aria-hidden="true" className="size-3.5" />

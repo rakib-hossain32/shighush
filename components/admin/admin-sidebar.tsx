@@ -89,7 +89,7 @@ export function AdminSidebar({
           <ShieldCheckIcon className="size-6 text-primary" />
           <span className="flex min-w-0 flex-col">
             <span className="truncate text-base font-bold tracking-tight">শিঘুষ</span>
-            <span className="truncate text-[10px] text-muted-foreground">
+            <span className="truncate text-xs text-muted-foreground">
               {USER_ROLE_META[role].label} প্যানেল
             </span>
           </span>

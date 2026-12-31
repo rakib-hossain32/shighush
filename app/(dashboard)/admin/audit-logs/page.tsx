@@ -1,4 +1,7 @@
 import { AccessDenied } from "@/components/admin/access-denied";
+import { SectionError } from "@/components/admin/section-state";
+import { Pagination } from "@/components/pagination";
+import { userFacingError } from "@/services/_shared/api-error";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import {
   CellStack,
@@ -32,9 +35,20 @@ const ACTION_LABEL: Record<
   "user.role_change": { label: "ভূমিকা পরিবর্তন", tone: "danger" },
   "institution.create": { label: "প্রতিষ্ঠান যোগ", tone: "info" },
   "person.publish_name": { label: "ব্যক্তির নাম প্রকাশ", tone: "danger" },
+  "institution.update": { label: "প্রতিষ্ঠান হালনাগাদ", tone: "info" },
+  "institution.delete": { label: "প্রতিষ্ঠান মোছা", tone: "danger" },
+  "institution.response": { label: "প্রতিষ্ঠানের জবাব", tone: "success" },
+  "appeal.decision": { label: "আপিলের সিদ্ধান্ত", tone: "warning" },
+  "flag.decision": { label: "ফ্ল্যাগের সিদ্ধান্ত", tone: "warning" },
+  "evidence.verify": { label: "প্রমাণ যাচাই", tone: "success" },
+  "evidence.delete": { label: "প্রমাণ মোছা", tone: "danger" },
 };
 
-export default async function AdminAuditLogPage() {
+export default async function AdminAuditLogPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const access = await guard("audit:read", "/admin/audit-logs");
   if (!access.allowed) {
     return (
@@ -42,8 +56,21 @@ export default async function AdminAuditLogPage() {
     );
   }
 
-  const response = await getAuditLogs({ page: 1, limit: 100 });
-  const entries = response.data;
+  const raw = await searchParams;
+  const page = Math.max(1, Number(raw.page) || 1);
+  let entries: AuditLogEntry[] = [];
+  let meta = { page, limit: 50, total: 0, totalPages: 1 };
+  let loadError: string | undefined;
+  try {
+    const response = await getAuditLogs({ page, limit: 50 });
+    entries = response.data;
+    meta = response.meta;
+  } catch (error) {
+    loadError = userFacingError(
+      error,
+      "অডিট লগ এখন লোড করা যাচ্ছে না। কিছুক্ষণ পরে আবার চেষ্টা করুন।",
+    );
+  }
 
   const columns: Array<Column<AuditLogEntry>> = [
     {
@@ -102,12 +129,20 @@ export default async function AdminAuditLogPage() {
         title="অডিট লগ"
       />
 
+      {loadError && <SectionError message={loadError} title="অডিট লগ লোড হয়নি" />}
+
       <DataTable
         columns={columns}
-        empty={{ title: "এখনো কোনো কার্যক্রম রেকর্ড হয়নি" }}
+        empty={{
+          title: loadError
+            ? "লগ পাওয়া যায়নি"
+            : "এখনো কোনো কার্যক্রম রেকর্ড হয়নি",
+        }}
         rowKey={(entry) => entry.id}
         rows={entries}
       />
+
+      <Pagination basePath="/admin/audit-logs" meta={meta} params={raw} />
     </>
   );
 }

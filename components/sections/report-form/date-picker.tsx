@@ -92,14 +92,14 @@ export function DatePicker({
       </PopoverTrigger>
       <PopoverContent
         align="start"
-        className="w-auto p-0 rounded-none border-2 border-foreground bg-card shadow-[4px_4px_0_var(--foreground)]"
+        className="w-auto p-0 border-2 border-foreground bg-card shadow-hard"
       >
         <Calendar
           mode="single"
           selected={selectedDate}
           onSelect={handleSelect}
           disabled={(date) => date > new Date() || date < new Date("1971-01-01")}
-          className="rounded-none bg-background p-3"
+          className="bg-background p-3"
         />
       </PopoverContent>
     </Popover>

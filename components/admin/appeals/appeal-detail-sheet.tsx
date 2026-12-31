@@ -39,7 +39,7 @@ export function AppealDetailSheet({
   const reportHref = appealReportHref(appeal);
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="data-[side=right]:w-full data-[side=right]:sm:max-w-2xl gap-0 overflow-hidden rounded-none border-l-2 border-foreground">
+      <SheetContent className="data-[side=right]:w-full data-[side=right]:sm:max-w-2xl gap-0 overflow-hidden border-l-2 border-foreground">
         <SheetHeader className="border-b-2 border-border bg-muted/40 px-5 py-5 pr-14">
           <SheetTitle className="text-lg font-bold">আপিল পর্যালোচনা</SheetTitle>
           <SheetDescription className="break-all font-mono text-xs">
@@ -52,7 +52,7 @@ export function AppealDetailSheet({
             <MetaBadge meta={APPEAL_REASON_META[appeal.reason]} />
           </div>
           {appeal.reason === "privacy_risk" && isAppealPending(appeal) && (
-            <Alert className="rounded-none border-2" variant="destructive">
+            <Alert className="border-2" variant="destructive">
               <ShieldAlert />
               <AlertTitle>গোপনীয়তার ঝুঁকি</AlertTitle>
               <AlertDescription>
@@ -95,7 +95,7 @@ export function AppealDetailSheet({
             {reportHref && (
               <Button
                 asChild
-                className="rounded-none border-2 border-foreground shadow-[2px_2px_0_var(--foreground)] hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
+                className="border-2 border-foreground shadow-hard-sm hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
                 variant="outline"
               >
                 <Link

@@ -20,7 +20,6 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import {
-  MONEY_TYPE_META,
   REPORT_CATEGORY_META,
   VERIFICATION_LEVEL_META,
 } from "@/lib/domain/enums";
@@ -72,18 +71,18 @@ export function ReportDetailSidebar({ report }: { report: PublicReport }) {
   return (
     <aside className="space-y-4 lg:sticky lg:top-20">
       {/* 1. Official Dossier Ledger Card — Balanced Key-Value Rows (No Empty Dead Space) */}
-      <Card className="rounded-none border-2 border-foreground bg-card shadow-[3px_3px_0_var(--foreground)]">
-        <CardHeader className="border-b-2 border-foreground bg-muted/40 p-3 sm:p-4 rounded-none">
+      <Card className="border-2 border-foreground bg-card shadow-hard">
+        <CardHeader className="border-b-2 border-foreground bg-muted/40 p-3 sm:p-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <span className="grid size-5.5 place-items-center border border-foreground bg-primary/20 text-primary rounded-none">
+              <span className="grid size-5.5 place-items-center border border-foreground bg-primary/20 text-primary">
                 <FileText className="size-3.5" />
               </span>
               <CardTitle className="font-heading text-sm sm:text-base font-black text-foreground">
                 নথি সারসংক্ষেপ ও রেকর্ড
               </CardTitle>
             </div>
-            <span className="text-[11px] font-mono font-black text-foreground bg-background border border-foreground px-1.5 py-0.5 shadow-[0.5px_0.5px_0_var(--foreground)]">
+            <span className="text-[13px] font-mono font-black text-foreground bg-background border border-foreground px-1.5 py-0.5 shadow-hard-sm">
               {formatCaseId(report.publicId)}
             </span>
           </div>
@@ -95,12 +94,12 @@ export function ReportDetailSidebar({ report }: { report: PublicReport }) {
             <Badge
               variant="outline"
               className={cn(
-                "rounded-none border px-2 py-0.5 text-[11px] font-bold shrink-0",
+                "border px-2 py-0.5 text-[13px] font-bold shrink-0",
                 report.verificationLevel === "official_record"
-                  ? "border-foreground bg-accent text-accent-foreground shadow-[0.5px_0.5px_0_var(--foreground)]"
+                  ? "border-foreground bg-accent text-accent-foreground shadow-hard-sm"
                   : report.verificationLevel === "corroborated" ||
                       report.verificationLevel === "evidence_attached"
-                    ? "border-emerald-700 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300"
+                    ? "border-success bg-success text-success-foreground dark:bg-success/50 dark:text-success-foreground"
                     : "border-border bg-muted/60 text-muted-foreground"
               )}
             >
@@ -145,7 +144,7 @@ export function ReportDetailSidebar({ report }: { report: PublicReport }) {
                 </span>
               )}
               {office && (
-                <span className="block text-[11px] text-muted-foreground mt-0.5">
+                <span className="block text-[13px] text-muted-foreground mt-0.5">
                   শাখা: {office}
                 </span>
               )}
@@ -174,7 +173,7 @@ export function ReportDetailSidebar({ report }: { report: PublicReport }) {
                   </span>
                 )}
                 {report.reportedPerson.name && report.reportedPerson.designation && (
-                  <span className="block text-[11px] text-muted-foreground mt-0.5">
+                  <span className="block text-[13px] text-muted-foreground mt-0.5">
                     পদবি: {report.reportedPerson.designation}
                   </span>
                 )}
@@ -186,7 +185,7 @@ export function ReportDetailSidebar({ report }: { report: PublicReport }) {
           <MetaRow icon={<MapPin className="size-3.5 text-primary" />} label="ঘটনাস্থল">
             <div className="text-right">
               <span className="font-bold text-foreground">{areaLabel}</span>
-              <span className="block text-[10px] text-muted-foreground">
+              <span className="block text-xs text-muted-foreground">
                 শিবচর, মাদারীপুর
               </span>
             </div>
@@ -206,7 +205,7 @@ export function ReportDetailSidebar({ report }: { report: PublicReport }) {
               </div>
 
               {money?.officialFee !== undefined && (
-                <div className="bg-destructive/5 border border-destructive/20 p-2 space-y-1 text-[11px]">
+                <div className="bg-destructive/5 border border-destructive/20 p-2 space-y-1 text-[13px]">
                   <div className="flex items-center justify-between text-muted-foreground">
                     <span>সরকারি নির্ধারিত ফি:</span>
                     <span className="font-bold text-foreground">{formatBnCurrency(money.officialFee)}</span>

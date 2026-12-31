@@ -37,7 +37,7 @@ export function InstitutionReportAnalysis({
   ) as Array<[keyof typeof VERIFICATION_LEVEL_META, number]>;
 
   return (
-    <Card className="rounded-none border-2 border-foreground bg-card p-0 shadow-[3px_3px_0_var(--foreground)] ring-0">
+    <Card className="border-2 border-foreground bg-card p-0 shadow-hard ring-0">
       <CardHeader className="flex flex-row items-center justify-between gap-3 border-b-2 border-foreground bg-muted/40 p-4 sm:px-6 sm:py-3.5">
         <div>
           <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-primary">
@@ -51,7 +51,7 @@ export function InstitutionReportAnalysis({
 
         <Badge
           variant="outline"
-          className="rounded-none border-2 border-foreground bg-background px-2.5 py-1 text-xs font-black text-foreground shadow-[1px_1px_0_var(--foreground)]"
+          className="border-2 border-foreground bg-background px-2.5 py-1 text-xs font-black text-foreground shadow-hard-sm"
         >
           <span>পরিসংখ্যান চিত্র</span>
         </Badge>
@@ -117,7 +117,7 @@ export function InstitutionReportAnalysis({
                         </div>
                         <Badge
                           variant="secondary"
-                          className="rounded-none border border-foreground px-2 py-0.5 text-xs font-bold text-foreground"
+                          className="border border-foreground px-2 py-0.5 text-xs font-bold text-foreground"
                         >
                           {formatBnNumber(count)}
                         </Badge>
@@ -135,7 +135,7 @@ export function InstitutionReportAnalysis({
         )}
 
         <div className="border-t border-border pt-3">
-          <p className="text-[11px] leading-relaxed text-muted-foreground">
+          <p className="text-[13px] leading-relaxed text-muted-foreground">
             * একই ঘটনার একাধিক রিপোর্টকে স্বতন্ত্র প্রমাণ হিসেবে গণ্য করা হয় না; তথ্যের
             সত্যতা নিশ্চিত করার জন্য প্রমাণপত্র ও স্বতন্ত্র যাচাই-স্তর আলাদা করে মূল্যায়ন করা হয়।
           </p>

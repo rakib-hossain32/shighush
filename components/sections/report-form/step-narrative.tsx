@@ -48,9 +48,9 @@ export function StepNarrative() {
   return (
     <div className="space-y-6">
       {/* Scenario-specific writing guidance */}
-      <div className="rounded-none border-2 border-primary/40 bg-primary/10 p-3.5 shadow-[2px_2px_0_var(--foreground)] sm:p-4">
+      <div className="border-2 border-primary/40 bg-primary/10 p-3.5 shadow-hard-sm sm:p-4">
         <div className="flex items-start gap-3">
-          <span className="grid size-8 shrink-0 place-items-center rounded-none border-2 border-primary/30 bg-background text-primary sm:size-9">
+          <span className="grid size-8 shrink-0 place-items-center border-2 border-primary/30 bg-background text-primary sm:size-9">
             <ShieldCheckIcon aria-hidden="true" className="size-4" />
           </span>
           <div className="min-w-0 space-y-2 text-xs">
@@ -104,7 +104,7 @@ export function StepNarrative() {
             <span
               aria-hidden="true"
               className={cn(
-                "shrink-0 text-[11px] tabular-nums",
+                "shrink-0 text-[13px] tabular-nums",
                 nearLimit ? "font-bold text-destructive" : "text-muted-foreground",
               )}
             >
@@ -156,7 +156,7 @@ export function StepNarrative() {
       {/* PII warnings */}
       {piiFindings.length > 0 && (
         <div
-          className="rounded-none border-2 border-destructive bg-destructive/10 p-3.5 shadow-[2px_2px_0_var(--foreground)] sm:p-4"
+          className="border-2 border-destructive bg-destructive/10 p-3.5 shadow-hard-sm sm:p-4"
           role="alert"
         >
           <div className="flex items-start gap-3">
@@ -184,7 +184,7 @@ export function StepNarrative() {
                   </li>
                 ))}
               </ul>
-              <p className="mt-2.5 text-[11px] leading-relaxed text-muted-foreground">
+              <p className="mt-2.5 text-[13px] leading-relaxed text-muted-foreground">
                 ব্যক্তিগত নিরাপত্তা রক্ষার্থে মডারেটর এগুলো মুছে দেন। আপনি নিজেই আগেই এই
                 তথ্যগুলো বাদ দিলে রিপোর্টটি দ্রুত যাচাই ও গৃহীত হবে।
               </p>

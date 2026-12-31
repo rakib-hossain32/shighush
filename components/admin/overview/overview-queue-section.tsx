@@ -5,19 +5,16 @@ import Link from "next/link";
 import {
   AlertTriangle,
   ArrowRight,
-  Banknote,
   CheckCircle2,
   Clock,
-  ExternalLink,
   Eye,
-  FileText,
   Inbox,
   ShieldAlert,
   UserCheck,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { MetaBadge, StatusBadge } from "@/components/ui/status-badge";
+import { MetaBadge} from "@/components/ui/status-badge";
 import { REPORT_CATEGORY_META, REPORT_STATUS_META } from "@/lib/domain/enums";
 import { areaName } from "@/lib/domain/geo";
 import { formatBnCurrency, formatBnNumber, formatBnRelative, formatCaseId } from "@/lib/format";
@@ -86,7 +83,7 @@ export function OverviewQueueSection({
   const currentTabData = tabs.find((t) => t.id === activeTab) || tabs[0];
 
   return (
-    <div className="border-2 border-foreground bg-card shadow-[4px_4px_0_var(--foreground)]">
+    <div className="border-2 border-foreground bg-card shadow-hard">
       {/* Header with Tab Switcher */}
       <div className="flex flex-col border-b-2 border-foreground p-5 lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
@@ -107,17 +104,17 @@ export function OverviewQueueSection({
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => setActiveTab(tab.id as any)}
+                onClick={() => setActiveTab(tab.id)}
                 className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold transition-all cursor-pointer ${
                   isSelected
-                    ? "border border-foreground bg-primary text-foreground shadow-[1px_1px_0_var(--foreground)]"
+                    ? "border border-foreground bg-primary text-primary-foreground shadow-hard-sm"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
                 <Icon className="size-3.5" />
                 <span>{tab.label}</span>
                 <span
-                  className={`ml-1 rounded-none px-1.5 py-0.2 text-[10px] ${
+                  className={`ml-1 px-1.5 py-0.2 text-xs ${
                     isSelected
                       ? "bg-foreground text-background "
                       : "bg-muted text-muted-foreground"
@@ -175,7 +172,7 @@ export function OverviewQueueSection({
                     )}
 
                     {piiCount > 0 && (
-                      <span className="inline-flex items-center gap-1 border border-destructive bg-destructive/10 px-1.5 py-0.5 text-[10px] font-bold text-destructive">
+                      <span className="inline-flex items-center gap-1 border border-destructive bg-destructive/10 px-1.5 py-0.5 text-xs font-bold text-destructive">
                         <AlertTriangle className="size-3" />
                         {formatBnNumber(piiCount)}টি সতর্কতা
                       </span>
@@ -183,7 +180,7 @@ export function OverviewQueueSection({
 
                     {report.assignedTo ? (
                       <span
-                        className={`inline-flex items-center gap-1 border px-1.5 py-0.5 text-[10px] font-medium ${
+                        className={`inline-flex items-center gap-1 border px-1.5 py-0.5 text-xs font-medium ${
                           isAssignedToMe
                             ? "border-accent bg-accent/20 text-foreground font-bold"
                             : "border-border bg-muted/60 text-muted-foreground"
@@ -193,7 +190,7 @@ export function OverviewQueueSection({
                         {report.assignedTo.name}
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 border border-border/80 bg-muted/40 px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                      <span className="inline-flex items-center gap-1 border border-border/80 bg-muted/40 px-1.5 py-0.5 text-xs text-muted-foreground">
                         দায়িত্ব বরাদ্দ নেই
                       </span>
                     )}
@@ -233,7 +230,7 @@ export function OverviewQueueSection({
                   <Button
                     asChild
                     size="sm"
-                    className="h-8 rounded-none border-2 border-foreground bg-primary px-3 text-xs font-bold text-foreground shadow-[2px_2px_0_var(--foreground)] transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
+                    className="h-8 border-2 border-foreground bg-primary px-3 text-xs font-bold text-primary-foreground shadow-hard-sm transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
                   >
                     <Link href={`/admin/reports/${report.id}`}>
                       <Eye className="size-3.5" />

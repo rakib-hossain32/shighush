@@ -21,14 +21,14 @@ import { cn } from "@/lib/utils";
  */
 
 const alertVariants = cva(
-  "relative w-full rounded-lg border p-4 [&>svg+div]:translate-y-[-3px] [&>svg]:absolute [&>svg]:left-4 [&>svg]:top-4 [&>svg]:size-5 [&>svg~*]:pl-8",
+  "relative w-full rounded-none border p-4 [&>svg+div]:translate-y-[-3px] [&>svg]:absolute [&>svg]:left-4 [&>svg]:top-4 [&>svg]:size-5 [&>svg~*]:pl-8",
   {
     variants: {
       variant: {
         default: "border-border bg-card text-foreground",
         info: "border-primary/50 bg-primary/10 text-primary [&>svg]:text-primary",
-        success: "border-green-500/50 bg-green-500/10 text-green-700 dark:text-green-400 [&>svg]:text-green-600 dark:[&>svg]:text-green-500",
-        warning: "border-yellow-500/50 bg-yellow-500/10 text-yellow-800 dark:text-yellow-400 [&>svg]:text-yellow-600 dark:[&>svg]:text-yellow-500",
+        success: "border-success/50 bg-success/10 text-success dark:text-success [&>svg]:text-success dark:[&>svg]:text-success",
+        warning: "border-warning/50 bg-warning/10 text-warning dark:text-warning [&>svg]:text-warning dark:[&>svg]:text-warning",
         destructive:
           "border-destructive/50 bg-destructive/10 text-destructive [&>svg]:text-destructive",
       },

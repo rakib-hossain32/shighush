@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CheckSquare, Info, ListChecks } from "lucide-react";
+import { Info, ListChecks } from "lucide-react";
 
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
@@ -36,7 +36,7 @@ export function ReportModerationChecklist() {
   const isAllChecked = completedCount === CHECKLIST_ITEMS.length;
 
   return (
-    <div className="border-2 border-foreground bg-card p-4 shadow-[3px_3px_0_var(--foreground)]">
+    <div className="border-2 border-foreground bg-card p-4 shadow-hard">
       <div className="flex items-center justify-between border-b border-border pb-3">
         <div className="flex items-center gap-2">
           <ListChecks className="size-4 text-primary" />
@@ -45,7 +45,7 @@ export function ReportModerationChecklist() {
           </h3>
         </div>
         <span
-          className={`text-[11px] font-bold ${
+          className={`text-[13px] font-bold ${
             isAllChecked ? "text-primary" : "text-muted-foreground"
           }`}
         >
@@ -61,7 +61,7 @@ export function ReportModerationChecklist() {
           >
             <Checkbox
               checked={Boolean(checked[item.id])}
-              className="mt-0.5 rounded-none border-2 border-foreground"
+              className="mt-0.5 border-2 border-foreground"
               onChange={() => toggle(item.id)}
             />
             <span
@@ -75,7 +75,7 @@ export function ReportModerationChecklist() {
         ))}
       </div>
 
-      <div className="mt-3.5 flex items-center gap-1.5 border-t border-border pt-2.5 text-[11px] text-muted-foreground">
+      <div className="mt-3.5 flex items-center gap-1.5 border-t border-border pt-2.5 text-[13px] text-muted-foreground">
         <Info className="size-3 shrink-0 text-primary" />
         <span>মডারেটরের আত্ম-যাচাইয়ের সুবিধার্থে এটি একটি স্থানীয় নির্দেশিকা।</span>
       </div>

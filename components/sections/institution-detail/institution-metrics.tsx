@@ -38,7 +38,7 @@ export function InstitutionMetrics({
       label: "প্রমাণ হার",
       note: "রিপোর্টে প্রমাণপত্র সংযুক্ত",
       badgeText: "যাচাইকৃত",
-      accent: "text-emerald-700 dark:text-emerald-400",
+      accent: "text-success dark:text-success",
     },
     {
       icon: Banknote,
@@ -67,15 +67,15 @@ export function InstitutionMetrics({
         {tiles.map(({ icon: Icon, value, label, note, badgeText, accent }) => (
           <Card
             key={label}
-            className="rounded-none border-2 border-foreground bg-card p-0 shadow-[2px_2px_0_var(--foreground)] sm:shadow-[3px_3px_0_var(--foreground)] ring-0 transition-all hover:-translate-y-0.5"
+            className="border-2 border-foreground bg-card p-0 shadow-hard-sm sm:shadow-hard ring-0 transition-all hover:-translate-y-0.5"
           >
             <CardContent className="flex flex-col justify-between h-full p-3 sm:p-4">
               <div>
                 <div className="flex items-center justify-between">
-                  <div className="grid size-7 sm:size-8 place-items-center border border-foreground bg-background shadow-[1px_1px_0_var(--foreground)]">
+                  <div className="grid size-7 sm:size-8 place-items-center border border-foreground bg-background shadow-hard-sm">
                     <Icon className={`size-3.5 sm:size-4 ${accent}`} />
                   </div>
-                  <span className="border border-border bg-muted px-1.5 py-0.5 text-[9px] sm:text-[10px] font-bold text-muted-foreground">
+                  <span className="border border-border bg-muted px-1.5 py-0.5 text-xs sm:text-xs font-bold text-muted-foreground">
                     {badgeText}
                   </span>
                 </div>
@@ -90,7 +90,7 @@ export function InstitutionMetrics({
               </div>
 
               <div className="mt-2 border-t border-border/70 pt-1.5">
-                <p className="text-[10px] sm:text-[11px] leading-tight text-muted-foreground line-clamp-1">
+                <p className="text-xs sm:text-[13px] leading-tight text-muted-foreground line-clamp-1">
                   {note}
                 </p>
               </div>

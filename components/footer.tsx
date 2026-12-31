@@ -1,24 +1,15 @@
-"use client";
-
-import * as React from "react";
 import Link from "next/link";
 import {
   ArrowRight,
-  ArrowUpRight,
   EyeOff,
   Lock,
   PhoneCall,
   ShieldCheck,
-  Sparkles,
 } from "lucide-react";
 
-import { FacebookIcon } from "@/components/facebook-icon";
-import { InstagramIcon } from "@/components/instagram-icon";
-import { LinkedinIcon } from "@/components/linkedin-icon";
-import { YoutubeIcon } from "@/components/youtube-icon";
 
 const platformLinks = [
-  { title: "অভিযোগের রেকর্ড", href: "/reports", badge: "লাইভ" },
+  { title: "অভিযোগের রেকর্ড", href: "/reports", badge: "প্রকাশিত" },
   { title: "সেবা প্রতিষ্ঠান", href: "/institutions" },
   { title: "এলাকা ও হটস্পট ম্যাপ", href: "/map", badge: "ইন্টারঅ্যাক্টিভ" },
   { title: "তুলনামূলক পরিসংখ্যান", href: "/statistics" },
@@ -33,17 +24,11 @@ const policyLinks = [
 ];
 
 const hotlines = [
-  { name: "জাতীয় জরুরি সেবা", number: "৯৯৯", note: "পুলিশ, অ্যাম্বুলেন্স, ফায়ার" },
-  { name: "দুদক অভিযোগ হটলাইন", number: "১০৬", note: "দুর্নীতি দমন কমিশন" },
-  { name: "সরকারি তথ্য ও সেবা", number: "৩৩৩", note: "নাগরিক সেবা ও পরামর্শ" },
+  { name: "জাতীয় জরুরি সেবা", number: "৯৯৯", tel: "999", note: "পুলিশ, অ্যাম্বুলেন্স, ফায়ার" },
+  { name: "দুদক অভিযোগ হটলাইন", number: "১০৬", tel: "106", note: "দুর্নীতি দমন কমিশন" },
+  { name: "সরকারি তথ্য ও সেবা", number: "৩৩৩", tel: "333", note: "নাগরিক সেবা ও পরামর্শ" },
 ];
 
-const socialLinks = [
-  { name: "Facebook", href: "https://facebook.com", icon: FacebookIcon },
-  { name: "Instagram", href: "https://instagram.com", icon: InstagramIcon },
-  { name: "YouTube", href: "https://youtube.com", icon: YoutubeIcon },
-  { name: "LinkedIn", href: "https://linkedin.com", icon: LinkedinIcon },
-];
 
 export function Footer() {
   const currentYear = new Date().getFullYear();
@@ -60,7 +45,7 @@ export function Footer() {
       <div className="relative border-b-2 border-border bg-background/80 py-5 sm:py-6">
         <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-4 px-4 sm:flex-row sm:items-center sm:px-6 lg:px-8">
           <div className="flex items-center gap-3.5">
-            <span className="grid size-10 shrink-0 place-items-center border-2 border-foreground bg-primary text-foreground shadow-[2px_2px_0_var(--foreground)]">
+            <span className="grid size-10 shrink-0 place-items-center border-2 border-foreground bg-primary text-primary-foreground shadow-hard-sm">
               <ShieldCheck className="size-5" />
             </span>
             <div>
@@ -68,7 +53,7 @@ export function Footer() {
                 স্বচ্ছ প্রশাসন ও নাগরিক অধিকার প্রতিষ্ঠায় শিবচরের উন্মুক্ত প্ল্যাটফর্ম
               </p>
               <p className="text-xs text-muted-foreground mt-0.5">
-                আপনার প্রতিটি তথ্য এনক্রিপ্টেড এবং সম্পূর্ণ পরিচয়-সুরক্ষিত।
+                নাম, ফোন বা অ্যাকাউন্ট ছাড়াই অভিযোগ জানানো যায়; প্রকাশের আগে মডারেশন যাচাই হয়।
               </p>
             </div>
           </div>
@@ -76,7 +61,7 @@ export function Footer() {
           <div className="flex flex-wrap items-center gap-3">
             <Link
               href="/track"
-              className="inline-flex items-center gap-1.5 border-2 border-foreground bg-background px-3.5 py-2 text-xs font-bold text-foreground shadow-[3px_3px_0_var(--foreground)] transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none cursor-pointer"
+              className="inline-flex items-center gap-1.5 border-2 border-foreground bg-background px-3.5 py-2 text-xs font-bold text-foreground shadow-hard transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none cursor-pointer"
             >
               <Lock className="size-3.5 text-primary" />
               <span>অভিযোগ ট্র্যাক করুন</span>
@@ -84,7 +69,7 @@ export function Footer() {
 
             <Link
               href="/report/new"
-              className="inline-flex items-center gap-1.5 border-2 border-foreground bg-primary px-4 py-2 text-xs font-bold text-foreground shadow-[3px_3px_0_var(--foreground)] transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none cursor-pointer"
+              className="inline-flex items-center gap-1.5 border-2 border-foreground bg-primary px-4 py-2 text-xs font-bold text-primary-foreground shadow-hard transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none cursor-pointer"
             >
               <span>অভিযোগ লিখুন</span>
               <ArrowRight className="size-3.5" />
@@ -118,32 +103,17 @@ export function Footer() {
             </Link>
 
             <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed max-w-sm">
-              শিবচর উপজেলার নাগরিক সেবা, অনিয়ম ও জবাবদিহিতার প্রামাণ্য নাগরিক দলিল। কোনো ব্যক্তিগত পরিচয় প্রকাশ বা সংরক্ষণ করা হয় না।
+              শিবচর উপজেলার নাগরিক সেবা, অনিয়ম ও জবাবদিহিতার প্রামাণ্য নাগরিক দলিল। অভিযোগ জানাতে ব্যক্তিগত পরিচয় দেওয়া বাধ্যতামূলক নয়।
             </p>
 
             {/* Live Observatory Badge (Sharp Brutalist Box) */}
-            <div className="inline-flex items-center gap-2 border-2 border-border bg-background px-3 py-1.5 text-xs ">
-              <span className="size-2 bg-emerald-500 animate-pulse" />
-              <span className="text-[11px] font-bold text-foreground">
-                নোড: শিবচর উপজেলা · সার্বক্ষণিক সক্রিয়
+            <div className="min-h-11 inline-flex items-center gap-2 border-2 border-border bg-background px-3 py-1.5 text-xs ">
+              <span className="size-2 bg-success animate-pulse" />
+              <span className="text-[13px] font-bold text-foreground">
+                এলাকা: শিবচর উপজেলা, মাদারীপুর
               </span>
             </div>
 
-            {/* Social Icons (Brutalist Square Buttons with tactile shadows) */}
-            <div className="pt-2 flex items-center gap-2.5">
-              {socialLinks.map(({ name, href, icon: Icon }) => (
-                <a
-                  key={name}
-                  href={href}
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label={name}
-                  className="grid size-8 place-items-center border-2 border-border bg-background text-foreground transition-all hover:border-foreground hover:bg-muted hover:shadow-[2px_2px_0_var(--foreground)] hover:-translate-x-0.5 hover:-translate-y-0.5 cursor-pointer"
-                >
-                  <Icon className="size-4" />
-                </a>
-              ))}
-            </div>
           </div>
 
           {/* Column 2: Platform Links */}
@@ -162,7 +132,7 @@ export function Footer() {
                       {link.title}
                     </span>
                     {link.badge && (
-                      <span className="border border-primary/40 bg-primary/10 px-1.5 py-0.25  text-[9px] font-bold text-primary">
+                      <span className="border border-primary/40 bg-primary/10 px-1.5 py-0.25  text-xs font-bold text-primary">
                         {link.badge}
                       </span>
                     )}
@@ -193,9 +163,9 @@ export function Footer() {
             </ul>
 
             <div className="pt-2">
-              <div className="inline-flex items-center gap-1.5 border border-border bg-background px-2.5 py-1 text-[11px] text-muted-foreground ">
+              <div className="inline-flex items-center gap-1.5 border border-border bg-background px-2.5 py-1 text-[13px] text-muted-foreground ">
                 <EyeOff className="size-3.5 text-primary" />
-                <span>নো-লগ ডেটাবেজ পলিসি</span>
+                <span>নাম ছাড়াই অভিযোগের সুযোগ</span>
               </div>
             </div>
           </div>
@@ -210,15 +180,19 @@ export function Footer() {
               {hotlines.map((item) => (
                 <div
                   key={item.number}
-                  className="group border-2 border-border bg-background p-2.5 sm:p-3 transition-all hover:border-foreground hover:shadow-[3px_3px_0_var(--foreground)] hover:-translate-y-0.5"
+                  className="group border-2 border-border bg-background p-2.5 sm:p-3 transition-all hover:border-foreground hover:shadow-hard hover:-translate-y-0.5"
                 >
                   <div className="flex items-center justify-between">
                     <span className="font-bold text-xs text-foreground">{item.name}</span>
-                    <span className=" text-base font-extrabold text-primary tracking-wider">
+                    <a
+                      aria-label={`${item.name}: ${item.number} নম্বরে কল করুন`}
+                      className="inline-flex min-h-11 items-center text-base font-extrabold text-primary tracking-wider hover:underline"
+                      href={`tel:${item.tel}`}
+                    >
                       {item.number}
-                    </span>
+                    </a>
                   </div>
-                  <p className="text-[10px] text-muted-foreground mt-0.5 font-medium">{item.note}</p>
+                  <p className="text-xs text-muted-foreground mt-0.5 font-medium">{item.note}</p>
                 </div>
               ))}
             </div>
@@ -233,10 +207,10 @@ export function Footer() {
             © {currentYear} <strong className="text-foreground">শিঘুষ (shighush)</strong> · শিবচর, মাদারীপুর। নাগরিক জবাবদিহিতার উন্মুক্ত দলিল।
           </p>
 
-          <div className="flex flex-wrap items-center justify-center gap-4 text-[11px]">
+          <div className="flex flex-wrap items-center justify-center gap-4 text-[13px]">
             <span className="flex items-center gap-1 ">
               <Lock className="size-3 text-primary" />
-              ২৪৮-বিট এন্ড-টু-এন্ড এনক্রিপ্টেড
+              টোকেন URL-এ নয়, নিরাপদ কুকিতে
             </span>
             <span>·</span>
             <Link href="/safety" className="hover:text-primary transition-colors font-medium">

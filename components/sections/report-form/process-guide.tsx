@@ -27,11 +27,11 @@ export function ProcessGuide() {
   return (
     <section
       aria-labelledby="process-guide-title"
-      className="rounded-none border-2 border-foreground bg-card shadow-[3px_3px_0_var(--foreground)]"
+      className="border-2 border-foreground bg-card shadow-hard"
     >
       <div className="flex flex-col gap-1 border-b-2 border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
         <div className="min-w-0">
-          <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-primary">
+          <span className="font-mono text-xs font-bold uppercase tracking-wider text-primary">
             HOW IT WORKS
           </span>
           <h2
@@ -41,7 +41,7 @@ export function ProcessGuide() {
             জমা দেওয়ার আগে — প্রক্রিয়াটি এক নজরে
           </h2>
         </div>
-        <span className="shrink-0 self-start rounded-none border-2 border-border bg-background px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground sm:self-auto">
+        <span className="shrink-0 self-start border-2 border-border bg-background px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-muted-foreground sm:self-auto">
           {FORM_STEPS.length.toLocaleString("bn-BD")} ধাপ
         </span>
       </div>
@@ -61,7 +61,7 @@ export function ProcessGuide() {
           >
             <span
               aria-hidden="true"
-              className="grid size-6 shrink-0 place-items-center rounded-none border-2 border-foreground bg-primary text-[11px] font-bold text-primary-foreground"
+              className="grid size-6 shrink-0 place-items-center border-2 border-foreground bg-primary text-[13px] font-bold text-primary-foreground"
             >
               {(idx + 1).toLocaleString("bn-BD")}
             </span>
@@ -69,7 +69,7 @@ export function ProcessGuide() {
               <span className="block text-xs font-bold text-foreground">
                 {step.label}
               </span>
-              <span className="mt-0.5 block text-[11px] leading-relaxed text-muted-foreground">
+              <span className="mt-0.5 block text-[13px] leading-relaxed text-muted-foreground">
                 {step.summary}
               </span>
             </span>
@@ -80,7 +80,7 @@ export function ProcessGuide() {
       <ul className="flex flex-col gap-2 border-t-2 border-border bg-muted/20 px-4 py-3 min-[480px]:flex-row min-[480px]:flex-wrap min-[480px]:items-center min-[480px]:gap-x-5 sm:px-5">
         {ASSURANCES.map((assurance) => (
           <li
-            className="flex items-center gap-1.5 text-[11px] font-bold text-foreground"
+            className="flex items-center gap-1.5 text-[13px] font-bold text-foreground"
             key={assurance.text}
           >
             <assurance.icon

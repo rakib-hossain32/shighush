@@ -409,6 +409,7 @@ export const FLAG_REASONS = [
   "threat",
   "harassment",
   "copyright",
+  "other",
 ] as const;
 
 export type FlagReason = (typeof FLAG_REASONS)[number];
@@ -423,6 +424,7 @@ export const FLAG_REASON_META = {
   threat: { label: "হুমকি", short: "হুমকি", tone: "danger" },
   harassment: { label: "হয়রানিমূলক", short: "হয়রানি", tone: "danger" },
   copyright: { label: "কপিরাইট", short: "কপিরাইট", tone: "neutral" },
+  other: { label: "অন্যান্য", short: "অন্যান্য", tone: "neutral" },
 } satisfies Meta<FlagReason>;
 
 export const FLAG_STATUSES = [

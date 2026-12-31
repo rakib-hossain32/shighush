@@ -2,6 +2,9 @@ import { Shield, AlertTriangle } from "lucide-react";
 import { AccessDenied } from "@/components/admin/access-denied";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { AppealManagementClient } from "./appeal-management-client";
+import { SectionError } from "@/components/admin/section-state";
+import { userFacingError } from "@/services/_shared/api-error";
+import type { Appeal } from "@/services";
 import { guard } from "@/lib/auth/dal";
 import { getAppeals } from "@/services";
 import { createPageMetadata } from "@/lib/seo";
@@ -25,21 +28,37 @@ export default async function AdminAppealsPage({ searchParams }: AppealsPageProp
   }
 
   const params = await searchParams;
-  const page = Number(params.page) || 1;
-  const limit = Number(params.limit) || 50;
-  const status = params.status as string | undefined;
-  const reason = params.reason as string | undefined;
-  const search = params.search as string | undefined;
+  const page = Math.max(1, Math.min(1000, Number(params.page) || 1));
+  const limit = Math.max(1, Math.min(100, Number(params.limit) || 50));
+  const status = typeof params.status === "string" ? params.status : undefined;
+  const reason = typeof params.reason === "string" ? params.reason : undefined;
+  const search = typeof params.search === "string" ? params.search.slice(0, 200) : undefined;
 
-  // Build query params
-  const queryParams: any = { page, limit };
-  if (status && status !== "all") queryParams.status = status;
-  if (reason && reason !== "all") queryParams.reason = reason;
-  if (search) queryParams.search = search;
-
-  const response = await getAppeals(queryParams);
-  const appeals = Array.isArray(response?.data) ? response.data : [];
-  const meta = response?.meta || { page: 1, limit: 50, total: 0, totalPages: 0 };
+  let appeals: Appeal[] = [];
+  let meta = { page, limit, total: 0, totalPages: 1 };
+  let loadError: string | undefined;
+  try {
+    const response = await getAppeals({
+      page,
+      limit,
+      status:
+        status && status !== "all"
+          ? (status as Appeal["status"])
+          : undefined,
+      reason:
+        reason && reason !== "all"
+          ? (reason as Appeal["reason"])
+          : undefined,
+      search: search || undefined,
+    });
+    appeals = response.data;
+    meta = response.meta;
+  } catch (error) {
+    loadError = userFacingError(
+      error,
+      "আপিলের তালিকা এখন লোড করা যাচ্ছে না। কিছুক্ষণ পরে আবার চেষ্টা করুন।",
+    );
+  }
 
   const pending = appeals.filter(
     (appeal) => appeal.status === "received" || appeal.status === "in_review"
@@ -56,13 +75,13 @@ export default async function AdminAppealsPage({ searchParams }: AppealsPageProp
         actions={
           <div className="flex items-center gap-2">
             {priority > 0 && (
-              <div className="inline-flex items-center gap-1.5 border-2 border-destructive bg-destructive text-white px-3 py-1.5 text-xs font-bold shadow-[2px_2px_0_rgba(0,0,0,0.2)]">
+              <div className="inline-flex items-center gap-1.5 border-2 border-destructive bg-destructive text-destructive-foreground px-3 py-1.5 text-xs font-bold shadow-[2px_2px_0_rgba(0,0,0,0.2)]">
                 <Shield className="size-3.5" />
                 <span>{priority}টি জরুরি</span>
               </div>
             )}
             {pending > 0 && (
-              <div className="inline-flex items-center gap-1.5 border-2 border-amber-500 bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-300 px-3 py-1.5 text-xs font-bold shadow-[2px_2px_0_rgba(0,0,0,0.1)]">
+              <div className="inline-flex items-center gap-1.5 border-2 border-warning bg-warning dark:bg-warning/30 text-warning-foreground dark:text-warning-foreground px-3 py-1.5 text-xs font-bold shadow-[2px_2px_0_rgba(0,0,0,0.1)]">
                 <AlertTriangle className="size-3.5" />
                 <span>{pending}টি অপেক্ষমাণ</span>
               </div>
@@ -75,7 +94,7 @@ export default async function AdminAppealsPage({ searchParams }: AppealsPageProp
 
       {/* Priority Alert Banner */}
       {priority > 0 && (
-        <div className="flex items-start gap-3 border-2 border-destructive bg-destructive/5 p-4 shadow-[3px_3px_0_var(--foreground)]">
+        <div className="flex items-start gap-3 border-2 border-destructive bg-destructive/5 p-4 shadow-hard">
           <Shield className="size-5 text-destructive shrink-0 mt-0.5" />
           <div className="text-sm">
             <p className="font-bold text-destructive">
@@ -88,6 +107,8 @@ export default async function AdminAppealsPage({ searchParams }: AppealsPageProp
           </div>
         </div>
       )}
+
+      {loadError && <SectionError message={loadError} title="আপিল তালিকা লোড হয়নি" />}
 
       {/* Client Component with all interactive features */}
       <AppealManagementClient appeals={appeals} meta={meta} />

@@ -1,5 +1,8 @@
 import "server-only";
 import { apiRequest } from "@/services/_shared/server-api-client";
+import { parseDataRecord, parseListEnvelope } from "@/services/_shared/envelope";
+import { adaptAppeal } from "@/lib/api/adapters";
+import type { AppealReason, AppealStatus } from "@/lib/domain/enums";
 import type {
   ApiListResponse,
   ApiSuccessResponse,
@@ -7,61 +10,75 @@ import type {
 } from "@/services/_shared/types";
 
 /**
- * Appeal List Params
+ * Canonical appeal contract (frontend enum values — the backend must
+ * accept exactly these):
+ *   reason: incorrect_info | privacy_risk | institution_response | other
+ *   status: received | in_review | upheld | rejected
+ *   create body: { caseId, reason, description, contactEmail? }
+ *   decision body: { status: in_review|upheld|rejected, resolution? }
+ * Legacy backend spellings in responses are normalised by adaptAppeal.
  */
 export type AppealListParams = {
   page?: number;
   limit?: number;
-  status?: string | string[];
-  reason?: string | string[];
+  status?: AppealStatus | AppealStatus[];
+  reason?: AppealReason | AppealReason[];
   search?: string;
 };
 
-/**
- * Get list of appeals (Admin/Moderator only)
- */
-export function getAppeals(params: AppealListParams = {}) {
-  return apiRequest<ApiListResponse<Appeal>>("appeals", {
+export type AppealSubmitPayload = {
+  caseId: string;
+  reason: AppealReason;
+  description: string;
+  contactEmail?: string;
+};
+
+export async function getAppeals(
+  params: AppealListParams = {},
+): Promise<ApiListResponse<Appeal>> {
+  const payload = await apiRequest<unknown>("appeals", {
     query: params,
     tags: ["appeals"],
-    revalidate: 30,
+    revalidate: false,
+    cache: "no-store",
     includeSession: true,
   });
+  const { items, meta } = parseListEnvelope(payload, ["appeals"]);
+  return {
+    success: true,
+    data: items.map(adaptAppeal).filter((appeal) => appeal.id !== ""),
+    meta,
+  };
 }
 
-/**
- * Get single appeal by ID
- */
-export function getAppealById(id: string) {
-  return apiRequest<ApiSuccessResponse<Appeal>>(`appeals/${id}`, {
-    tags: ["appeals", `appeal:${id}`],
-    revalidate: 30,
-    includeSession: true,
-  });
+export async function getAppealById(
+  id: string,
+): Promise<ApiSuccessResponse<Appeal>> {
+  const payload = await apiRequest<unknown>(
+    `appeals/${encodeURIComponent(id)}`,
+    { revalidate: false, cache: "no-store", includeSession: true },
+  );
+  return { success: true, data: adaptAppeal(parseDataRecord(payload)) };
 }
 
-/**
- * Create appeal (Public)
- */
-export function submitAppeal<TPayload, TResult>(payload: TPayload) {
-  return apiRequest<ApiSuccessResponse<TResult>>("appeals", {
+export async function submitAppeal(
+  payload: AppealSubmitPayload,
+): Promise<ApiSuccessResponse<Appeal>> {
+  const response = await apiRequest<unknown>("appeals", {
     method: "POST",
     body: payload,
     revalidate: false,
   });
+  return { success: true, data: adaptAppeal(parseDataRecord(response)) };
 }
 
-/**
- * Update appeal status (Admin/Moderator only)
- */
-export function updateAppealStatus<TPayload, TResult>(
+export async function updateAppealStatus(
   appealId: string,
-  payload: TPayload,
-) {
-  return apiRequest<ApiSuccessResponse<TResult>>(`appeals/${appealId}/status`, {
-    method: "PATCH",
-    body: payload,
-    revalidate: false,
-    includeSession: true,
-  });
+  payload: { status: "in_review" | "upheld" | "rejected"; resolution?: string },
+): Promise<ApiSuccessResponse<Appeal>> {
+  const response = await apiRequest<unknown>(
+    `appeals/${encodeURIComponent(appealId)}/status`,
+    { method: "PATCH", body: payload, revalidate: false, includeSession: true },
+  );
+  return { success: true, data: adaptAppeal(parseDataRecord(response)) };
 }

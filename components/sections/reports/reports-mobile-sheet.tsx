@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import {
   Building2,
   Check,
@@ -52,11 +51,27 @@ export function ReportsMobileSheet({ filters }: Props) {
   );
   const [areaSearch, setAreaSearch] = useState("");
 
+  // Badge counts what is actually applied (URL), not the unsubmitted draft.
   const activeCount =
-    selectedCategories.length +
-    selectedVerification.length +
-    selectedAreas.length +
-    (institution ? 1 : 0);
+    (filters.category?.length ?? 0) +
+    (filters.verificationLevel?.length ?? 0) +
+    (filters.area?.length ?? 0) +
+    (filters.institution ? 1 : 0);
+
+  const syncDraftFromApplied = () => {
+    setInstitution(filters.institution ?? "");
+    setSelectedCategories(filters.category || []);
+    setSelectedVerification(filters.verificationLevel || []);
+    setSelectedAreas(filters.area || []);
+    setAreaSearch("");
+  };
+
+  // Opening starts from the applied filters; closing without applying
+  // (X / Escape / backdrop) discards the draft instead of keeping it.
+  const handleOpenChange = (next: boolean) => {
+    syncDraftFromApplied();
+    setOpen(next);
+  };
 
   const toggleItem = (
     list: string[],
@@ -83,18 +98,18 @@ export function ReportsMobileSheet({ filters }: Props) {
   );
 
   return (
-    <Sheet open={open} onOpenChange={setOpen}>
+    <Sheet open={open} onOpenChange={handleOpenChange}>
       <SheetTrigger
         type="button"
         className={cn(
-          "inline-flex items-center justify-center h-10 gap-1.5 rounded-none border-2 border-foreground px-3 text-xs font-bold text-foreground shadow-[2px_2px_0_var(--foreground)] hover:bg-muted cursor-pointer transition-colors shrink-0",
+          "inline-flex min-h-11 items-center justify-center gap-1.5 border-2 border-foreground px-3 text-xs font-bold text-foreground shadow-hard-sm hover:bg-muted cursor-pointer transition-colors shrink-0",
           activeCount > 0 ? "bg-primary/20 border-foreground" : "bg-card"
         )}
       >
         <SlidersHorizontal className="size-3.5 text-primary shrink-0" />
         <span>ফিল্টার</span>
         {activeCount > 0 && (
-          <span className="grid size-5 place-items-center rounded-none border border-foreground bg-primary text-[10px] font-black text-foreground shadow-[0.5px_0.5px_0_var(--foreground)]">
+          <span className="grid size-5 place-items-center border border-foreground bg-primary text-xs font-black text-primary-foreground shadow-hard-sm">
             {toBnDigits(activeCount)}
           </span>
         )}
@@ -102,13 +117,13 @@ export function ReportsMobileSheet({ filters }: Props) {
 
       <SheetContent
         side="bottom"
-        className="max-h-[85vh] overflow-hidden border-t-2 border-foreground p-0 bg-background shadow-[0_-8px_30px_rgb(0_0_0_/_20%)] flex flex-col rounded-none"
+        className="max-h-[85vh] overflow-hidden border-t-2 border-foreground p-0 bg-background shadow-[0_-8px_30px_rgb(0_0_0_/_20%)] flex flex-col"
       >
         {/* Header */}
         <SheetHeader className="border-b-2 border-border bg-card p-4 sm:p-5">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <span className="grid size-7 place-items-center border border-foreground bg-primary/20 text-primary rounded-none">
+              <span className="grid size-7 place-items-center border border-foreground bg-primary/20 text-primary">
                 <SlidersHorizontal className="size-3.5" />
               </span>
               <div>
@@ -164,7 +179,7 @@ export function ReportsMobileSheet({ filters }: Props) {
               value={institution}
               onChange={(e) => setInstitution(e.target.value)}
               placeholder="যেমন: সাব-রেজিস্ট্রি, ভূমি অফিস..."
-              className="h-10 rounded-none border-2 border-border bg-card text-xs font-medium text-foreground placeholder:text-muted-foreground focus-visible:ring-0 focus-visible:border-foreground"
+              className="h-10 border-2 border-border bg-card text-xs font-medium text-foreground placeholder:text-muted-foreground focus-visible:ring-0 focus-visible:border-foreground"
             />
           </div>
 
@@ -176,7 +191,7 @@ export function ReportsMobileSheet({ filters }: Props) {
                 <span>অভিযোগের ধরন</span>
               </span>
               {selectedCategories.length > 0 && (
-                <span className="text-[10px] font-bold text-primary">
+                <span className="text-xs font-bold text-primary">
                   {toBnDigits(selectedCategories.length)}টি নির্বাচিত
                 </span>
               )}
@@ -193,11 +208,11 @@ export function ReportsMobileSheet({ filters }: Props) {
                     className={cn(
                       "flex cursor-pointer items-center justify-between border-2 p-2.5 text-xs transition-colors",
                       isChecked
-                        ? "border-foreground bg-primary/10 font-bold text-foreground shadow-[2px_2px_0_var(--foreground)]"
+                        ? "border-foreground bg-primary/10 font-bold text-foreground shadow-hard-sm"
                         : "border-border bg-card text-muted-foreground hover:border-foreground hover:text-foreground"
                     )}
                   >
-                    <span className="truncate pr-1 text-[11px] font-medium">
+                    <span className="truncate pr-1 text-[13px] font-medium">
                       {meta.label}
                     </span>
                     <input
@@ -218,7 +233,7 @@ export function ReportsMobileSheet({ filters }: Props) {
                       className={cn(
                         "grid size-4 shrink-0 place-items-center border transition-colors",
                         isChecked
-                          ? "border-foreground bg-primary text-foreground"
+                          ? "border-foreground bg-primary text-primary-foreground"
                           : "border-border bg-background"
                       )}
                     >
@@ -238,7 +253,7 @@ export function ReportsMobileSheet({ filters }: Props) {
                 <span>যাচাইয়ের স্তর</span>
               </span>
               {selectedVerification.length > 0 && (
-                <span className="text-[10px] font-bold text-primary">
+                <span className="text-xs font-bold text-primary">
                   {toBnDigits(selectedVerification.length)}টি নির্বাচিত
                 </span>
               )}
@@ -255,11 +270,11 @@ export function ReportsMobileSheet({ filters }: Props) {
                     className={cn(
                       "flex cursor-pointer items-center justify-between border-2 p-2.5 text-xs transition-colors",
                       isChecked
-                        ? "border-foreground bg-accent/20 font-bold text-foreground shadow-[2px_2px_0_var(--foreground)]"
+                        ? "border-foreground bg-accent/20 font-bold text-foreground shadow-hard-sm"
                         : "border-border bg-card text-muted-foreground hover:border-foreground hover:text-foreground"
                     )}
                   >
-                    <span className="truncate pr-1 text-[11px] font-medium">
+                    <span className="truncate pr-1 text-[13px] font-medium">
                       {meta.label}
                     </span>
                     <input
@@ -300,7 +315,7 @@ export function ReportsMobileSheet({ filters }: Props) {
                 <span>ইউনিয়ন বা এলাকা</span>
               </span>
               {selectedAreas.length > 0 && (
-                <span className="text-[10px] font-bold text-primary">
+                <span className="text-xs font-bold text-primary">
                   {toBnDigits(selectedAreas.length)}টি নির্বাচিত
                 </span>
               )}
@@ -310,7 +325,7 @@ export function ReportsMobileSheet({ filters }: Props) {
               value={areaSearch}
               onChange={(e) => setAreaSearch(e.target.value)}
               placeholder="এলাকা খুঁজুন..."
-              className="h-9 rounded-none border-2 border-foreground bg-card text-xs placeholder:text-muted-foreground focus-visible:ring-0 focus-visible:border-foreground"
+              className="h-9 border-2 border-foreground bg-card text-xs placeholder:text-muted-foreground focus-visible:ring-0 focus-visible:border-foreground"
             />
 
             <div className="grid grid-cols-2 gap-1.5 max-h-40 overflow-y-auto pr-1 scrollbar-thin">
@@ -327,7 +342,7 @@ export function ReportsMobileSheet({ filters }: Props) {
                         : "border-border bg-card text-muted-foreground hover:border-foreground hover:text-foreground"
                     )}
                   >
-                    <span className="truncate pr-1 text-[11px]">
+                    <span className="truncate pr-1 text-[13px]">
                       {area.nameBn}
                     </span>
                     <input
@@ -344,7 +359,7 @@ export function ReportsMobileSheet({ filters }: Props) {
                       className={cn(
                         "grid size-3.5 shrink-0 place-items-center border transition-colors",
                         isChecked
-                          ? "border-foreground bg-primary text-foreground"
+                          ? "border-foreground bg-primary text-primary-foreground"
                           : "border-border bg-background"
                       )}
                     >
@@ -363,7 +378,7 @@ export function ReportsMobileSheet({ filters }: Props) {
             type="button"
             variant="outline"
             onClick={handleReset}
-            className="flex-1 h-11 rounded-none border-2 border-border text-xs font-bold text-foreground cursor-pointer"
+            className="flex-1 h-11 border-2 border-border text-xs font-bold text-foreground cursor-pointer"
           >
             <RotateCcw className="size-3.5 mr-1" />
             রিসেট
@@ -372,7 +387,7 @@ export function ReportsMobileSheet({ filters }: Props) {
           <Button
             type="submit"
             form="mobile-filter-form"
-            className="flex-2 h-11 rounded-none border-2 border-foreground bg-primary text-xs font-bold text-foreground shadow-[2px_2px_0_var(--foreground)] cursor-pointer"
+            className="flex-2 h-11 border-2 border-foreground bg-primary text-xs font-bold text-primary-foreground shadow-hard-sm cursor-pointer"
           >
             ফলাফল দেখুন
           </Button>

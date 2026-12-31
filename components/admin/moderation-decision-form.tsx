@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import { BadgeCheck, Loader2, Send, ShieldCheck } from "lucide-react";
 import {
   submitModerationDecision,
@@ -18,6 +18,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   VERIFICATION_LEVELS,
   VERIFICATION_LEVEL_META,
@@ -53,6 +61,10 @@ export function ModerationDecisionForm({
   const removable =
     canRemove && ["published", "resolved"].includes(report.status);
   const [decision, setDecision] = useState(reviewable ? "publish" : "remove");
+  const [confirming, setConfirming] = useState(false);
+  const confirmedRef = useRef(false);
+  const formRef = useRef<HTMLFormElement>(null);
+  const destructive = decision === "reject" || decision === "remove";
   const [preview, setPreview] = useState(false);
   const [title, setTitle] = useState(report.title ?? "");
   const [summary, setSummary] = useState(report.summary ?? "");
@@ -74,6 +86,15 @@ export function ModerationDecisionForm({
       action={action}
       className="border-2 border-foreground bg-card"
       id="decision"
+      onSubmit={(event) => {
+        // Reject/remove are destructive: confirm first, submit after.
+        if (destructive && !confirmedRef.current) {
+          event.preventDefault();
+          setConfirming(true);
+        }
+        confirmedRef.current = false;
+      }}
+      ref={formRef}
     >
       <input name="reportId" type="hidden" value={report.id} />
       {report.updatedAt && (
@@ -113,9 +134,9 @@ export function ModerationDecisionForm({
               {choices.map(([value, label]) => (
                 <Button
                   className={cn(
-                    "h-auto min-h-11 justify-start whitespace-normal rounded-none border-2 p-3 text-left font-bold transition-all cursor-pointer",
+                    "h-auto min-h-11 justify-start whitespace-normal border-2 p-3 text-left font-bold transition-all cursor-pointer",
                     decision === value
-                      ? "border-foreground bg-primary text-foreground shadow-[2px_2px_0_var(--foreground)]"
+                      ? "border-foreground bg-primary text-primary-foreground shadow-hard-sm"
                       : "border-border bg-background text-foreground hover:border-foreground hover:bg-muted"
                   )}
                   key={value}
@@ -145,14 +166,14 @@ export function ModerationDecisionForm({
                 name="verificationLevel"
               >
                 <SelectTrigger
-                  className="h-10 w-full rounded-none border-2 border-border bg-background px-3 text-xs font-bold text-foreground shadow-none hover:border-foreground"
+                  className="h-10 w-full border-2 border-border bg-background px-3 text-xs font-bold text-foreground shadow-none hover:border-foreground"
                   id="verificationLevel"
                 >
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent className="rounded-none border-2 border-foreground bg-card shadow-[4px_4px_0_var(--foreground)]">
+                <SelectContent className="border-2 border-foreground bg-card shadow-hard">
                   {VERIFICATION_LEVELS.map((level) => (
-                    <SelectItem className="rounded-none text-xs font-medium cursor-pointer" key={level} value={level}>
+                    <SelectItem className="text-xs font-medium cursor-pointer" key={level} value={level}>
                       {VERIFICATION_LEVEL_META[level].label}
                     </SelectItem>
                   ))}
@@ -162,7 +183,7 @@ export function ModerationDecisionForm({
             </FieldLabel>
             <FieldLabel htmlFor="publicTitle" label="পাবলিক শিরোনাম">
               <Input
-                className="rounded-none border-2 border-border text-sm font-medium focus:border-foreground"
+                className="border-2 border-border text-sm font-medium focus:border-foreground"
                 id="publicTitle"
                 maxLength={200}
                 name="publicTitle"
@@ -174,7 +195,7 @@ export function ModerationDecisionForm({
             </FieldLabel>
             <FieldLabel htmlFor="publicSummary" label="পাবলিক সারসংক্ষেপ">
               <Textarea
-                className="rounded-none border-2 border-border text-sm leading-relaxed focus:border-foreground"
+                className="border-2 border-border text-sm leading-relaxed focus:border-foreground"
                 id="publicSummary"
                 maxLength={1000}
                 name="publicSummary"
@@ -190,7 +211,7 @@ export function ModerationDecisionForm({
                 মূল জমা অপরিবর্তিত থাকবে; এই সম্পাদিত সংস্করণটি প্রকাশিত হবে।
               </p>
               <Textarea
-                className="rounded-none border-2 border-border text-sm leading-relaxed focus:border-foreground"
+                className="border-2 border-border text-sm leading-relaxed focus:border-foreground"
                 id="publicNarrative"
                 maxLength={20000}
                 name="publicNarrative"
@@ -203,7 +224,7 @@ export function ModerationDecisionForm({
             </FieldLabel>
             <FieldLabel htmlFor="redactionNotes" label="কী সরানো হলো এবং কেন">
               <Textarea
-                className="rounded-none border-2 border-border text-sm leading-relaxed focus:border-foreground"
+                className="border-2 border-border text-sm leading-relaxed focus:border-foreground"
                 defaultValue={report.redactionNotes ?? ""}
                 id="redactionNotes"
                 maxLength={2000}
@@ -216,7 +237,7 @@ export function ModerationDecisionForm({
             <Button
               aria-expanded={preview}
               aria-controls="publication-preview"
-              className="rounded-none border-2 border-border hover:border-foreground font-bold"
+              className="border-2 border-border hover:border-foreground font-bold"
               onClick={() => setPreview(!preview)}
               type="button"
               variant="outline"
@@ -225,7 +246,7 @@ export function ModerationDecisionForm({
             </Button>
             {preview && (
               <article
-                className="grid gap-3 border-2 border-foreground bg-background p-5 shadow-[3px_3px_0_var(--foreground)]"
+                className="grid gap-3 border-2 border-foreground bg-background p-5 shadow-hard"
                 id="publication-preview"
               >
                 <p className=" text-xs font-bold uppercase tracking-wider text-muted-foreground">
@@ -238,13 +259,28 @@ export function ModerationDecisionForm({
                 </p>
               </article>
             )}
-            <Label className="items-start border-2 border-border bg-accent/10 p-4 text-sm leading-7 rounded-none cursor-pointer">
-              <Checkbox className="mt-1.5 rounded-none border-2 border-foreground" required />
+            <Label className="items-start border-2 border-border bg-accent/10 p-4 text-sm leading-7 cursor-pointer">
+              <Checkbox className="mt-1.5 border-2 border-foreground" name="piiAttested" required />
               <span>
                 লেখা ও সংযুক্ত প্রমাণ যাচাই করেছি; প্রকাশযোগ্য লেখায় ব্যক্তিগত
-                তথ্য নেই এবং ভাষা নিরপেক্ষ।
+                তথ্য নেই (থাকলে নিচে Admin override-এর কারণসহ) এবং ভাষা নিরপেক্ষ।
               </span>
             </Label>
+            <FieldLabel
+              htmlFor="piiOverrideReason"
+              label="PII override-এর কারণ (শুধু Admin; সাধারণত খালি রাখুন)"
+            >
+              <Textarea
+                className="border-2 border-border text-sm leading-relaxed focus:border-foreground"
+                id="piiOverrideReason"
+                maxLength={500}
+                minLength={10}
+                name="piiOverrideReason"
+                placeholder="ব্যক্তিগত তথ্য থাকা সত্ত্বেও প্রকাশ জনস্বার্থে কেন প্রয়োজন, তা লিখুন"
+                rows={2}
+              />
+              {error("piiOverrideReason")}
+            </FieldLabel>
           </>
         )}
         {decision === "request_info" && (
@@ -261,7 +297,7 @@ export function ModerationDecisionForm({
           }
         >
           <Textarea
-            className="rounded-none border-2 border-border text-sm leading-relaxed focus:border-foreground"
+            className="border-2 border-border text-sm leading-relaxed focus:border-foreground"
             id="moderatorNote"
             maxLength={2000}
             name="moderatorNote"
@@ -273,10 +309,10 @@ export function ModerationDecisionForm({
         </FieldLabel>
         <Button
           className={cn(
-            "min-h-12 w-full rounded-none border-2 border-foreground font-bold shadow-[3px_3px_0_var(--foreground)] transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none cursor-pointer",
+            "min-h-12 w-full border-2 border-foreground font-bold shadow-hard transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none cursor-pointer",
             decision === "reject" || decision === "remove"
               ? "bg-destructive text-destructive-foreground hover:bg-destructive"
-              : "bg-primary text-foreground hover:bg-primary"
+              : "bg-primary text-primary-foreground hover:bg-primary"
           )}
           type="submit"
         >
@@ -298,6 +334,37 @@ export function ModerationDecisionForm({
           </span>
         </Button>
       </fieldset>
+      <Dialog onOpenChange={setConfirming} open={confirming}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              {decision === "remove"
+                ? "নথিটি পাবলিক পেজ থেকে সরাবেন?"
+                : "অভিযোগটি প্রত্যাখ্যান করবেন?"}
+            </DialogTitle>
+            <DialogDescription>
+              এই সিদ্ধান্ত অডিট লগে সংরক্ষিত হবে এবং অভিযোগকারী আপিল করতে পারবেন।
+              নিশ্চিত হলেই এগিয়ে যান।
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button onClick={() => setConfirming(false)} type="button" variant="outline">
+              বাতিল
+            </Button>
+            <Button
+              onClick={() => {
+                confirmedRef.current = true;
+                setConfirming(false);
+                formRef.current?.requestSubmit();
+              }}
+              type="button"
+              variant="destructive"
+            >
+              হ্যাঁ, নিশ্চিত
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </form>
   );
 }

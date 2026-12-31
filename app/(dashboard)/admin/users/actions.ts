@@ -2,13 +2,23 @@
 
 import { revalidatePath } from "next/cache";
 import { assertCapability } from "@/lib/auth/dal";
-import { createUser, updateUserRole } from "@/services";
+import { createUser, getUsers, updateUserRole } from "@/services";
 import { z } from "zod";
+import { userFacingError } from "@/services/_shared/api-error";
 
 const createUserActionSchema = z.object({
-  name: z.string().min(2, "নাম কমপক্ষে ২ অক্ষরের হতে হবে"),
-  email: z.string().email("সঠিক ইমেইল ঠিকানা দিন"),
-  password: z.string().min(6, "পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে"),
+  name: z.string().trim().min(2, "নাম কমপক্ষে ২ অক্ষরের হতে হবে").max(100),
+  email: z.string().trim().toLowerCase().max(254).email("সঠিক ইমেইল ঠিকানা দিন"),
+  // Must match the backend strong-password policy exactly, or the form
+  // would accept passwords the API then rejects with a generic error.
+  password: z
+    .string()
+    .min(12, "পাসওয়ার্ড অন্তত ১২ অক্ষরের হতে হবে")
+    .max(128, "পাসওয়ার্ড অনেক বড়")
+    .regex(/[a-z]/, "পাসওয়ার্ডে ছোট হাতের অক্ষর থাকতে হবে")
+    .regex(/[A-Z]/, "পাসওয়ার্ডে বড় হাতের অক্ষর থাকতে হবে")
+    .regex(/[0-9]/, "পাসওয়ার্ডে সংখ্যা থাকতে হবে")
+    .regex(/[^A-Za-z0-9]/, "পাসওয়ার্ডে বিশেষ চিহ্ন থাকতে হবে"),
   role: z.enum(["Admin", "Moderator"]),
 });
 
@@ -48,8 +58,13 @@ export async function createStaffUserAction(
   try {
     await createUser(parsed.data);
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : "স্টাফ অ্যাকাউন্ট তৈরি করা যায়নি।";
-    return { error: message };
+    console.error("createStaffUserAction error:", err);
+    return {
+      error: userFacingError(
+        err,
+        "স্টাফ অ্যাকাউন্ট তৈরি করা যায়নি। আবার চেষ্টা করুন।",
+      ),
+    };
   }
 
   revalidatePath("/admin/users");
@@ -61,17 +76,40 @@ export async function changeUserRoleAction(
   userId: string,
   role: "Admin" | "Moderator",
 ): Promise<{ ok?: boolean; error?: string }> {
+  let session;
   try {
-    await assertCapability("user:write");
+    session = await assertCapability("user:write");
   } catch {
     return { error: "ভূমিকা পরিবর্তনের অনুমতি নেই।" };
+  }
+
+  if (!/^[a-f0-9]{24}$/i.test(userId)) {
+    return { error: "ব্যবহারকারী পাওয়া যায়নি।" };
+  }
+  // Never lock the platform out of its own admin: no self-demotion, and
+  // the last remaining Admin cannot be demoted (backend must enforce too).
+  if (role !== "Admin" && userId === session.userId) {
+    return { error: "নিজের অ্যাডমিন ভূমিকা নিজে সরাতে পারবেন না।" };
+  }
+  if (role !== "Admin") {
+    try {
+      const admins = await getUsers({ role: "Admin", limit: 100 });
+      const targetIsAdmin = admins.data.some((user) => user.id === userId);
+      if (targetIsAdmin && admins.data.length <= 1) {
+        return { error: "শেষ অ্যাডমিনের ভূমিকা সরানো যাবে না। আগে আরেকজন অ্যাডমিন করুন।" };
+      }
+    } catch {
+      return { error: "ভূমিকা যাচাই করা যায়নি। আবার চেষ্টা করুন।" };
+    }
   }
 
   try {
     await updateUserRole(userId, role);
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : "ভূমিকা পরিবর্তন করা যায়নি।";
-    return { error: message };
+    console.error("changeUserRoleAction error:", err);
+    return {
+      error: userFacingError(err, "ভূমিকা পরিবর্তন করা যায়নি। আবার চেষ্টা করুন।"),
+    };
   }
 
   revalidatePath("/admin/users");

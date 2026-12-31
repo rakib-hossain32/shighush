@@ -9,6 +9,10 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { formatBnDate, formatCaseId } from "@/lib/format";
+import {
+  REPORT_STATUS_META,
+  VERIFICATION_LEVEL_META,
+} from "@/lib/domain/enums";
 import type { PublicReport } from "@/services/_shared/types";
 
 export function InstitutionActivity({
@@ -23,12 +27,14 @@ export function InstitutionActivity({
       at: report.updatedAt || report.publishedAt,
       title: report.title,
       caseId: formatCaseId(report.publicId),
+      verificationLevel: report.verificationLevel,
+      status: report.status,
     }))
     .sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime())
     .slice(0, 6);
 
   return (
-    <Card className="rounded-none border-2 border-foreground bg-card p-0 shadow-[3px_3px_0_var(--foreground)] ring-0">
+    <Card className="border-2 border-foreground bg-card p-0 shadow-hard ring-0">
       <CardHeader className="flex flex-row items-center justify-between gap-3 border-b-2 border-foreground bg-muted/40 p-4 sm:px-6 sm:py-3.5">
         <div>
           <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-primary">
@@ -42,7 +48,7 @@ export function InstitutionActivity({
 
         <Badge
           variant="outline"
-          className="rounded-none border-2 border-foreground bg-background px-2.5 py-1 text-xs font-black text-foreground shadow-[1px_1px_0_var(--foreground)]"
+          className="border-2 border-foreground bg-background px-2.5 py-1 text-xs font-black text-foreground shadow-hard-sm"
         >
           <span>সর্বশেষ আপডেট</span>
         </Badge>
@@ -62,7 +68,7 @@ export function InstitutionActivity({
                       <FileText className="size-3 text-primary" />
                       <span>{item.caseId}</span>
                     </span>
-                    <span className="text-muted-foreground text-[11px]">
+                    <span className="text-muted-foreground text-[13px]">
                       {formatBnDate(item.at)}
                     </span>
                   </div>
@@ -74,9 +80,9 @@ export function InstitutionActivity({
                     {item.title}
                   </Link>
 
-                  <div className="mt-2 flex items-center gap-1.5 text-[11px] text-muted-foreground">
-                    <CheckCircle2 className="size-3 text-emerald-600" />
-                    <span>যাচাইকরণ ও জনসাধারণের নথিতে সংরক্ষণ সম্পন্ন</span>
+                  <div className="mt-2 flex items-center gap-1.5 text-[13px] text-muted-foreground">
+                    <CheckCircle2 className="size-3 text-success" />
+                    <span>{REPORT_STATUS_META[item.status]?.label ?? "প্রকাশিত"} · যাচাই স্তর: {VERIFICATION_LEVEL_META[item.verificationLevel]?.label ?? "অযাচাইকৃত"}</span>
                   </div>
                 </div>
               </div>

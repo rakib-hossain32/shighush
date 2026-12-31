@@ -45,7 +45,7 @@ export function InstitutionInformationPanel({
   return (
     <aside className="space-y-5" aria-label="প্রতিষ্ঠান সম্পর্কিত অতিরিক্ত তথ্য">
       {/* 1. Institution Metadata Dossier Card */}
-      <Card className="rounded-none border-2 border-foreground bg-card p-0 shadow-[3px_3px_0_var(--foreground)] ring-0">
+      <Card className="border-2 border-foreground bg-card p-0 shadow-hard ring-0">
         <CardHeader className="border-b-2 border-foreground bg-muted/40 p-4">
           <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-primary">
             <Building2 className="size-3.5" />
@@ -139,7 +139,7 @@ export function InstitutionInformationPanel({
             </span>
             <Badge
               variant={institution.source === "reported_name" ? "secondary" : "default"}
-              className="rounded-none border border-foreground text-[10px] font-bold"
+              className="border border-foreground text-xs font-bold"
             >
               {institution.source === "reported_name"
                 ? "রিপোর্ট-উৎস (যাচাইাধীন)"
@@ -152,7 +152,7 @@ export function InstitutionInformationPanel({
       </Card>
 
       {/* 2. Institutional Response Card (Neo-Brutalist Inverted Box) */}
-      <Card className="rounded-none border-2 border-foreground bg-foreground text-background p-0 shadow-[3px_3px_0_var(--foreground)]">
+      <Card className="border-2 border-foreground bg-foreground text-background p-0 shadow-hard">
         <CardContent className="p-5 space-y-3">
           <div className="flex items-center gap-2">
             <div className="grid size-8 place-items-center border border-background bg-secondary text-foreground">
@@ -179,7 +179,7 @@ export function InstitutionInformationPanel({
           <div className="pt-2">
             <Button
               asChild
-              className="w-full rounded-none border-2 border-background bg-primary px-3 py-2 text-xs font-bold text-foreground shadow-[2px_2px_0_#fff] hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition-all cursor-pointer"
+              className="w-full border-2 border-background bg-primary px-3 py-2 text-xs font-bold text-primary-foreground shadow-[2px_2px_0_#fff] hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition-all cursor-pointer"
             >
               <Link href="/appeal">
                 <span>দপ্তরের পক্ষ থেকে জবাব বা ব্যাখ্যা দিন</span>
@@ -193,9 +193,9 @@ export function InstitutionInformationPanel({
       {/* 3. Transparency Legal Caveat Alert */}
       <Alert
         variant="default"
-        className="rounded-none border-2 border-foreground bg-amber-500/10 p-4 text-foreground shadow-[2px_2px_0_var(--foreground)]"
+        className="border-2 border-foreground bg-warning/10 p-4 text-foreground shadow-hard-sm"
       >
-        <ShieldAlert className="size-4 text-amber-700 dark:text-amber-400" />
+        <ShieldAlert className="size-4 text-warning dark:text-warning" />
         <AlertTitle className="font-heading font-black text-xs sm:text-sm text-foreground">
           নাগরিক তথ্য সতর্কতা
         </AlertTitle>

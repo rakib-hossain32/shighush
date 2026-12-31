@@ -4,11 +4,8 @@ import {
   CheckCircle2,
   Clock,
   Clock3,
-  FileCheck2,
   MessageSquare,
   ShieldAlert,
-  ShieldCheck,
-  XCircle,
 } from "lucide-react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -25,16 +22,8 @@ import {
 import {
   REPORT_STATUS_META,
   VERIFICATION_LEVEL_META,
-  type ReportStatus,
 } from "@/lib/domain/enums";
 import type { CaseTrackResult } from "@/services/reports/reports.service";
-
-const STATUS_PROGRESS_ORDER: ReportStatus[] = [
-  "submitted",
-  "under_review",
-  "needs_info",
-  "published",
-];
 
 function formatDateBn(dateString?: string | null): string {
   if (!dateString) return "অপেক্ষমাণ";
@@ -54,60 +43,25 @@ function formatDateBn(dateString?: string | null): string {
 
 export function CaseStatusTimeline({ report }: { report: CaseTrackResult }) {
   const currentStatus = report.status;
-  const isRejected = currentStatus === "rejected" || currentStatus === "removed";
 
-  const getStepState = (stepIndex: number) => {
-    if (isRejected) {
-      return stepIndex === 0 ? "completed" : "rejected";
-    }
-    if (currentStatus === "published" || currentStatus === "resolved" || currentStatus === "archived") {
-      return "completed";
-    }
-    if (currentStatus === "under_review" || currentStatus === "needs_info") {
-      if (stepIndex === 0) return "completed";
-      if (stepIndex === 1) return "current";
-      return "pending";
-    }
-    // submitted or draft
-    if (stepIndex === 0) return "current";
-    return "pending";
+  // Real backend timeline events only — no synthesised progress steps.
+  const timelineEvents = [...(report.timeline ?? [])].sort((x, y) =>
+    x.at.localeCompare(y.at),
+  );
+  const EVENT_LABEL: Record<string, string> = {
+    submitted: "অভিযোগ দাখিল",
+    received: "অভিযোগ গৃহীত",
+    under_review: "মডারেশন রিভিউ চলছে",
+    needs_info: "অতিরিক্ত তথ্য চাওয়া হয়েছে",
+    published: "পাবলিক নথিতে প্রকাশ",
+    resolved: "কেস সমাপ্ত",
+    rejected: "প্রকাশযোগ্য নয় বলে সিদ্ধান্ত",
+    removed: "নথি অপসারণ",
+    archived: "সংরক্ষিত",
+    institution_response: "প্রতিষ্ঠানের জবাব যুক্ত হয়েছে",
+    appeal: "আপিল গৃহীত",
+    flag: "আপত্তি জানানো হয়েছে",
   };
-
-  const steps = [
-    {
-      icon: CheckCircle2,
-      title: "জমা গ্রহণ ও এনক্রিপশন সম্পন্ন",
-      date: formatDateBn(report.submittedAt),
-      stepIndex: 0,
-      description:
-        "আপনার নাগরিক প্রতিবেদনটি নিরাপদে ডাটাবেজে এনক্রিপ্ট হয়ে জমা হয়েছে। মেটাডাটা স্ক্রাবিং সম্পন্ন হয়েছে।",
-    },
-    {
-      icon: Clock3,
-      title: "গোপনীয়তা ও মডারেশন রিভিউ",
-      date: currentStatus === "under_review" || currentStatus === "needs_info" ? "বর্তমানে চলমান" : (getStepState(1) === "completed" ? "সম্পন্ন" : "পরবর্তী ধাপ"),
-      stepIndex: 1,
-      description:
-        "মডারেটর টিম ব্যক্তিগত তথ্য (PII) ফিল্টার করছে এবং ভাষা নিরপেক্ষ করার প্রক্রিয়া চালাচ্ছে।",
-    },
-    {
-      icon: FileCheck2,
-      title: "প্রমাণ ও সত্যতা যাচাই",
-      date: getStepState(2) === "completed" ? "সম্পন্ন" : "পরবর্তী ধাপ",
-      stepIndex: 2,
-      description:
-        "সংযুক্ত প্রমাণপত্র এবং সংশ্লিষ্ট সরকারি অফিসের নিয়মের সঙ্গে সামঞ্জস্য পরীক্ষা করে যাচাইকরণ স্তর নির্ধারণ করা হবে।",
-    },
-    {
-      icon: isRejected ? XCircle : ShieldCheck,
-      title: isRejected ? "কেস পর্যালোচনা সমাপ্ত (প্রত্যাখ্যাত)" : "পাবলিক নথিতে প্রকাশ ও কেস সমাপ্তি",
-      date: report.publishedAt ? formatDateBn(report.publishedAt) : "চূড়ান্ত ধাপ",
-      stepIndex: 3,
-      description: isRejected
-        ? "নীতিমালা অনুযায়ী এই অভিযোগটি জনস্বার্থে প্রকাশযোগ্য হিসেবে বিবেচিত হয়নি।"
-        : "পর্যালোচনা সফলভাবে শেষ হলে প্রতিবেদনটি জনস্বার্থে 'অভিযোগের রেকর্ড' তালিকায় প্রকাশিত হয়।",
-    },
-  ];
 
   const statusMeta = REPORT_STATUS_META[currentStatus] || {
     label: currentStatus,
@@ -132,10 +86,10 @@ export function CaseStatusTimeline({ report }: { report: CaseTrackResult }) {
                 <span className="font-mono text-xs font-bold uppercase tracking-wider text-primary">
                   CASE PROGRESS TRACKER
                 </span>
-                <Badge variant="outline" className=" text-[10px]">
+                <Badge variant="outline" className=" text-xs">
                   ID: {report.caseId}
                 </Badge>
-                <Badge variant="secondary" className="text-[10px]">
+                <Badge variant="secondary" className="text-xs">
                   {verification.label}
                 </Badge>
               </div>
@@ -143,7 +97,7 @@ export function CaseStatusTimeline({ report }: { report: CaseTrackResult }) {
                 {report.publicTitle || "আপনার অভিযোগের বর্তমান অগ্রগতি"}
               </CardTitle>
             </div>
-            <span className="grid size-9 place-items-center rounded-lg bg-secondary text-primary">
+            <span className="grid size-9 place-items-center bg-secondary text-primary">
               <Clock className="size-4.5" />
             </span>
           </div>
@@ -156,66 +110,55 @@ export function CaseStatusTimeline({ report }: { report: CaseTrackResult }) {
         </CardHeader>
 
         <CardContent className="pt-6">
-          <div className="relative space-y-7 before:absolute before:bottom-2 before:left-4 before:top-2 before:w-0.5 before:bg-border/60">
-            {steps.map((step) => {
-              const Icon = step.icon;
-              const state = getStepState(step.stepIndex);
-              const isCurrent = state === "current";
-              const isCompleted = state === "completed";
-              const isStepRejected = state === "rejected";
-
-              return (
-                <div key={step.title} className="relative flex items-start gap-4 pl-2">
-                  <span
-                    className={`relative z-10 grid size-8 shrink-0 place-items-center rounded-full text-xs font-bold ${
-                      isStepRejected
-                        ? "border border-destructive bg-destructive/10 text-destructive"
-                        : isCompleted
-                        ? "bg-primary text-primary-foreground shadow-xs"
-                        : isCurrent
-                        ? "animate-pulse bg-secondary text-primary ring-4 ring-primary/20"
-                        : "border border-border bg-muted text-muted-foreground"
-                    }`}
-                  >
-                    <Icon className="size-4" />
-                  </span>
-
-                  <div className="flex-1 space-y-1.5 pt-0.5">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h3
-                        className={`text-sm font-bold font-heading ${
-                          isStepRejected
-                            ? "text-destructive"
-                            : isCurrent
-                            ? "text-primary"
-                            : "text-foreground"
-                        }`}
-                      >
-                        {step.title}
-                      </h3>
-                      <Badge
-                        variant={
-                          isStepRejected
-                            ? "destructive"
-                            : isCompleted
-                            ? "default"
-                            : isCurrent
-                            ? "secondary"
-                            : "outline"
-                        }
-                        className="text-[10px] font-semibold"
-                      >
-                        {step.date}
-                      </Badge>
+          {timelineEvents.length > 0 ? (
+            <ol className="relative space-y-7 before:absolute before:bottom-2 before:left-4 before:top-2 before:w-0.5 before:bg-border/60">
+              {timelineEvents.map((event, index) => {
+                const isLatest = index === timelineEvents.length - 1;
+                return (
+                  <li className="relative flex items-start gap-4 pl-2"min-h-11 min-w-11  key={event.id || `${event.status}-${event.at}`}>
+                    <span
+                      className={`relative z-10 grid size-8 shrink-0 place-items-center rounded-full text-xs font-bold ${
+                        isLatest
+                          ? "bg-primary text-primary-foreground shadow-xs"
+                          : "border border-border bg-muted text-muted-foreground"
+                      }`}
+                    >
+                      <CheckCircle2 className="size-4" />
+                    </span>
+                    <div className="flex-1 space-y-1.5 pt-0.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h3 className="text-sm font-bold font-heading text-foreground">
+                          {EVENT_LABEL[event.status] ?? event.status}
+                        </h3>
+                        <Badge
+                          variant={isLatest ? "default" : "outline"}
+                          className="text-xs font-semibold"
+                        >
+                          {formatDateBn(event.at)}
+                        </Badge>
+                      </div>
+                      {event.note && (
+                        <p className="text-xs leading-relaxed text-muted-foreground">
+                          {event.note}
+                        </p>
+                      )}
                     </div>
-                    <p className="text-xs leading-relaxed text-muted-foreground">
-                      {step.description}
-                    </p>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+                  </li>
+                );
+              })}
+            </ol>
+          ) : (
+            <div className="border border-dashed border-border p-5 text-center">
+              <Clock3 className="mx-auto size-6 text-muted-foreground" />
+              <p className="mt-2 text-sm font-bold text-foreground">
+                বর্তমান অবস্থা: {statusMeta.label}
+              </p>
+              <p className="mx-auto mt-1 max-w-md text-xs leading-6 text-muted-foreground">
+                জমা: {formatDateBn(report.submittedAt)}। এখনো আলাদা
+                সময়রেখা-ঘটনা নথিভুক্ত হয়নি; অবস্থা বদলালে এখানে দেখা যাবে।
+              </p>
+            </div>
+          )}
         </CardContent>
 
         <CardFooter className="flex items-center justify-between border-t border-border/60 pt-4">
@@ -250,8 +193,8 @@ export function CaseStatusTimeline({ report }: { report: CaseTrackResult }) {
           </CardHeader>
           <CardContent className="space-y-3.5 pt-4 text-xs">
             {report.moderatorNote ? (
-              <div className="space-y-1.5 rounded-lg border border-primary/40 bg-secondary/40 p-3.5">
-                <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+              <div className="space-y-1.5 border border-primary/40 bg-secondary/40 p-3.5">
+                <div className="flex items-center justify-between text-[13px] text-muted-foreground">
                   <span className="font-semibold text-foreground">মডারেশন নোট</span>
                   <span>{formatDateBn(report.updatedAt)}</span>
                 </div>
@@ -261,8 +204,8 @@ export function CaseStatusTimeline({ report }: { report: CaseTrackResult }) {
               </div>
             ) : null}
 
-            <div className="space-y-1.5 rounded-lg border border-border/60 bg-secondary/20 p-3.5">
-              <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+            <div className="space-y-1.5 border border-border/60 bg-secondary/20 p-3.5">
+              <div className="flex items-center justify-between text-[13px] text-muted-foreground">
                 <span className="font-semibold text-foreground">মডারেশন ডেস্ক (স্বয়ংক্রিয়)</span>
                 <span>{formatDateBn(report.submittedAt)}</span>
               </div>
@@ -271,8 +214,8 @@ export function CaseStatusTimeline({ report }: { report: CaseTrackResult }) {
               </p>
             </div>
 
-            <p className="text-[11px] text-muted-foreground">
-              আপনার পরিচয় সম্পূর্ণ গোপন রয়েছে। এটি একটি জিরো-নলেজ ট্র্যাকিং চ্যানেল।
+            <p className="text-[13px] text-muted-foreground">
+              এই পাতা শুধু আপনার Case ID ও Secret Token দিয়েই খোলা যায়। টোকেনটি কারও সঙ্গে শেয়ার করবেন না।
             </p>
           </CardContent>
         </Card>
@@ -283,7 +226,7 @@ export function CaseStatusTimeline({ report }: { report: CaseTrackResult }) {
           <AlertTitle className="text-xs font-bold">
             সংশোধনী প্রয়োজন?
           </AlertTitle>
-          <AlertDescription className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+          <AlertDescription className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
             যদি আপনার দাখিল করা তথ্যে কোনো ভুল থাকে বা আপনি কোনো ভুলবশত ব্যক্তিগত তথ্য জমা দিয়ে থাকেন, তবে দ্রুত{" "}
             <Link href="/appeal" className="font-bold text-primary underline">
               আপিল বা সংশোধনী ডেস্কে

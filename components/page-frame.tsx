@@ -42,7 +42,7 @@ export function PageFrame({
         <div className="relative mx-auto max-w-7xl px-4 pt-4 sm:px-6 sm:pt-6 lg:px-8 lg:pt-7">
           {/* Top metadata row: Breadcrumbs / Archival Eyebrow */}
           <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-border/80 pb-2.5 sm:pb-3">
-            <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs">
+            <nav aria-label="ব্রেডক্রাম্ব" className="flex items-center gap-1.5 text-xs">
               <Link
                 href="/"
                 className="inline-flex items-center gap-1 font-bold text-muted-foreground transition-colors hover:text-primary"
@@ -62,7 +62,7 @@ export function PageFrame({
                         {crumb.label}
                       </Link>
                     ) : (
-                      <span className="font-bold text-foreground bg-muted px-1.5 py-0.5 text-[11px] sm:text-xs">
+                      <span className="font-bold text-foreground bg-muted px-1.5 py-0.5 text-[13px] sm:text-xs">
                         {crumb.label}
                       </span>
                     )}
@@ -72,7 +72,7 @@ export function PageFrame({
                   </span>
                 ))
               ) : (
-                <span className="text-[11px] font-bold tracking-wider text-primary uppercase">
+                <span className="text-[13px] font-bold tracking-wider text-primary uppercase">
                   {eyebrow}
                 </span>
               )}
@@ -80,12 +80,12 @@ export function PageFrame({
 
             <div className="flex items-center gap-2">
               {badgeText && (
-                <div className="inline-flex items-center gap-1.5 border border-primary/40 bg-primary/10 px-2 py-0.5 text-[11px] font-bold tracking-wider text-primary">
+                <div className="inline-flex items-center gap-1.5 border border-primary/40 bg-primary/10 px-2 py-0.5 text-[13px] font-bold tracking-wider text-primary">
                   <span className="size-1.5 bg-primary inline-block animate-pulse" />
                   <span>{badgeText}</span>
                 </div>
               )}
-              <div className="hidden sm:flex items-center gap-1.5 text-[10px] font-bold tracking-widest text-muted-foreground uppercase border border-border bg-background px-2 py-0.5">
+              <div className="hidden sm:flex items-center gap-1.5 text-xs font-bold tracking-widest text-muted-foreground uppercase border border-border bg-background px-2 py-0.5">
                 <Shield className="size-3 text-primary" />
                 <span>নাগরিক নথি</span>
               </div>
@@ -102,7 +102,7 @@ export function PageFrame({
             )}
           >
             <div className="min-w-0">
-              <div className="inline-flex items-center gap-1.5 border border-primary/30 bg-primary/10 px-2 py-0.5 text-[10px] sm:text-[11px] font-bold text-primary">
+              <div className="inline-flex items-center gap-1.5 border border-primary/30 bg-primary/10 px-2 py-0.5 text-xs sm:text-[13px] font-bold text-primary">
                 <Sparkles className="size-2.5 sm:size-3" />
                 <span>{eyebrow}</span>
               </div>
@@ -125,12 +125,12 @@ export function PageFrame({
                     {stats.map((st) => (
                       <div
                         key={st.label}
-                        className="border-2 border-border bg-background px-3 py-1.5 shadow-[2px_2px_0_var(--foreground)]"
+                        className="border-2 border-border bg-background px-3 py-1.5 shadow-hard-sm"
                       >
                         <span className="block text-base sm:text-lg font-extrabold text-foreground leading-none">
                           {st.value}
                         </span>
-                        <span className="text-[10px] font-medium text-muted-foreground">
+                        <span className="text-xs font-medium text-muted-foreground">
                           {st.label}
                         </span>
                       </div>

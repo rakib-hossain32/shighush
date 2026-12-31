@@ -38,14 +38,14 @@ export function StepProgress({ currentStep, onStepSelect }: StepProgressProps) {
       <div className="sm:hidden">
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2">
-            <span className="shrink-0 rounded-none border-2 border-foreground bg-primary px-1.5 py-0.5  text-[10px] font-bold text-primary-foreground">
+            <span className="shrink-0 border-2 border-foreground bg-primary px-1.5 py-0.5  text-xs font-bold text-primary-foreground">
               ধাপ {bn(currentStep + 1)}/{bn(total)}
             </span>
             <span className="truncate text-xs font-bold text-foreground">
               {active.label}
             </span>
           </div>
-          <span className="shrink-0  text-[10px] font-bold tabular-nums text-muted-foreground">
+          <span className="shrink-0  text-xs font-bold tabular-nums text-muted-foreground">
             {bn(percent)}%
           </span>
         </div>
@@ -78,7 +78,7 @@ export function StepProgress({ currentStep, onStepSelect }: StepProgressProps) {
           })}
         </div>
 
-        <p className="text-[11px] leading-relaxed text-muted-foreground">
+        <p className="text-[13px] leading-relaxed text-muted-foreground">
           {active.summary}
         </p>
       </div>
@@ -95,10 +95,10 @@ export function StepProgress({ currentStep, onStepSelect }: StepProgressProps) {
               <button
                 aria-current={isCurrent ? "step" : undefined}
                 className={cn(
-                  "flex w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-none border-2 p-2 text-left transition-all",
+                  "flex w-full min-w-0 cursor-pointer items-center gap-2.5 border-2 p-2 text-left transition-all",
                   "disabled:cursor-not-allowed disabled:opacity-40",
                   isCurrent
-                    ? "border-foreground bg-primary text-primary-foreground shadow-[2px_2px_0_var(--foreground)]"
+                    ? "border-foreground bg-primary text-primary-foreground shadow-hard-sm"
                     : isCompleted
                       ? "border-border bg-muted/40 text-foreground hover:border-foreground"
                       : "border-transparent text-muted-foreground hover:border-border",
@@ -109,7 +109,7 @@ export function StepProgress({ currentStep, onStepSelect }: StepProgressProps) {
               >
                 <span
                   className={cn(
-                    "grid size-6 shrink-0 place-items-center rounded-none border-2 text-xs font-bold",
+                    "grid size-6 shrink-0 place-items-center border-2 text-xs font-bold",
                     isCurrent
                       ? "border-primary-foreground bg-primary-foreground text-primary"
                       : isCompleted
@@ -123,7 +123,7 @@ export function StepProgress({ currentStep, onStepSelect }: StepProgressProps) {
                     bn(idx + 1)
                   )}
                 </span>
-                <span className="min-w-0 truncate text-[11px] font-bold tracking-tight">
+                <span className="min-w-0 truncate text-[13px] font-bold tracking-tight">
                   <span className="hidden md:inline">{step.label}</span>
                   <span className="md:hidden">{step.shortLabel}</span>
                 </span>

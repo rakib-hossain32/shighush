@@ -47,10 +47,10 @@ const PLEDGES: Array<{
   },
   {
     icon: ArrowUpRightIcon,
-    short: "EXIF মুছে যায়",
-    shortBody: "ছবির লোকেশন ট্যাগ বাদ",
-    title: "প্রমাণের মেটাডাটা অপসারণ",
-    body: "সংযুক্ত যেকোনো ছবির এক্সিফ (EXIF) ও লোকেশন ট্যাগ স্বয়ংক্রিয়ভাবে মুছে সংরক্ষণ করা হয়।",
+    short: "মেটাডাটা সতর্কতা",
+    shortBody: "আপলোডের আগে নিজে ঢাকুন",
+    title: "প্রমাণের মেটাডাটা সতর্কতা",
+    body: "ছবির EXIF ও লোকেশন ট্যাগ স্বয়ংক্রিয়ভাবে মোছা হয় না। আপলোডের আগে মুখ, স্বাক্ষর, নম্বর ও অবস্থান-তথ্য নিজে ঢেকে দিন।",
   },
 ];
 
@@ -62,28 +62,28 @@ export function SafetyStrip() {
   return (
     <section
       aria-label="নিরাপত্তা নিশ্চয়তা"
-      className="rounded-none border-2 border-foreground bg-card shadow-[3px_3px_0_var(--foreground)] lg:hidden"
+      className="border-2 border-foreground bg-card shadow-hard lg:hidden"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-border px-4 py-2.5">
-        <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-primary">
+        <span className="font-mono text-xs font-bold uppercase tracking-wider text-primary">
           WHISTLEBLOWER SAFETY
         </span>
-        <span className="rounded-none border border-primary/40 bg-primary/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-primary">
-          ১০০% পরিচয়হীন
+        <span className="border border-primary/40 bg-primary/10 px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-primary">
+          নাম ছাড়াই জমা
         </span>
       </div>
 
       <ul className="grid grid-cols-1 divide-y-2 divide-border min-[520px]:grid-cols-3 min-[520px]:divide-x-2 min-[520px]:divide-y-0">
         {PLEDGES.map((pledge) => (
           <li className="flex items-start gap-2.5 p-3" key={pledge.short}>
-            <span className="grid size-7 shrink-0 place-items-center rounded-none border-2 border-border bg-background text-primary">
+            <span className="grid size-7 shrink-0 place-items-center border-2 border-border bg-background text-primary">
               <pledge.icon aria-hidden="true" className="size-3.5" />
             </span>
             <span className="min-w-0">
-              <span className="block text-[11px] font-bold text-foreground">
+              <span className="block text-[13px] font-bold text-foreground">
                 {pledge.short}
               </span>
-              <span className="block text-[11px] leading-snug text-muted-foreground">
+              <span className="block text-[13px] leading-snug text-muted-foreground">
                 {pledge.shortBody}
               </span>
             </span>
@@ -93,10 +93,10 @@ export function SafetyStrip() {
 
       <div className="border-t-2 border-border px-3 py-2.5">
         <Link
-          className="flex items-center justify-center gap-1.5 rounded-none border-2 border-foreground bg-background py-2 text-xs font-bold text-foreground shadow-[2px_2px_0_var(--foreground)] transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
+          className="flex items-center justify-center gap-1.5 border-2 border-foreground bg-background py-2 text-xs font-bold text-foreground shadow-hard-sm transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
           href="/safety"
         >
-          <span>নিরাপত্তা ও এনক্রিপশন নীতি পড়ুন</span>
+          <span>নিরাপত্তা নীতি পড়ুন</span>
           <ArrowUpRightIcon aria-hidden="true" className="size-3.5" />
         </Link>
       </div>
@@ -112,14 +112,14 @@ export function SafetyRail() {
   return (
     <aside className="hidden space-y-6 lg:sticky lg:top-28 lg:block">
       {/* Whistleblower safety */}
-      <div className="rounded-none border-2 border-border bg-card p-5 shadow-[3px_3px_0_var(--foreground)] xl:p-6">
+      <div className="border-2 border-border bg-card p-5 shadow-hard xl:p-6">
         <div className="border-b-2 border-border pb-3">
           <div className="flex items-center justify-between gap-2">
-            <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-primary">
+            <span className="font-mono text-xs font-bold uppercase tracking-wider text-primary">
               WHISTLEBLOWER SAFETY
             </span>
-            <span className="shrink-0 rounded-none border border-primary/40 bg-primary/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-primary">
-              ১০০% পরিচয়হীন
+            <span className="shrink-0 border border-primary/40 bg-primary/10 px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-primary">
+              নাম ছাড়াই জমা
             </span>
           </div>
           <h3 className="mt-1.5 font-heading text-base font-bold text-foreground">
@@ -130,7 +130,7 @@ export function SafetyRail() {
         <ul className="space-y-4 pt-4 text-xs">
           {PLEDGES.map((pledge) => (
             <li className="flex items-start gap-3" key={pledge.title}>
-              <span className="grid size-8 shrink-0 place-items-center rounded-none border-2 border-border bg-background text-primary">
+              <span className="grid size-8 shrink-0 place-items-center border-2 border-border bg-background text-primary">
                 <pledge.icon aria-hidden="true" className="size-4" />
               </span>
               <span className="space-y-0.5">
@@ -147,10 +147,10 @@ export function SafetyRail() {
 
         <div className="mt-4 border-t-2 border-border pt-4">
           <Link
-            className="flex items-center justify-center gap-1.5 rounded-none border-2 border-foreground bg-background py-2 text-xs font-bold text-foreground shadow-[2px_2px_0_var(--foreground)] transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
+            className="flex items-center justify-center gap-1.5 border-2 border-foreground bg-background py-2 text-xs font-bold text-foreground shadow-hard-sm transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
             href="/safety"
           >
-            <span>নিরাপত্তা ও এনক্রিপশন নীতি পড়ুন</span>
+            <span>নিরাপত্তা নীতি পড়ুন</span>
             <ArrowUpRightIcon aria-hidden="true" className="size-3.5" />
           </Link>
         </div>
@@ -168,10 +168,10 @@ export function SafetyRail() {
 export function TrackingCard({ className }: { className?: string }) {
   return (
     <div
-      className={`rounded-none border-2 border-border bg-card p-5 shadow-[3px_3px_0_var(--foreground)] ${className ?? ""}`}
+      className={`border-2 border-border bg-card p-5 shadow-hard ${className ?? ""}`}
     >
       <div className="border-b-2 border-border pb-3">
-        <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-primary">
+        <span className="font-mono text-xs font-bold uppercase tracking-wider text-primary">
           CASE TRACKING
         </span>
         <h3 className="mt-1 font-heading text-sm font-bold text-foreground">
@@ -183,7 +183,7 @@ export function TrackingCard({ className }: { className?: string }) {
       </p>
       <div className="pt-4">
         <Link
-          className="flex items-center justify-center gap-1.5 rounded-none border-2 border-border bg-muted/30 py-2 text-xs font-bold text-foreground transition-all hover:border-foreground hover:bg-background hover:shadow-[2px_2px_0_var(--foreground)]"
+          className="flex items-center justify-center gap-1.5 border-2 border-border bg-muted/30 py-2 text-xs font-bold text-foreground transition-all hover:border-foreground hover:bg-background hover:shadow-hard-sm"
           href="/track"
         >
           <span>কেস ট্র্যাকিং পোর্টালে যান</span>

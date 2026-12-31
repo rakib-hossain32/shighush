@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { FilterX, X } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
 import {
   REPORT_CATEGORY_META,
   VERIFICATION_LEVEL_META,
@@ -63,7 +62,7 @@ export function ReportsActiveChips({ filters }: Props) {
 
   return (
     <div className="flex flex-wrap items-center gap-1.5 pt-1">
-      <span className="text-[11px] font-bold text-muted-foreground mr-1">
+      <span className="text-[13px] font-bold text-muted-foreground mr-1">
         সক্রিয় ফিল্টার:
       </span>
 
@@ -100,7 +99,7 @@ export function ReportsActiveChips({ filters }: Props) {
           <Link
             key={`cat-${cat}`}
             href={removeFilterUrl(filters, "category", cat)}
-            className="inline-flex items-center gap-1 border border-foreground bg-card px-2 py-0.5 text-xs font-bold text-foreground shadow-[1px_1px_0_var(--foreground)] transition-colors hover:bg-destructive/20 hover:text-destructive"
+            className="inline-flex items-center gap-1 border border-foreground bg-card px-2 py-0.5 text-xs font-bold text-foreground shadow-hard-sm transition-colors hover:bg-destructive/20 hover:text-destructive"
             title={`${label} ফিল্টার মুছুন`}
           >
             <span>{label}</span>
@@ -118,7 +117,7 @@ export function ReportsActiveChips({ filters }: Props) {
           <Link
             key={`lvl-${lvl}`}
             href={removeFilterUrl(filters, "verificationLevel", lvl)}
-            className="inline-flex items-center gap-1 border border-foreground bg-accent/20 px-2 py-0.5 text-xs font-bold text-foreground shadow-[1px_1px_0_var(--foreground)] transition-colors hover:bg-destructive/20 hover:text-destructive"
+            className="inline-flex items-center gap-1 border border-foreground bg-accent/20 px-2 py-0.5 text-xs font-bold text-foreground shadow-hard-sm transition-colors hover:bg-destructive/20 hover:text-destructive"
             title={`${label} ফিল্টার মুছুন`}
           >
             <span>{label}</span>
@@ -134,7 +133,7 @@ export function ReportsActiveChips({ filters }: Props) {
           <Link
             key={`area-${a}`}
             href={removeFilterUrl(filters, "area", a)}
-            className="inline-flex items-center gap-1 border border-foreground bg-card px-2 py-0.5 text-xs font-bold text-foreground shadow-[1px_1px_0_var(--foreground)] transition-colors hover:bg-destructive/20 hover:text-destructive"
+            className="inline-flex items-center gap-1 border border-foreground bg-card px-2 py-0.5 text-xs font-bold text-foreground shadow-hard-sm transition-colors hover:bg-destructive/20 hover:text-destructive"
             title={`${label} এলাকা ফিল্টার মুছুন`}
           >
             <span>{label}</span>
@@ -146,7 +145,7 @@ export function ReportsActiveChips({ filters }: Props) {
       {/* Clear all link */}
       <Link
         href={filters.sort ? `/reports?sort=${filters.sort}` : "/reports"}
-        className="inline-flex items-center gap-1 border border-dashed border-border px-2 py-0.5 text-[11px] font-bold text-muted-foreground transition-colors hover:border-destructive hover:text-destructive"
+        className="inline-flex items-center gap-1 border border-dashed border-border px-2 py-0.5 text-[13px] font-bold text-muted-foreground transition-colors hover:border-destructive hover:text-destructive"
       >
         <FilterX className="size-3" />
         <span>সব মুছুন</span>

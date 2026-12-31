@@ -29,7 +29,6 @@ import {
   SelectItem,
   SelectTrigger,
 } from "@/components/ui/select";
-import { Separator } from "@/components/ui/separator";
 
 import type { PublicReport } from "@/services/_shared/types";
 import { formatCaseId, formatBnDate, toBnDigits } from "@/lib/format";
@@ -105,7 +104,7 @@ export function toDisplayRecord(r: PublicReport): DisplayRecord {
 }
 
 /* ------------------------------------------------------------------ */
-/*  Subcomponent: Quick Category Filter Pills (Strictly rounded-none)  */
+/*  Subcomponent: Quick Category Filter Pills (Strictly)  */
 /* ------------------------------------------------------------------ */
 function QuickCategoryChips({
   selectedCategory,
@@ -123,7 +122,7 @@ function QuickCategoryChips({
 
   return (
     <div className="space-y-1.5 pt-1">
-      <span className="text-[11px] font-black uppercase tracking-wider text-muted-foreground block ">
+      <span className="text-[13px] font-black uppercase tracking-wider text-muted-foreground block ">
         জনপ্রিয় অনুসন্ধান
       </span>
       <div className="flex flex-wrap gap-1.5">
@@ -133,10 +132,10 @@ function QuickCategoryChips({
             <button
               key={item.key}
               type="button"
-              className={`cursor-pointer px-2.5 py-1 text-xs font-bold border-2 transition-all rounded-none ${
+              className={`cursor-pointer px-2.5 py-1 text-xs font-bold border-2 transition-all ${
                 isSelected
-                  ? "border-foreground bg-primary text-primary-foreground shadow-[2px_2px_0_var(--foreground)]"
-                  : "border-border bg-card text-foreground hover:border-foreground hover:bg-muted/40 shadow-[1px_1px_0_var(--foreground)]"
+                  ? "border-foreground bg-primary text-primary-foreground shadow-hard-sm"
+                  : "border-border bg-card text-foreground hover:border-foreground hover:bg-muted/40 shadow-hard-sm"
               }`}
               onClick={() => onSelect(isSelected ? "all" : item.key)}
             >
@@ -162,7 +161,7 @@ function ReportResultCard({
   return (
     <div
       onClick={onClick}
-      className="group cursor-pointer rounded-none border-2 border-foreground bg-card p-0 shadow-[3px_3px_0_var(--foreground)] transition-all hover:-translate-y-0.5 hover:shadow-[5px_5px_0_var(--foreground)]"
+      className="group cursor-pointer border-2 border-foreground bg-card p-0 shadow-hard transition-all hover:-translate-y-0.5 hover:shadow-hard-lg"
       role="button"
       tabIndex={0}
       onKeyDown={(e) => {
@@ -176,22 +175,22 @@ function ReportResultCard({
       <div className="flex items-center justify-between gap-1 flex-nowrap w-full overflow-hidden border-b-2 border-foreground bg-muted/40 px-2 py-1.5 sm:px-3 sm:py-2">
         <div className="flex items-center gap-1 sm:gap-1.5 shrink-0 min-w-0">
           <span
-            className="inline-flex items-center gap-0.5 sm:gap-1 rounded-none border border-foreground sm:border-2 bg-background px-1 py-0.5 sm:px-1.5 text-[8px] min-[360px]:text-[9px] sm:text-[10px] font-black tracking-wider text-foreground shadow-[0.5px_0.5px_0_var(--foreground)] shrink-0"
+            className="inline-flex items-center gap-0.5 sm:gap-1 border border-foreground sm:border-2 bg-background px-1 py-0.5 sm:px-1.5 text-xs min-[360px]:text-xs sm:text-xs font-black tracking-wider text-foreground shadow-hard-sm shrink-0"
             lang="en"
           >
             <FileText className="size-2 min-[360px]:size-2.5 sm:size-3 text-primary shrink-0" />
             <span>{record.id}</span>
           </span>
-          <span className="inline-flex items-center gap-1 rounded-none border border-foreground bg-primary/10 px-1 py-0.5 sm:px-1.5 text-[8px] min-[360px]:text-[9px] sm:text-[10px] font-bold text-foreground shrink-0">
+          <span className="inline-flex items-center gap-1 border border-foreground bg-primary/10 px-1 py-0.5 sm:px-1.5 text-xs min-[360px]:text-xs sm:text-xs font-bold text-foreground shrink-0">
             <span className="truncate max-w-[60px] sm:max-w-none">{CATEGORY_LABELS[record.category] || record.category}</span>
           </span>
         </div>
 
         <div className="flex items-center gap-1 sm:gap-1.5 shrink-0 min-w-0">
-          <span className="rounded-none border border-foreground bg-background px-1 py-0.5 sm:px-1.5 text-[7.5px] min-[360px]:text-[8.5px] sm:text-[10px] font-bold text-foreground shadow-[0.5px_0.5px_0_var(--foreground)] shrink-0">
+          <span className="border border-foreground bg-background px-1 py-0.5 sm:px-1.5 text-xs min-[360px]:text-xs sm:text-xs font-bold text-foreground shadow-hard-sm shrink-0">
             {STATUS_LABELS[record.status]}
           </span>
-          <span className="text-[7.5px] min-[360px]:text-[8.5px] sm:text-[10px] font-medium text-muted-foreground whitespace-nowrap shrink-0">
+          <span className="text-xs min-[360px]:text-xs sm:text-xs font-medium text-muted-foreground whitespace-nowrap shrink-0">
             {record.date}
           </span>
         </div>
@@ -208,7 +207,7 @@ function ReportResultCard({
           </span>
           <span>·</span>
           <span>{record.area}</span>
-          <span className="ml-auto flex items-center gap-1 text-[11px] font-bold text-primary group-hover:underline">
+          <span className="ml-auto flex items-center gap-1 text-[13px] font-bold text-primary group-hover:underline">
             <span>বিস্তারিত দেখুন</span>
             <ArrowUpRight className="size-3" />
           </span>
@@ -293,7 +292,7 @@ export function SearchDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex flex-col max-h-[88vh] overflow-hidden rounded-none! border-2 border-foreground bg-card p-0 shadow-[6px_6px_0_var(--foreground)] sm:max-w-2xl">
+      <DialogContent className="flex flex-col max-h-[88vh] overflow-hidden! border-2 border-foreground bg-card p-0 shadow-hard-lg sm:max-w-2xl">
         {/* Header with Neo-brutalist theme bar */}
         <DialogHeader className="shrink-0 border-b-2 border-foreground bg-muted/40 px-5 py-4 text-left sm:px-6">
           <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-primary font-mono">
@@ -310,12 +309,12 @@ export function SearchDialog({
 
         {/* Modal Body with Sleek Custom Scrollbar */}
         <div className="flex-1 overflow-y-auto overflow-x-hidden space-y-4 px-5 py-5 sm:px-6 custom-modal-scrollbar">
-          {/* Search Input Bar with Icon (Strictly rounded-none) */}
+          {/* Search Input Bar with Icon (Strictly) */}
           <div className="relative">
             <Search className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground pointer-events-none" />
             <Input
               type="search"
-              className="h-11 rounded-none border-2 border-foreground bg-background py-2.5 pl-10 pr-16 text-sm font-bold shadow-[2px_2px_0_var(--foreground)] outline-none transition-all placeholder:text-muted-foreground/70 focus-visible:ring-0 focus-visible:border-primary"
+              className="h-11 border-2 border-foreground bg-background py-2.5 pl-10 pr-16 text-sm font-bold shadow-hard-sm outline-none transition-all placeholder:text-muted-foreground/70 focus-visible:ring-0 focus-visible:border-primary"
               placeholder="কেস আইডি (যেমন: 0042), বিষয়, প্রতিষ্ঠান বা এলাকা..."
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -326,7 +325,7 @@ export function SearchDialog({
                 type="button"
                 variant="ghost"
                 size="xs"
-                className="absolute right-2 top-1/2 -translate-y-1/2 h-7 rounded-none px-2 text-xs font-bold text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
+                className="absolute right-2 top-1/2 -translate-y-1/2 h-7 px-2 text-xs font-bold text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
                 onClick={() => setQuery("")}
               >
                 মুছুন
@@ -334,7 +333,7 @@ export function SearchDialog({
             )}
           </div>
 
-          {/* Filter Bar with Buttons and Select (Strictly rounded-none & Bengali Labels) */}
+          {/* Filter Bar with Buttons and Select (Strictly & Bengali Labels) */}
           <div className="flex flex-wrap items-center justify-between gap-2.5">
             <div
               className="flex flex-wrap gap-1.5"
@@ -347,10 +346,10 @@ export function SearchDialog({
                   type="button"
                   size="sm"
                   variant={statusFilter === f ? "default" : "outline"}
-                  className={`h-8 rounded-none border-2 border-foreground px-3 text-xs font-bold cursor-pointer transition-all ${
+                  className={`h-8 border-2 border-foreground px-3 text-xs font-bold cursor-pointer transition-all ${
                     statusFilter === f
-                      ? "bg-primary text-primary-foreground shadow-[2px_2px_0_var(--foreground)]"
-                      : "bg-background text-foreground hover:bg-muted shadow-[1px_1px_0_var(--foreground)]"
+                      ? "bg-primary text-primary-foreground shadow-hard-sm"
+                      : "bg-background text-foreground hover:bg-muted shadow-hard-sm"
                   }`}
                   onClick={() => setStatusFilter(f)}
                 >
@@ -366,14 +365,14 @@ export function SearchDialog({
             >
               <SelectTrigger
                 size="default"
-                className="h-8 w-40 rounded-none! border-2 border-foreground bg-background text-xs font-bold text-foreground shadow-[2px_2px_0_var(--foreground)] cursor-pointer"
+                className="h-8 w-40! border-2 border-foreground bg-background text-xs font-bold text-foreground shadow-hard-sm cursor-pointer"
               >
                 <span className="truncate">{selectedCategoryLabel}</span>
               </SelectTrigger>
-              <SelectContent className="rounded-none! border-2 border-foreground bg-card shadow-[4px_4px_0_var(--foreground)]">
+              <SelectContent className="rounded-none! border-2 border-foreground bg-card shadow-hard">
                 <SelectItem
                   value="all"
-                  className="rounded-none font-bold text-xs"
+                  className="font-bold text-xs"
                 >
                   সব ধরনের অভিযোগ
                 </SelectItem>
@@ -381,7 +380,7 @@ export function SearchDialog({
                   <SelectItem
                     key={val}
                     value={val}
-                    className="rounded-none font-bold text-xs"
+                    className="font-bold text-xs"
                   >
                     {label}
                   </SelectItem>
@@ -421,7 +420,7 @@ export function SearchDialog({
               <Button
                 variant="ghost"
                 size="xs"
-                className="h-6 rounded-none gap-1 text-xs font-bold text-muted-foreground hover:text-foreground cursor-pointer"
+                className="h-6 gap-1 text-xs font-bold text-muted-foreground hover:text-foreground cursor-pointer"
                 onClick={handleResetFilters}
               >
                 <RotateCcw className="size-3" />
@@ -441,7 +440,7 @@ export function SearchDialog({
             ))}
 
             {displayedRecords.length === 0 && (
-              <div className="rounded-none border-2 border-dashed border-foreground/40 bg-muted/20 py-8 px-4 text-center space-y-3">
+              <div className="border-2 border-dashed border-foreground/40 bg-muted/20 py-8 px-4 text-center space-y-3">
                 <ShieldAlert className="size-8 mx-auto text-muted-foreground/60" />
                 <p className="font-heading font-black text-sm text-foreground">
                   কোনো নথি পাওয়া যায়নি
@@ -454,7 +453,7 @@ export function SearchDialog({
                   variant="outline"
                   size="sm"
                   onClick={handleResetFilters}
-                  className="cursor-pointer rounded-none border-2 border-foreground shadow-[2px_2px_0_var(--foreground)] font-bold mt-1"
+                  className="cursor-pointer border-2 border-foreground shadow-hard-sm font-bold mt-1"
                 >
                   সব ফিল্টার সরিয়ে দিন
                 </Button>
@@ -471,7 +470,7 @@ export function SearchDialog({
                       : "/reports"
                   }
                   onClick={() => onOpenChange(false)}
-                  className="inline-flex items-center gap-2 rounded-none border-2 border-foreground bg-background px-4 py-2 text-xs font-black text-foreground shadow-[2px_2px_0_var(--foreground)] hover:bg-muted transition-colors"
+                  className="inline-flex items-center gap-2 border-2 border-foreground bg-background px-4 py-2 text-xs font-black text-foreground shadow-hard-sm hover:bg-muted transition-colors"
                 >
                   <span>
                     আরও {toBnDigits(remainingCount)}টি নথি দেখতে সম্পূর্ণ পাতায়
@@ -484,9 +483,9 @@ export function SearchDialog({
           </div>
         </div>
 
-        {/* Footer with website disclaimer & close button (Strictly rounded-none) */}
+        {/* Footer with website disclaimer & close button (Strictly) */}
         <DialogFooter className="flex flex-row items-center justify-between border-t-2 border-foreground bg-muted/40 px-5 py-3.5 sm:px-6">
-          <p className="text-[11px] font-medium leading-tight text-muted-foreground">
+          <p className="text-[13px] font-medium leading-tight text-muted-foreground">
             নাগরিক স্বার্থে দায়িত্বশীলভাবে পর্যালোচিত নথি।
           </p>
 
@@ -496,7 +495,7 @@ export function SearchDialog({
                 type="button"
                 variant="outline"
                 size="sm"
-                className="cursor-pointer rounded-none font-bold border-2 border-foreground shadow-[2px_2px_0_var(--foreground)] bg-background hover:bg-muted"
+                className="cursor-pointer font-bold border-2 border-foreground shadow-hard-sm bg-background hover:bg-muted"
               />
             }
           >

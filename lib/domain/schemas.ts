@@ -31,8 +31,17 @@ const areaSlugs = AREAS.map((a) => a.slug) as [string, ...string[]];
  * ------------------------------------------------------------------ */
 
 export const loginSchema = z.object({
-  email: z.string().min(1, "ইমেইল দিন").email("সঠিক ইমেইল ঠিকানা দিন"),
-  password: z.string().min(6, "পাসওয়ার্ড অন্তত ৬ অক্ষরের হতে হবে"),
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .min(1, "ইমেইল দিন")
+    .max(254, "ইমেইলটি অনেক বড়")
+    .email("সঠিক ইমেইল ঠিকানা দিন"),
+  password: z
+    .string()
+    .min(6, "পাসওয়ার্ড অন্তত ৬ অক্ষরের হতে হবে")
+    .max(128, "পাসওয়ার্ড অনেক বড়"),
 });
 
 export type LoginInput = z.infer<typeof loginSchema>;
@@ -65,8 +74,9 @@ export const reportSubmitSchema = z
       .enum(["union_parishad", "government_office", "healthcare", "education", "other"])
       .optional(),
 
-    /** Set once a moderator links the free text to a canonical institution. */
-    institutionSlug: z.string().trim().optional(),
+    /** Canonical registry institution chosen from search, when matched. */
+    institutionId: z.string().trim().max(128).optional(),
+    institutionSlug: z.string().trim().max(200).optional(),
 
     category: z.enum(REPORT_CATEGORIES, {
       errorMap: () => ({ message: "অভিযোগের ধরন বেছে নিন" }),
@@ -230,6 +240,10 @@ export const moderationDecisionSchema = z
     redactionNotes: z.string().trim().max(2000).optional(),
     /** Internal note, never public. */
     moderatorNote: z.string().trim().max(2000).optional(),
+    /** Moderator attests the public text carries no personal data. */
+    piiAttested: z.boolean().optional(),
+    /** Admin-only PII override justification (backend enforces role). */
+    piiOverrideReason: z.string().trim().min(10).max(500).optional(),
   })
   .superRefine((value, ctx) => {
     if (value.decision === "publish") {
@@ -241,6 +255,13 @@ export const moderationDecisionSchema = z
           code: z.ZodIssueCode.custom,
           path: ["verificationLevel"],
           message: "প্রকাশের আগে যাচাইয়ের স্তর নির্ধারণ করুন",
+        });
+      }
+      if (value.piiAttested !== true) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["piiAttested"],
+          message: "প্রকাশের আগে ব্যক্তিগত তথ্য নেই মর্মে নিশ্চিত করুন",
         });
       }
       if (!value.publicTitle) {

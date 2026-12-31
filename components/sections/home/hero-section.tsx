@@ -8,11 +8,15 @@ import { InfoDialog, type ExhibitData } from "./hero-dialogs/info-dialog";
 import type { PublicReport } from "@/services/_shared/types";
 import { formatCaseId, toBnDigits } from "@/lib/format";
 import { areaName } from "@/lib/domain/geo";
+import {
+  VERIFICATION_LEVEL_META,
+  verificationRank,
+} from "@/lib/domain/enums";
 
 function formatDossierDate(iso?: string | null): string {
-  if (!iso) return "১৮.০২.২০২৬ · ১০:৪২";
+  if (!iso) return "তারিখ নেই";
   const d = new Date(iso);
-  if (isNaN(d.getTime())) return "১৮.০২.২০২৬ · ১০:৪২";
+  if (isNaN(d.getTime())) return "তারিখ নেই";
   const pad = (n: number) => String(n).padStart(2, "0");
   const day = pad(d.getDate());
   const month = pad(d.getMonth() + 1);
@@ -40,11 +44,20 @@ export default function HeroSection({ latestReport, reports = [] }: HeroSectionP
 
   const isLive = Boolean(latestReport);
   const reportSlug = latestReport?.slug || latestReport?.id || "";
-  const displayId = latestReport ? formatCaseId(latestReport.publicId) : "SG-2026-0001";
-  const rawDigits = latestReport ? String(latestReport.publicId || "").replace(/\D/g, "") : "001";
-  const displayShortId = latestReport ? toBnDigits((rawDigits || "১").padStart(4, "0")) : "০০০১";
-  const folderId = latestReport ? (rawDigits ? toBnDigits(rawDigits.padStart(3, "0")) : "001") : "001";
-  const displayTitle = latestReport?.title || latestReport?.summary || "নাগরিক সেবা ও জবাবদিহিতা";
+  // Without a real published report the board is an explicitly labelled
+  // sample — it must not borrow a case id, date or verified stamp.
+  const displayId = latestReport ? formatCaseId(latestReport.publicId) : "নমুনা";
+  const rawDigits = latestReport ? String(latestReport.publicId || "").replace(/\D/g, "") : "";
+  const displayShortId = latestReport
+    ? toBnDigits((rawDigits || "0").padStart(4, "0"))
+    : "নমুনা";
+  const folderId = latestReport
+    ? rawDigits
+      ? toBnDigits(rawDigits.padStart(3, "0"))
+      : "—"
+    : "নমুনা";
+  const displayTitle =
+    latestReport?.title || latestReport?.summary || "নাগরিক সেবা ও জবাবদিহিতা (নমুনা)";
 
   const instName = latestReport?.institution?.nameBn || "পৌরসভা / স্থানীয় প্রশাসন";
   const areaLabel = latestReport?.location?.area ? areaName(latestReport.location.area) : "শিবচর, মাদারীপুর";
@@ -52,19 +65,37 @@ export default function HeroSection({ latestReport, reports = [] }: HeroSectionP
 
   const displayDate = formatDossierDate(latestReport?.publishedAt || latestReport?.updatedAt);
 
-  const verificationStamp = latestReport
-    ? (latestReport.verificationLevel === "unverified" ? "RECORDED" : "VERIFIED")
-    : "VERIFIED";
+  const verificationLevel = latestReport?.verificationLevel ?? "unverified";
+  const verificationStamp = !latestReport
+    ? "SAMPLE"
+    : verificationLevel === "official_record" ||
+        verificationLevel === "corroborated"
+      ? "VERIFIED"
+      : verificationLevel === "evidence_attached"
+        ? "EVIDENCE"
+        : "RECORDED";
 
-  const verificationSubtext = latestReport
-    ? (latestReport.verificationLevel === "unverified"
-        ? "PENDING / UNDER REVIEW"
-        : "CITIZEN RECORD / VERIFIED")
-    : "CITIZEN RECORD / VERIFIED";
+  const verificationSubtext = !latestReport
+    ? "নমুনা নথি / SAMPLE"
+    : VERIFICATION_LEVEL_META[verificationLevel].label;
+
+  // Rank on the 0–3 ladder, from the report's real level. A sample board
+  // shows no score at all.
+  const verificationRankValue = latestReport
+    ? verificationRank(verificationLevel)
+    : null;
 
   const evidenceCount = latestReport?.evidence?.length || 0;
-  const file1 = latestReport?.evidence?.[0]?.title || (isLive ? (evidenceCount > 0 ? "সংযুক্তি_০১" : "নাগরিক_অভিযোগ.pdf") : "নাগরিক_অভিযোগ.pdf");
-  const file2 = latestReport?.evidence?.[1]?.title || (isLive ? (evidenceCount > 1 ? "সংযুক্তি_০২" : undefined) : undefined);
+  const file1 =
+    latestReport?.evidence?.[0]?.title ||
+    (isLive
+      ? evidenceCount > 0
+        ? "সংযুক্ত প্রমাণ ১"
+        : "কোনো প্রমাণ সংযুক্ত নেই"
+      : "নমুনা সংযুক্তি");
+  const file2 =
+    latestReport?.evidence?.[1]?.title ||
+    (isLive && evidenceCount > 1 ? "সংযুক্ত প্রমাণ ২" : undefined);
 
   const handleOpenInfo = (key: string | number) => {
     setExhibitData(null);
@@ -89,7 +120,7 @@ export default function HeroSection({ latestReport, reports = [] }: HeroSectionP
       <div className="page-width grid grid-cols-1 lg:grid-cols-[1.04fr_1fr] items-center gap-8 max-w-[650px] lg:max-w-none pt-9 pb-7 sm:pt-12 sm:pb-11">
         {/* Left Column: Hero copy and actions */}
         <div className="relative z-10 max-w-[620px] pb-1">
-          <p className="reveal flex items-center gap-2.5 text-[10px] sm:text-xs font-semibold tracking-wider text-foreground">
+          <p className="reveal flex items-center gap-2.5 text-xs sm:text-xs font-semibold tracking-wider text-foreground">
             <span className="relative inline-block size-3 shrink-0 text-primary" aria-hidden="true">
               <span className="absolute left-0 top-[5px] h-[3px] w-full bg-current" />
               <span className="absolute left-[5px] top-0 h-full w-[3px] bg-current" />
@@ -156,7 +187,7 @@ export default function HeroSection({ latestReport, reports = [] }: HeroSectionP
             </button>
           </div>
 
-          <p className="reveal delay-4 mt-4 sm:mt-5 flex items-center gap-2 text-[11px] sm:text-xs text-muted-foreground">
+          <p className="reveal delay-4 mt-4 sm:mt-5 flex items-center gap-2 text-[13px] sm:text-xs text-muted-foreground">
             <svg className="icon size-4 fill-accent text-[var(--ink)] shrink-0" aria-hidden="true">
               <use href="#i-shield" />
             </svg>
@@ -387,7 +418,7 @@ export default function HeroSection({ latestReport, reports = [] }: HeroSectionP
                   aria-label="রিপোর্টের সংযুক্ত প্রমাণ দেখুন"
                 >
                   <span className="attachment-top">
-                    <span>{evidenceCount > 0 ? "প্রমাণ সংযুক্ত" : "নাগরিক নথি"}</span>
+                    <span>{evidenceCount > 0 ? "প্রমাণ সংযুক্ত" : "প্রমাণ নেই"}</span>
                     <svg className="icon" aria-hidden="true">
                       <use href="#i-clip" />
                     </svg>
@@ -409,12 +440,12 @@ export default function HeroSection({ latestReport, reports = [] }: HeroSectionP
                       {file1}
                       {file2 && <small className="block text-[0.85em] text-muted-foreground">{file2}</small>}
                       <small className="block text-[0.85em] text-muted-foreground">
-                        {evidenceCount > 0 ? `${toBnDigits(evidenceCount)}টি ফাইল সংযুক্ত` : "সংরক্ষিত নাগরিক নথি"}
+                        {evidenceCount > 0 ? `${toBnDigits(evidenceCount)}টি ফাইল সংযুক্ত` : "এই নথিতে কোনো প্রমাণ সংযুক্ত হয়নি"}
                       </small>
                     </span>
                   </span>
                   <span className="attachment-footer mono" lang="en">
-                    {evidenceCount > 0 ? "EXHIBIT / VERIFIED ATTACHMENT" : "PUBLIC RECORD / DOCUMENTED"}
+                    {evidenceCount > 0 ? "EXHIBIT / ATTACHMENT" : "PUBLIC RECORD / NO ATTACHMENT"}
                   </span>
                 </Link>
               ) : (
@@ -426,7 +457,7 @@ export default function HeroSection({ latestReport, reports = [] }: HeroSectionP
                   aria-label="রিপোর্টের সংযুক্ত প্রমাণ ও তথ্য নথি দেখুন"
                 >
                   <span className="attachment-top">
-                    <span>প্রমাণ সংযুক্ত</span>
+                    <span>নমুনা সংযুক্তি</span>
                     <svg className="icon" aria-hidden="true">
                       <use href="#i-clip" />
                     </svg>
@@ -448,12 +479,12 @@ export default function HeroSection({ latestReport, reports = [] }: HeroSectionP
                       {file1}
                       {file2 ? <small className="block text-[0.85em] text-muted-foreground">{file2}</small> : null}
                       <small className="block text-[0.85em] text-muted-foreground">
-                        {evidenceCount > 0 ? `${toBnDigits(evidenceCount)}টি ফাইল সংযুক্ত` : "সংযুক্তি পর্যালোচনা"}
+                        {"এটি একটি নমুনা — আসল ফাইল নয়"}
                       </small>
                     </span>
                   </span>
                   <span className="attachment-footer mono" lang="en">
-                    {evidenceCount > 0 ? "EXHIBIT / VERIFIED ATTACHMENT" : "PUBLIC RECORD / DOCUMENTED"}
+                    SAMPLE / নমুনা
                   </span>
                 </button>
               )}
@@ -464,7 +495,11 @@ export default function HeroSection({ latestReport, reports = [] }: HeroSectionP
               type="button"
               data-step="3"
               onClick={() => handleOpenInfo(3)}
-              aria-label="যাচাই স্তর: প্রমাণ যাচাই প্রক্রিয়া সম্পর্কে জানুন"
+              aria-label={
+                verificationRankValue === null
+                  ? "যাচাই স্তর সম্পর্কে জানুন (নমুনা নথি)"
+                  : `যাচাই স্তর ${toBnDigits(verificationRankValue)} / ০৩ — প্রমাণ যাচাই প্রক্রিয়া সম্পর্কে জানুন`
+              }
             >
               <span className="verification-icon">
                 <svg className="icon" aria-hidden="true">
@@ -477,12 +512,24 @@ export default function HeroSection({ latestReport, reports = [] }: HeroSectionP
                 </span>
                 <span className="slip-title">যাচাই স্তর</span>
                 <span className="verification-track" aria-hidden="true">
-                  <i className="block w-[2.1em] h-[0.19em] bg-[var(--ink)]"></i>
-                  <i className="block w-[2.1em] h-[0.19em] bg-[var(--ink)]"></i>
-                  <i className="block w-[2.1em] h-[0.19em] bg-[var(--ink)] opacity-55"></i>
+                  {[1, 2, 3].map((step) => (
+                    <i
+                      className={`block h-[0.19em] w-[2.1em] bg-[var(--ink)] ${
+                        verificationRankValue !== null &&
+                        verificationRankValue >= step
+                          ? ""
+                          : "opacity-25"
+                      }`}
+                      key={step}
+                    ></i>
+                  ))}
                 </span>
               </span>
-              <span className="verification-level">০৩ / ০৩</span>
+              <span className="verification-level">
+                {verificationRankValue === null
+                  ? "নমুনা"
+                  : `${toBnDigits(verificationRankValue)} / ০৩`}
+              </span>
             </button>
             <span className="handwritten-note" aria-hidden="true">
               পরিচয় নয়,
@@ -582,7 +629,7 @@ export default function HeroSection({ latestReport, reports = [] }: HeroSectionP
           </svg>
           একটি অভিযোগ যেভাবে নথি হয়ে ওঠে
         </Link>
-        <p className="text-[10px] sm:text-[11px] text-muted-foreground text-left sm:text-right">
+        <p className="text-xs sm:text-[13px] text-muted-foreground text-left sm:text-right">
           প্রকাশিত তথ্য নাগরিক-প্রতিবেদন; চূড়ান্ত আইনি সিদ্ধান্ত নয়।
         </p>
       </div>

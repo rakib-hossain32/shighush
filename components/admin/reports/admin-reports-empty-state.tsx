@@ -7,7 +7,7 @@ type AdminReportsEmptyStateProps = {
 
 export function AdminReportsEmptyState({ hasActiveFilters = false }: AdminReportsEmptyStateProps) {
   return (
-    <div className="border-2 border-dashed border-border bg-card p-8 text-center shadow-[3px_3px_0_var(--foreground)] sm:p-12">
+    <div className="border-2 border-dashed border-border bg-card p-8 text-center shadow-hard sm:p-12">
       <div className="mx-auto flex size-14 items-center justify-center border-2 border-border bg-muted text-foreground">
         <FileQuestion className="size-7 text-primary" />
       </div>
@@ -24,7 +24,7 @@ export function AdminReportsEmptyState({ hasActiveFilters = false }: AdminReport
       <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
         {hasActiveFilters && (
           <Link
-            className="inline-flex items-center gap-1.5 border-2 border-border bg-background px-4 py-2 text-xs font-bold text-foreground shadow-[2px_2px_0_var(--foreground)] transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
+            className="inline-flex items-center gap-1.5 border-2 border-border bg-background px-4 py-2 text-xs font-bold text-foreground shadow-hard-sm transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
             href="/admin/reports"
           >
             <FilterX className="size-3.5" />
@@ -33,7 +33,7 @@ export function AdminReportsEmptyState({ hasActiveFilters = false }: AdminReport
         )}
 
         <Link
-          className="inline-flex items-center gap-1.5 border-2 border-foreground bg-primary px-4 py-2 text-xs font-bold text-foreground shadow-[3px_3px_0_var(--foreground)] transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
+          className="inline-flex items-center gap-1.5 border-2 border-foreground bg-primary px-4 py-2 text-xs font-bold text-primary-foreground shadow-hard transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
           href="/admin/reports?view=active"
         >
           <RotateCcw className="size-3.5" />

@@ -19,7 +19,7 @@ export function ReportPiiAlert({ report }: { report: ModerationReport }) {
   }
 
   return (
-    <div className="border-2 border-destructive bg-destructive/10 p-4 shadow-[3px_3px_0_var(--foreground)] sm:p-5">
+    <div className="border-2 border-destructive bg-destructive/10 p-4 shadow-hard sm:p-5">
       <div className="flex items-start gap-3">
         <div className="grid size-9 shrink-0 place-items-center border-2 border-destructive bg-destructive text-destructive-foreground">
           <AlertTriangle className="size-5" />
@@ -43,7 +43,7 @@ export function ReportPiiAlert({ report }: { report: ModerationReport }) {
           <div className="flex flex-wrap items-center gap-2 pt-1">
             {hasPiiFindings && (
               <Badge
-                className="gap-1 rounded-none border border-destructive bg-destructive/20 text-xs font-bold text-destructive"
+                className="gap-1 border border-destructive bg-destructive/20 text-xs font-bold text-destructive"
                 variant="outline"
               >
                 <ShieldAlert className="size-3" />
@@ -53,7 +53,7 @@ export function ReportPiiAlert({ report }: { report: ModerationReport }) {
 
             {hasAccusedNames && (
               <Badge
-                className="gap-1 rounded-none border border-destructive bg-destructive/20 text-xs font-bold text-destructive"
+                className="gap-1 border border-destructive bg-destructive/20 text-xs font-bold text-destructive"
                 variant="outline"
               >
                 <Lock className="size-3" />

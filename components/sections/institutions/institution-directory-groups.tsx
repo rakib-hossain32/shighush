@@ -44,7 +44,7 @@ export function InstitutionDirectoryGroups({
       className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs scrollbar-none whitespace-nowrap"
       aria-label="প্রতিষ্ঠানের ধরন ফিল্টার"
     >
-      <span className="shrink-0 flex items-center gap-1 font-bold text-muted-foreground mr-1 text-[11px] sm:text-xs">
+      <span className="shrink-0 flex items-center gap-1 font-bold text-muted-foreground mr-1 text-[13px] sm:text-xs">
         <Sparkles className="size-3.5 text-primary" />
         <span>ধরণ:</span>
       </span>
@@ -58,10 +58,10 @@ export function InstitutionDirectoryGroups({
             variant="outline"
             size="sm"
             className={cn(
-              "h-7 sm:h-8 shrink-0 rounded-none border-2 px-2.5 sm:px-3 py-1 text-[11px] sm:text-xs font-bold transition-all cursor-pointer",
+              "h-7 sm:h-8 shrink-0 border-2 px-2.5 sm:px-3 py-1 text-[13px] sm:text-xs font-bold transition-all cursor-pointer",
               active
-                ? "border-foreground bg-primary text-foreground shadow-[1.5px_1.5px_0_var(--foreground)] sm:shadow-[2px_2px_0_var(--foreground)] hover:bg-primary/90 hover:text-foreground"
-                : "border-border bg-card text-muted-foreground hover:border-foreground hover:text-foreground hover:shadow-[1.5px_1.5px_0_var(--foreground)]"
+                ? "border-foreground bg-primary text-primary-foreground shadow-hard-sm sm:shadow-hard-sm hover:bg-primary/90 hover:text-primary-foreground"
+                : "border-border bg-card text-muted-foreground hover:border-foreground hover:text-foreground hover:shadow-hard-sm"
             )}
           >
             <Link

@@ -1,6 +1,6 @@
 "use client";
 
-import { LogOutIcon, ShieldCheckIcon, UserIcon } from "lucide-react";
+import { LogOutIcon, ShieldCheckIcon } from "lucide-react";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
@@ -69,10 +69,6 @@ export function AdminUserMenu({ user }: { user: StaffUser }) {
             <ShieldCheckIcon className="mr-2 size-4" />
             {formatBnNumber(capabilityCount)}টি অনুমতি সক্রিয়
           </DropdownMenuItem>
-          <DropdownMenuItem className="cursor-default focus:bg-transparent" disabled>
-            <UserIcon className="mr-2 size-4" />
-            প্রোফাইল সম্পাদনা — শিগগির
-          </DropdownMenuItem>
         </DropdownMenuGroup>
 
         <DropdownMenuSeparator />
@@ -83,7 +79,7 @@ export function AdminUserMenu({ user }: { user: StaffUser }) {
         */}
         <form action={logoutAction}>
           <button
-            className="flex w-full cursor-pointer items-center rounded-sm px-2 py-1.5 text-sm text-destructive transition-colors hover:bg-destructive/10"
+            className="flex min-h-11 w-full cursor-pointer items-center px-2 py-1.5 text-sm text-destructive transition-colors hover:bg-destructive/10"
             type="submit"
           >
             <LogOutIcon className="mr-2 size-4" />

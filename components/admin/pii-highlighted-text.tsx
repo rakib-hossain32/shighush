@@ -57,8 +57,8 @@ export function PiiHighlightedText({ text }: { text: string }) {
             <mark
               className={
                 segment.finding.severity === "high"
-                  ? "rounded-sm bg-destructive/20 px-1 font-bold text-destructive underline decoration-destructive decoration-wavy underline-offset-4"
-                  : "rounded-sm bg-[var(--chart-5)]/40 px-1 font-medium text-foreground"
+                  ? "bg-destructive/20 px-1 font-bold text-destructive underline decoration-destructive decoration-wavy underline-offset-4"
+                  : "bg-[var(--chart-5)]/40 px-1 font-medium text-foreground"
               }
               key={`segment-${index}`}
               title={segment.finding.label}

@@ -35,23 +35,23 @@ const PROCESS_STEPS = [
 const SERVICE_GUARANTEES = [
   {
     icon: Zap,
-    label: "জরুরি পর্যালোচনা",
-    value: "২৪-৪৮ ঘণ্টা",
-    note: "গোপনীয়তা ঝুঁকির ক্ষেত্রে",
+    label: "গোপনীয়তা ঝুঁকি",
+    value: "অগ্রাধিকার",
+    note: "ব্যক্তিগত তথ্য ফাঁসের আশঙ্কা থাকলে",
     variant: "priority" as const,
   },
   {
     icon: Clock,
     label: "সাধারণ আবেদন",
-    value: "৫-৭ দিন",
-    note: "মডারেশন সক্ষমতা অনুযায়ী",
+    value: "পর্যালোচনাধীন",
+    note: "সময় মডারেশন সক্ষমতার ওপর নির্ভর করে",
     variant: "default" as const,
   },
   {
     icon: Shield,
-    label: "সর্বোচ্চ সুরক্ষা",
-    value: "১০০%",
-    note: "আপিল কখনো প্রকাশ্য নয়",
+    label: "আপিলের গোপনীয়তা",
+    value: "প্রকাশ্য নয়",
+    note: "আপিল ওয়েবসাইটে প্রকাশ করা হয় না",
     variant: "secure" as const,
   },
 ];
@@ -78,9 +78,9 @@ export function AppealGuidanceRedesigned() {
   return (
     <aside className="space-y-5 lg:sticky lg:top-6 lg:self-start">
       {/* How it Works */}
-      <div className="border-2 border-border bg-card shadow-[3px_3px_0_var(--foreground)]">
+      <div className="border-2 border-border bg-card shadow-hard">
         <div className="border-b-2 border-border bg-muted/30 p-5">
-          <span className="font-mono text-[10px] font-bold tracking-wider uppercase text-primary">
+          <span className="font-mono text-xs font-bold tracking-wider uppercase text-primary">
             HOW IT WORKS
           </span>
           <h3 className="text-base sm:text-lg font-black font-heading mt-1 text-foreground">
@@ -111,9 +111,9 @@ export function AppealGuidanceRedesigned() {
       </div>
 
       {/* Service Guarantees */}
-      <div className="border-2 border-border bg-card shadow-[3px_3px_0_var(--foreground)]">
+      <div className="border-2 border-border bg-card shadow-hard">
         <div className="border-b-2 border-border bg-muted/30 p-5">
-          <span className="font-mono text-[10px] font-bold tracking-wider uppercase text-primary">
+          <span className="font-mono text-xs font-bold tracking-wider uppercase text-primary">
             SERVICE PLEDGE
           </span>
           <h3 className="text-sm sm:text-base font-black font-heading mt-1 text-foreground">
@@ -127,7 +127,7 @@ export function AppealGuidanceRedesigned() {
               g.variant === "priority"
                 ? "bg-primary/10 border-primary/30"
                 : g.variant === "secure"
-                  ? "bg-emerald-500/10 border-emerald-500/30"
+                  ? "bg-success/10 border-success/30"
                   : "bg-muted/50 border-border";
 
             return (
@@ -141,7 +141,7 @@ export function AppealGuidanceRedesigned() {
                     <p className="text-xs font-semibold text-foreground leading-tight">
                       {g.label}
                     </p>
-                    <p className="text-[11px] text-muted-foreground">{g.note}</p>
+                    <p className="text-[13px] text-muted-foreground">{g.note}</p>
                   </div>
                 </div>
                 <span className="border-2 border-foreground bg-background px-2.5 py-1 text-xs font-bold text-foreground tabular-nums shrink-0 shadow-[2px_2px_0_rgba(0,0,0,0.1)]">
@@ -154,9 +154,9 @@ export function AppealGuidanceRedesigned() {
       </div>
 
       {/* Guidelines */}
-      <div className="border-2 border-border bg-card shadow-[3px_3px_0_var(--foreground)]">
+      <div className="border-2 border-border bg-card shadow-hard">
         <div className="border-b-2 border-border bg-muted/30 p-5">
-          <span className="font-mono text-[10px] font-bold tracking-wider uppercase text-primary">
+          <span className="font-mono text-xs font-bold tracking-wider uppercase text-primary">
             GUIDELINES
           </span>
           <h3 className="text-sm sm:text-base font-black font-heading mt-1 text-foreground">
@@ -173,7 +173,7 @@ export function AppealGuidanceRedesigned() {
                 </div>
                 <div>
                   <h4 className="text-xs font-bold text-foreground">{guideline.title}</h4>
-                  <p className="text-[11px] text-muted-foreground leading-relaxed mt-0.5">
+                  <p className="text-[13px] text-muted-foreground leading-relaxed mt-0.5">
                     {guideline.text}
                   </p>
                 </div>
@@ -188,8 +188,8 @@ export function AppealGuidanceRedesigned() {
         <div className="flex items-start gap-2.5">
           <Shield className="size-5 text-primary shrink-0 mt-0.5" />
           <div>
-            <h4 className="text-xs font-bold text-primary">সম্পূর্ণ গোপনীয় প্রক্রিয়া</h4>
-            <p className="text-[11px] text-muted-foreground leading-relaxed mt-1">
+            <h4 className="text-xs font-bold text-primary">আপিল প্রকাশ্য নয়</h4>
+            <p className="text-[13px] text-muted-foreground leading-relaxed mt-1">
               আপনার আপিল শুধুমাত্র মডারেশন টিম দেখবে। এটি কখনো ওয়েবসাইটে প্রকাশ করা হবে না এবং
               আপনার পরিচয় সুরক্ষিত রাখা হবে।
             </p>
@@ -202,7 +202,7 @@ export function AppealGuidanceRedesigned() {
         <h4 className="text-xs font-bold text-foreground uppercase tracking-wider mb-3">
           দ্রুত টিপস
         </h4>
-        <ul className="space-y-2 text-[11px] text-muted-foreground">
+        <ul className="space-y-2 text-[13px] text-muted-foreground">
           <li className="flex items-start gap-2">
             <span className="text-primary font-bold mt-0.5">•</span>
             <span>রিপোর্টের URL বা শিরোনাম থেকে Case ID খুঁজে নিন</span>

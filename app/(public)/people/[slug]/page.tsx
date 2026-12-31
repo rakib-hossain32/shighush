@@ -10,6 +10,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatBnNumber } from "@/lib/format";
 import { createPageMetadata } from "@/lib/seo";
 import { getPersonBySlug } from "@/services";
+import { DataError } from "@/components/data-state";
+import { isApiError, userFacingError } from "@/services/_shared/api-error";
 
 type PageProps = { params: Promise<{ slug: string }> };
 
@@ -18,17 +20,27 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   try {
     const response = await getPersonBySlug(slug);
     const person = response.data;
+    // Same fail-closed rule as the page body: a hidden person's name must
+    // not leak through <title>/OG even though the body 404s.
+    if (!person || person.nameVisibility === "hidden" || !person.fullName) {
+      return createPageMetadata({
+        title: "ব্যক্তি-রেকর্ড পাওয়া যায়নি",
+        description: "রেকর্ডটি প্রকাশযোগ্য নয় বা পাওয়া যায়নি।",
+        path: `/people/${encodeURIComponent(slug)}`,
+        index: false,
+      });
+    }
     return createPageMetadata({
-      title: person.fullName || "রিপোর্টে উল্লিখিত ব্যক্তি",
+      title: person.fullName,
       description: "নীতিগত যাচাইয়ের পর প্রকাশিত সীমিত ব্যক্তি-রেকর্ড ও সংশ্লিষ্ট রিপোর্ট।",
-      path: `/people/${slug}`,
+      path: `/people/${encodeURIComponent(slug)}`,
       index: false,
     });
   } catch {
     return createPageMetadata({
       title: "ব্যক্তি-রেকর্ড পাওয়া যায়নি",
       description: "রেকর্ডটি প্রকাশযোগ্য নয় বা পাওয়া যায়নি।",
-      path: `/people/${slug}`,
+      path: `/people/${encodeURIComponent(slug)}`,
       index: false,
     });
   }
@@ -37,10 +49,29 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function PersonDetailPage({ params }: PageProps) {
   const { slug } = await params;
   let person;
+  let loadError: string | null = null;
   try {
     person = (await getPersonBySlug(slug)).data;
-  } catch {
-    notFound();
+  } catch (error) {
+    // Only a real 404 is "not found"; an outage must say so.
+    if (isApiError(error) && error.status === 404) notFound();
+    loadError = userFacingError(
+      error,
+      "ব্যক্তি-রেকর্ডটি এখন লোড করা যাচ্ছে না। কিছুক্ষণ পরে আবার চেষ্টা করুন।",
+    );
+  }
+  if (loadError) {
+    return (
+      <PageFrame
+        badgeText="অনুমোদিত সীমিত রেকর্ড"
+        breadcrumbs={[{ label: "রিপোর্টে উল্লিখিত ব্যক্তি" }]}
+        copy="রেকর্ডটি এই মুহূর্তে দেখানো যাচ্ছে না।"
+        eyebrow="ব্যক্তি-রেকর্ড"
+        title="রেকর্ড লোড হয়নি"
+      >
+        <DataError message={loadError} />
+      </PageFrame>
+    );
   }
 
   if (!person || person.nameVisibility === "hidden") notFound();
@@ -59,10 +90,10 @@ export default async function PersonDetailPage({ params }: PageProps) {
     >
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-6">
-          <Card className="rounded-xl py-0">
+          <Card className="py-0">
             <CardHeader className="border-b border-border/70 px-5 py-5 sm:px-6">
               <div className="flex items-start gap-4">
-                <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary"><UserRound /></span>
+                <span className="grid size-11 shrink-0 place-items-center bg-primary/10 text-primary"><UserRound /></span>
                 <div>
                   <Badge className="rounded-full" variant="secondary"><ShieldCheck /> যাচাইকৃত প্রকাশ</Badge>
                   <CardTitle className="mt-3 text-2xl font-bold">{person.fullName}</CardTitle>
@@ -72,12 +103,12 @@ export default async function PersonDetailPage({ params }: PageProps) {
               </div>
             </CardHeader>
             <CardContent className="grid gap-4 p-5 sm:grid-cols-2 sm:p-6">
-              <div className="rounded-lg bg-muted/60 p-4">
+              <div className="bg-muted/60 p-4">
                 <FileText className="size-4 text-primary" />
                 <p className="mt-3 text-2xl font-bold">{formatBnNumber(person.reportCount || reports.length)}</p>
                 <p className="text-xs text-muted-foreground">সংশ্লিষ্ট প্রকাশিত রিপোর্ট</p>
               </div>
-              <div className="rounded-lg bg-muted/60 p-4">
+              <div className="bg-muted/60 p-4">
                 <Scale className="size-4 text-primary" />
                 <p className="mt-3 text-sm font-bold">আপিল ও সংশোধনের অধিকার</p>
                 <p className="mt-1 text-xs leading-5 text-muted-foreground">তথ্যে ভুল থাকলে সংশোধনী বা আপিল চাওয়া যাবে।</p>
@@ -93,7 +124,7 @@ export default async function PersonDetailPage({ params }: PageProps) {
             <AlertTitle>নাম দেখানো মানেই দোষ প্রমাণ নয়</AlertTitle>
             <AlertDescription>প্রতিটি রিপোর্ট আলাদা নাগরিক নথি। যাচাইয়ের স্তর, সংযুক্ত প্রমাণ, প্রতিষ্ঠানের জবাব এবং পরবর্তী সংশোধনী একসঙ্গে বিবেচনা করুন।</AlertDescription>
           </Alert>
-          <Card className="rounded-xl py-0">
+          <Card className="py-0">
             <CardContent className="p-5 text-sm leading-6 text-muted-foreground">
               এই রেকর্ড কোনো People directory-র অংশ নয়। ব্যবহারকারী কেবল সংশ্লিষ্ট Report Details পৃষ্ঠা থেকে এখানে আসতে পারবেন।
             </CardContent>

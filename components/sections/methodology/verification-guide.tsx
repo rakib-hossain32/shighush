@@ -15,7 +15,7 @@ const verificationLevels = [
     icon: ShieldAlert,
     label: "অযাচাইকৃত",
     english: "Unverified",
-    toneColor: "text-amber-600 dark:text-amber-400 border-amber-500/40 bg-amber-500/10",
+    toneColor: "text-warning dark:text-warning border-warning/40 bg-warning/10",
     description:
       "প্রতিবেদনটি মৌলিক নীতিগত ও গোপনীয়তা ফিল্টার পার করেছে, কিন্তু কোনো স্বতন্ত্র প্রমাণপত্র (রসিদ, অডিও, নথি) সংযুক্ত ছিল না।",
     meaning: "নাগরিকের প্রাথমিক অভিযোগ হিসেবে নথিভুক্ত; চূড়ান্ত প্রমাণের দাবি নয়।",
@@ -33,7 +33,7 @@ const verificationLevels = [
     icon: BadgeCheck,
     label: "সমর্থিত / একাধিক সূত্র",
     english: "Corroborated",
-    toneColor: "text-emerald-600 dark:text-emerald-400 border-emerald-500/40 bg-emerald-500/10",
+    toneColor: "text-success dark:text-success border-success/40 bg-success/10",
     description:
       "একই সময়কালে একই দফতর বা ঘটনার ক্ষেত্রে একাধিক স্বাধীন নাগরিকের বর্ণনায় মিল পাওয়া গেছে।",
     meaning: "একাধিক স্বতন্ত্র উৎস থেকে একই ধরণের অনিয়ম বা দাবির পুনপৌনিকতা সমর্থিত।",
@@ -72,7 +72,7 @@ export function VerificationGuide() {
             return (
               <article
                 key={lvl.english}
-                className="flex flex-col justify-between border-2 border-border bg-card p-4 sm:p-5 transition-all hover:border-foreground hover:shadow-[3px_3px_0_var(--foreground)] hover:-translate-y-0.5"
+                className="flex flex-col justify-between border-2 border-border bg-card p-4 sm:p-5 transition-all hover:border-foreground hover:shadow-hard hover:-translate-y-0.5"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2 border-b-2 border-border pb-2.5">
@@ -80,11 +80,11 @@ export function VerificationGuide() {
                       <span className="grid size-7 place-items-center border border-border bg-background">
                         <Icon className="size-4 text-primary" />
                       </span>
-                      <span className="font-mono text-[10px] font-bold tracking-wider uppercase text-muted-foreground">
+                      <span className="font-mono text-xs font-bold tracking-wider uppercase text-muted-foreground">
                         {lvl.english}
                       </span>
                     </div>
-                    <span className={`border px-2 py-0.5  text-[10px] font-bold ${lvl.toneColor}`}>
+                    <span className={`border px-2 py-0.5  text-xs font-bold ${lvl.toneColor}`}>
                       {lvl.label}
                     </span>
                   </div>
@@ -100,7 +100,7 @@ export function VerificationGuide() {
 
                 <div className="mt-4 pt-3 border-t border-border/80">
                   <div className="border border-border bg-background p-2.5 space-y-1">
-                    <span className="font-bold text-foreground block text-[11px]  text-primary">
+                    <span className="font-bold text-foreground block text-[13px]  text-primary">
                       তাৎপর্য:
                     </span>
                     <p className="text-muted-foreground text-xs leading-relaxed">
@@ -115,10 +115,10 @@ export function VerificationGuide() {
 
         {/* Right Aside: Right to Reply & Appeal Protocol */}
         <div className="space-y-5">
-          <div className="border-2 border-foreground bg-card p-5 sm:p-6 shadow-[4px_4px_0_var(--foreground)]">
+          <div className="border-2 border-foreground bg-card p-5 sm:p-6 shadow-hard">
             <div className="flex items-center gap-2 text-primary border-b-2 border-border pb-3">
               <Scale className="size-4" />
-              <span className="font-mono text-[10px] font-bold tracking-wider uppercase">
+              <span className="font-mono text-xs font-bold tracking-wider uppercase">
                 RIGHT TO REPLY
               </span>
             </div>
@@ -149,7 +149,7 @@ export function VerificationGuide() {
             <div className="mt-5">
               <Link
                 href="/appeal"
-                className="inline-flex w-full items-center justify-center gap-2 border-2 border-foreground bg-primary px-4 py-2.5 text-xs font-bold text-foreground shadow-[2px_2px_0_var(--foreground)] transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none cursor-pointer"
+                className="inline-flex w-full items-center justify-center gap-2 border-2 border-foreground bg-primary px-4 py-2.5 text-xs font-bold text-primary-foreground shadow-hard-sm transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none cursor-pointer"
               >
                 <span>আপিল বা সংশোধনী অনুরোধ পাঠান</span>
                 <ArrowUpRight className="size-3.5" />
@@ -158,7 +158,7 @@ export function VerificationGuide() {
           </div>
 
           {/* Neutrality Pledge */}
-          <div className="border-2 border-border bg-card p-4 sm:p-5 shadow-[3px_3px_0_var(--foreground)]">
+          <div className="border-2 border-border bg-card p-4 sm:p-5 shadow-hard">
             <div className="flex items-start gap-3">
               <span className="grid size-9 shrink-0 place-items-center border-2 border-border bg-background text-primary">
                 <ShieldCheck className="size-4.5" />

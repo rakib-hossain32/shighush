@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "sonner";
 import Link from "next/link";
 import { useState } from "react";
 import {
@@ -31,19 +32,23 @@ export function ReportDetailHeader({ report, isPublished }: ReportDetailHeaderPr
   const [copied, setCopied] = useState(false);
   const caseIdFormatted = formatCaseId(report.publicId);
 
-  const handleCopy = () => {
-    navigator.clipboard.writeText(caseIdFormatted);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(caseIdFormatted);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      toast.error("কপি করা যায়নি। নম্বরটি নিজে লিখে রাখুন।");
+    }
   };
 
   return (
-    <div className="border-2 border-foreground bg-card p-5 shadow-[4px_4px_0_var(--foreground)] sm:p-6">
+    <div className="border-2 border-foreground bg-card p-5 shadow-hard sm:p-6">
       {/* Top Bar: Navigation & Quick Actions */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
         <Button
           asChild
-          className="h-8 gap-1.5 rounded-none border-2 border-border bg-background px-3 text-xs font-bold text-foreground hover:border-foreground hover:bg-muted"
+          className="h-8 gap-1.5 border-2 border-border bg-background px-3 text-xs font-bold text-foreground hover:border-foreground hover:bg-muted"
           variant="outline"
         >
           <Link href="/admin/reports">
@@ -55,7 +60,7 @@ export function ReportDetailHeader({ report, isPublished }: ReportDetailHeaderPr
         <div className="flex items-center gap-2">
           {/* Copy Case ID */}
           <Button
-            className="h-8 gap-1.5 rounded-none border-2 border-border bg-background px-2.5 text-xs font-bold text-foreground hover:border-foreground"
+            className="h-8 gap-1.5 border-2 border-border bg-background px-2.5 text-xs font-bold text-foreground hover:border-foreground"
             onClick={handleCopy}
             type="button"
             variant="outline"
@@ -77,7 +82,7 @@ export function ReportDetailHeader({ report, isPublished }: ReportDetailHeaderPr
           {isPublished && (
             <Button
               asChild
-              className="h-8 gap-1.5 rounded-none border-2 border-foreground bg-primary px-3 text-xs font-bold text-foreground shadow-[2px_2px_0_var(--foreground)] hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
+              className="h-8 gap-1.5 border-2 border-foreground bg-primary px-3 text-xs font-bold text-primary-foreground shadow-hard-sm hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
             >
               <Link href={`/reports/${report.slug}`} rel="noreferrer" target="_blank">
                 <span>পাবলিক পেজ</span>
@@ -91,16 +96,16 @@ export function ReportDetailHeader({ report, isPublished }: ReportDetailHeaderPr
       {/* Main Title & Subtitle */}
       <div className="mt-5 space-y-2">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-mono text-[11px] font-bold uppercase tracking-[.15em] text-primary">
+          <span className="font-mono text-[13px] font-bold uppercase tracking-[.15em] text-primary">
             CASE DOSSIER · {caseIdFormatted}
           </span>
           {report.assignedTo ? (
-            <span className="inline-flex items-center gap-1 rounded-none border border-foreground/20 bg-muted px-2 py-0.5 text-xs font-medium text-foreground">
+            <span className="inline-flex items-center gap-1 border border-foreground/20 bg-muted px-2 py-0.5 text-xs font-medium text-foreground">
               <UserCheck className="size-3 text-primary" />
               <span>দায়িত্বপ্রাপ্ত: <strong>{report.assignedTo.name}</strong></span>
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1 rounded-none border border-dashed border-destructive/60 bg-destructive/5 px-2 py-0.5 text-xs font-bold text-destructive">
+            <span className="inline-flex items-center gap-1 border border-dashed border-destructive/60 bg-destructive/5 px-2 py-0.5 text-xs font-bold text-destructive">
               <span>দায়িত্বহীন কিউ</span>
             </span>
           )}

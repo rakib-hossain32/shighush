@@ -39,12 +39,12 @@ export function ReportEvidenceGallery({ report }: { report: PublicReport }) {
   }
 
   return (
-    <Card className="rounded-none border-2 border-foreground bg-card shadow-[3px_3px_0_var(--foreground)]">
+    <Card className="border-2 border-foreground bg-card shadow-hard">
       {/* Evidence Card Header */}
-      <CardHeader className="border-b-2 border-foreground bg-muted/30 p-3.5 sm:p-5 rounded-none">
+      <CardHeader className="border-b-2 border-foreground bg-muted/30 p-3.5 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className="grid size-6 place-items-center border border-foreground bg-primary/20 text-primary rounded-none">
+            <span className="grid size-6 place-items-center border border-foreground bg-primary/20 text-primary">
               <FileCheck2 className="size-3.5" />
             </span>
             <div>
@@ -60,13 +60,13 @@ export function ReportEvidenceGallery({ report }: { report: PublicReport }) {
           <div className="flex items-center gap-1.5">
             <Badge
               variant="outline"
-              className="rounded-none border-foreground bg-background text-[10px] font-bold text-foreground"
+              className="border-foreground bg-background text-xs font-bold text-foreground"
             >
-              <ShieldCheck className="size-3 text-emerald-600 mr-1" />
+              <ShieldCheck className="size-3 text-success mr-1" />
               <span>শুধুমাত্র Redacted পাবলিক সংস্করণ</span>
             </Badge>
             {items.length > 0 && (
-              <Badge className="rounded-none bg-primary text-foreground text-[10px] font-black">
+              <Badge className="bg-primary text-primary-foreground text-xs font-black">
                 {formatBnNumber(items.length)}টি ফাইল
               </Badge>
             )}
@@ -87,7 +87,7 @@ export function ReportEvidenceGallery({ report }: { report: PublicReport }) {
               return (
                 <div
                   key={item.id}
-                  className="group relative border-2 border-foreground bg-background rounded-none shadow-[2px_2px_0_var(--foreground)] hover:shadow-[4px_4px_0_var(--foreground)] hover:-translate-y-0.5 transition-all flex flex-col justify-between overflow-hidden"
+                  className="group relative border-2 border-foreground bg-background shadow-hard-sm hover:shadow-hard hover:-translate-y-0.5 transition-all flex flex-col justify-between overflow-hidden"
                 >
                   {/* Media Visual Header */}
                   <div
@@ -102,7 +102,7 @@ export function ReportEvidenceGallery({ report }: { report: PublicReport }) {
                     />
 
                     {isVideo && (
-                      <span className="absolute grid size-9 place-items-center rounded-none border border-background bg-primary text-foreground shadow-[1px_1px_0_var(--background)]">
+                      <span className="min-h-11 min-w-11 absolute grid size-9 place-items-center border border-background bg-primary text-primary-foreground shadow-[1px_1px_0_var(--background)]">
                         <Play className="ml-0.5 size-4 fill-current" />
                       </span>
                     )}
@@ -110,7 +110,7 @@ export function ReportEvidenceGallery({ report }: { report: PublicReport }) {
                     {/* Media Type Tag */}
                     <Badge
                       variant="secondary"
-                      className="absolute left-2 top-2 rounded-none border border-foreground bg-background text-[10px] font-bold text-foreground shadow-[1px_1px_0_var(--foreground)]"
+                      className="absolute left-2 top-2 border border-foreground bg-background text-xs font-bold text-foreground shadow-hard-sm"
                     >
                       {typeMeta.label}
                     </Badge>
@@ -123,7 +123,7 @@ export function ReportEvidenceGallery({ report }: { report: PublicReport }) {
                         {item.title || "প্রমাণপত্র সংযুক্তি"}
                       </p>
                       {item.detail && (
-                        <p className="mt-1 text-[11px] text-muted-foreground line-clamp-2 leading-relaxed">
+                        <p className="mt-1 text-[13px] text-muted-foreground line-clamp-2 leading-relaxed">
                           {item.detail}
                         </p>
                       )}
@@ -136,7 +136,7 @@ export function ReportEvidenceGallery({ report }: { report: PublicReport }) {
                           asChild
                           variant="outline"
                           size="sm"
-                          className="w-full h-8 rounded-none border border-foreground text-xs font-bold shadow-[1px_1px_0_var(--foreground)] hover:bg-primary hover:text-foreground transition-all gap-1 cursor-pointer"
+                          className="w-full h-8 border border-foreground text-xs font-bold shadow-hard-sm hover:bg-primary hover:text-primary-foreground transition-all gap-1 cursor-pointer"
                         >
                           <a
                             href={item.publicPath}
@@ -148,7 +148,7 @@ export function ReportEvidenceGallery({ report }: { report: PublicReport }) {
                           </a>
                         </Button>
                       ) : (
-                        <span className="text-[10px] text-muted-foreground font-medium block text-center py-1">
+                        <span className="text-xs text-muted-foreground font-medium block text-center py-1">
                           সংরক্ষিত রিডাক্টেড রেকর্ড
                         </span>
                       )}

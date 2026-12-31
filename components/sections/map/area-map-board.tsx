@@ -1,27 +1,20 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
 import {
   ArrowRight,
-  CheckCircle2,
   Coins,
-  Compass,
-  Filter,
   Layers,
-  MapPin,
   MapPinned,
   Search,
   ShieldCheck,
   TrendingUp,
 } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   formatBnCurrency,
-  formatBnNumber,
   toBnDigits,
 } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -87,7 +80,7 @@ export function AreaMapBoard({ initialReports = [] }: AreaMapBoardProps) {
     <div className="space-y-6">
       {/* 1. Top Civic Overview Metrics Ribbon */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div className="border-2 border-foreground bg-card p-3.5 sm:p-4 shadow-[2.5px_2.5px_0_var(--foreground)] rounded-none space-y-1">
+        <div className="border-2 border-foreground bg-card p-3.5 sm:p-4 shadow-hard space-y-1">
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-bold">
             <MapPinned className="size-3.5 text-primary shrink-0" />
             <span>কাভার্ড এলাকা</span>
@@ -95,12 +88,12 @@ export function AreaMapBoard({ initialReports = [] }: AreaMapBoardProps) {
           <div className="text-xl sm:text-2xl font-black text-foreground font-mono">
             {toBnDigits(analytics.areas.length)}টি
           </div>
-          <span className="text-[10px] text-muted-foreground block">
+          <span className="text-xs text-muted-foreground block">
             ১টি পৌরসভা ও ১৮টি ইউনিয়ন
           </span>
         </div>
 
-        <div className="border-2 border-foreground bg-card p-3.5 sm:p-4 shadow-[2.5px_2.5px_0_var(--foreground)] rounded-none space-y-1">
+        <div className="border-2 border-foreground bg-card p-3.5 sm:p-4 shadow-hard space-y-1">
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-bold">
             <TrendingUp className="size-3.5 text-primary shrink-0" />
             <span>মোট নথিভুক্ত অভিযোগ</span>
@@ -108,12 +101,12 @@ export function AreaMapBoard({ initialReports = [] }: AreaMapBoardProps) {
           <div className="text-xl sm:text-2xl font-black text-foreground font-mono">
             {toBnDigits(analytics.totalReports)}টি
           </div>
-          <span className="text-[10px] text-muted-foreground block">
+          <span className="text-xs text-muted-foreground block">
             নাগরিক যাচাইকৃত রেকর্ড
           </span>
         </div>
 
-        <div className="border-2 border-foreground bg-card p-3.5 sm:p-4 shadow-[2.5px_2.5px_0_var(--foreground)] rounded-none space-y-1">
+        <div className="border-2 border-foreground bg-card p-3.5 sm:p-4 shadow-hard space-y-1">
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-bold">
             <Coins className="size-3.5 text-primary shrink-0" />
             <span>চিহ্নিত আর্থিক স্কেল</span>
@@ -121,27 +114,27 @@ export function AreaMapBoard({ initialReports = [] }: AreaMapBoardProps) {
           <div className="text-xl sm:text-2xl font-black text-foreground font-mono">
             {analytics.totalMoney > 0 ? formatBnCurrency(analytics.totalMoney) : "—"}
           </div>
-          <span className="text-[10px] text-muted-foreground block">
+          <span className="text-xs text-muted-foreground block">
             রিপোর্টকৃত আর্থিক অনিয়ম
           </span>
         </div>
 
-        <div className="border-2 border-foreground bg-card p-3.5 sm:p-4 shadow-[2.5px_2.5px_0_var(--foreground)] rounded-none space-y-1">
+        <div className="border-2 border-foreground bg-card p-3.5 sm:p-4 shadow-hard space-y-1">
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-bold">
-            <ShieldCheck className="size-3.5 text-emerald-600 shrink-0" />
+            <ShieldCheck className="size-3.5 text-success shrink-0" />
             <span>গড় প্রমাণ ও জবাবদিহিতা</span>
           </div>
           <div className="text-xl sm:text-2xl font-black text-foreground font-mono">
             {toBnDigits(analytics.averageVerifiedRate)}%
           </div>
-          <span className="text-[10px] text-muted-foreground block">
+          <span className="text-xs text-muted-foreground block">
             {toBnDigits(analytics.totalVerified)}টি যাচাইকৃত নথি
           </span>
         </div>
       </div>
 
       {/* 2. Search, Filter & Quick Sort Strip */}
-      <div className="border-2 border-foreground bg-card p-3 sm:p-4 shadow-[3px_3px_0_var(--foreground)] rounded-none space-y-3">
+      <div className="border-2 border-foreground bg-card p-3 sm:p-4 shadow-hard space-y-3">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           {/* Search Field */}
           <div className="relative flex-1 max-w-md">
@@ -151,20 +144,35 @@ export function AreaMapBoard({ initialReports = [] }: AreaMapBoardProps) {
               placeholder="ইউনিয়ন বা পৌরসভার নাম দিয়ে খুঁজুন..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="h-9.5 pl-9 rounded-none border-2 border-foreground bg-background text-xs font-medium shadow-[1px_1px_0_var(--foreground)] placeholder:text-muted-foreground"
+              className="h-9.5 pl-9 border-2 border-foreground bg-background text-xs font-medium shadow-hard-sm placeholder:text-muted-foreground"
             />
           </div>
 
+          {/* Sort (state existed without any control) */}
+          <label className="flex items-center gap-2 text-xs font-bold">
+            সাজান
+            <select
+              aria-label="এলাকা সাজানোর ক্রম"
+              className="min-h-11 border-2 border-foreground bg-background px-2 text-xs font-bold"
+              onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
+              value={sortBy}
+            >
+              <option value="reports">অভিযোগের সংখ্যা</option>
+              <option value="verified">যাচাইয়ের হার</option>
+              <option value="name">নামের ক্রম</option>
+            </select>
+          </label>
+
           {/* Filter Chips */}
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="এলাকার ধরন">
             <Button
               variant={filterType === "all" ? "default" : "outline"}
               size="sm"
               onClick={() => setFilterType("all")}
               className={cn(
-                "h-8 rounded-none border-2 border-foreground text-xs font-bold cursor-pointer",
+                "h-8 border-2 border-foreground text-xs font-bold cursor-pointer",
                 filterType === "all"
-                  ? "bg-primary text-foreground shadow-[1.5px_1.5px_0_var(--foreground)]"
+                  ? "bg-primary text-primary-foreground shadow-hard-sm"
                   : "bg-background text-foreground hover:bg-muted"
               )}
             >
@@ -175,9 +183,9 @@ export function AreaMapBoard({ initialReports = [] }: AreaMapBoardProps) {
               size="sm"
               onClick={() => setFilterType("পৌরসভা")}
               className={cn(
-                "h-8 rounded-none border-2 border-foreground text-xs font-bold cursor-pointer",
+                "h-8 border-2 border-foreground text-xs font-bold cursor-pointer",
                 filterType === "পৌরসভা"
-                  ? "bg-primary text-foreground shadow-[1.5px_1.5px_0_var(--foreground)]"
+                  ? "bg-primary text-primary-foreground shadow-hard-sm"
                   : "bg-background text-foreground hover:bg-muted"
               )}
             >
@@ -188,9 +196,9 @@ export function AreaMapBoard({ initialReports = [] }: AreaMapBoardProps) {
               size="sm"
               onClick={() => setFilterType("ইউনিয়ন")}
               className={cn(
-                "h-8 rounded-none border-2 border-foreground text-xs font-bold cursor-pointer",
+                "h-8 border-2 border-foreground text-xs font-bold cursor-pointer",
                 filterType === "ইউনিয়ন"
-                  ? "bg-primary text-foreground shadow-[1.5px_1.5px_0_var(--foreground)]"
+                  ? "bg-primary text-primary-foreground shadow-hard-sm"
                   : "bg-background text-foreground hover:bg-muted"
               )}
             >
@@ -216,9 +224,9 @@ export function AreaMapBoard({ initialReports = [] }: AreaMapBoardProps) {
           {/* Mobile Quick Action Strip when an area is tapped */}
           <div className="lg:hidden">
             {selectedArea && (
-              <div className="border-2 border-foreground bg-card p-3 shadow-[2px_2px_0_var(--foreground)] flex items-center justify-between gap-2">
+              <div className="border-2 border-foreground bg-card p-3 shadow-hard-sm flex items-center justify-between gap-2">
                 <div>
-                  <span className="text-[10px] text-muted-foreground block font-bold">
+                  <span className="text-xs text-muted-foreground block font-bold">
                     নির্বাচিত এলাকা:
                   </span>
                   <span className="font-heading font-black text-sm text-foreground">
@@ -228,7 +236,7 @@ export function AreaMapBoard({ initialReports = [] }: AreaMapBoardProps) {
                 <Button
                   size="sm"
                   onClick={() => setIsMobileSheetOpen(true)}
-                  className="rounded-none border-2 border-foreground bg-primary text-foreground font-bold text-xs shadow-[1.5px_1.5px_0_var(--foreground)] hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition-all cursor-pointer"
+                  className="border-2 border-foreground bg-primary text-primary-foreground font-bold text-xs shadow-hard-sm hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition-all cursor-pointer"
                 >
                   <span>ডসিয়ার খুলুন</span>
                   <ArrowRight className="size-3 ml-1" />
@@ -245,13 +253,13 @@ export function AreaMapBoard({ initialReports = [] }: AreaMapBoardProps) {
       </div>
 
       {/* 4. Quick Area Direct Selector Grid (All 19 Areas) */}
-      <div className="border-2 border-foreground bg-card p-4 shadow-[3px_3px_0_var(--foreground)] rounded-none space-y-3">
+      <div className="border-2 border-foreground bg-card p-4 shadow-hard space-y-3">
         <div className="flex items-center justify-between border-b border-border pb-2">
           <div className="flex items-center gap-2 font-bold text-xs text-foreground">
             <Layers className="size-3.5 text-primary" />
             <span>সকল ইউনিয়ন ও পৌরসভার তালিকা</span>
           </div>
-          <span className="text-[11px] text-muted-foreground font-mono">
+          <span className="text-[13px] text-muted-foreground font-mono">
             মোট {toBnDigits(filteredAreas.length)}টি এলাকা
           </span>
         </div>
@@ -264,16 +272,16 @@ export function AreaMapBoard({ initialReports = [] }: AreaMapBoardProps) {
                 key={area.slug}
                 onClick={() => handleSelectArea(area)}
                 className={cn(
-                  "p-2 text-left border-2 text-xs transition-all cursor-pointer flex flex-col justify-between gap-1 rounded-none",
+                  "p-2 text-left border-2 text-xs transition-all cursor-pointer flex flex-col justify-between gap-1",
                   isSelected
-                    ? "border-foreground bg-primary text-foreground font-bold shadow-[1.5px_1.5px_0_var(--foreground)]"
+                    ? "border-foreground bg-primary text-primary-foreground font-bold shadow-hard-sm"
                     : "border-border bg-background hover:border-foreground hover:bg-muted/30 text-foreground"
                 )}
               >
-                <span className="truncate font-semibold text-[11px]">
+                <span className="truncate font-semibold text-[13px]">
                   {area.nameBn}
                 </span>
-                <div className="flex items-center justify-between text-[10px] text-muted-foreground font-mono">
+                <div className="flex items-center justify-between text-xs text-muted-foreground font-mono">
                   <span>{area.type}</span>
                   <span className={cn("font-bold", area.reportCount > 0 && "text-foreground")}>
                     {toBnDigits(area.reportCount)}

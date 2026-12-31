@@ -3,7 +3,7 @@
 import { useState, useCallback, useMemo, useRef, useEffect } from "react";
 import { toast } from "sonner";
 import Link from "next/link";
-import { useForm, type Resolver } from "react-hook-form";
+import { useForm, useWatch, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   ArrowLeftIcon,
@@ -19,7 +19,11 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { submitReportAction } from "@/app/(public)/report/new/actions";
+import {
+  submitReportAction,
+  uploadEvidenceAction,
+} from "@/app/(public)/report/new/actions";
+import { beginTrackingAction } from "@/app/(public)/track/actions";
 import {
   reportSubmitSchema,
   type ReportSubmitInput,
@@ -60,6 +64,17 @@ export function ReportSubmissionForm() {
   const [copied, setCopied] = useState(false);
   const [tokenCopied, setTokenCopied] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
+  const [evidenceFiles, setEvidenceFiles] = useState<File[]>([]);
+  const [reportId, setReportId] = useState<string>("");
+  type EvidenceUploadState = {
+    name: string;
+    status: "pending" | "uploading" | "done" | "failed";
+    error?: string;
+  };
+  const [evidenceUploads, setEvidenceUploads] = useState<EvidenceUploadState[]>(
+    [],
+  );
+  const [isUploadingEvidence, setIsUploadingEvidence] = useState(false);
   /** Gates the error summary: only worth showing once the reporter has tried to move on. */
   const [attemptedAdvance, setAttemptedAdvance] = useState(false);
 
@@ -73,6 +88,8 @@ export function ReportSubmissionForm() {
       institutionName: "",
       institutionNameUnknown: false,
       institutionGroup: undefined,
+      institutionId: undefined,
+      institutionSlug: undefined,
       officeName: "",
       category: undefined,
       area: "unknown",
@@ -94,7 +111,6 @@ export function ReportSubmissionForm() {
   });
 
   const {
-    watch,
     trigger,
     handleSubmit,
     reset,
@@ -102,8 +118,10 @@ export function ReportSubmissionForm() {
     formState: { errors, isDirty, isSubmitting: formSubmitting },
   } = form;
 
-  const selectedCategory = watch("category") as ReportCategory | undefined;
-  const narrative = watch("narrative") || "";
+  const selectedCategory = useWatch({ control: form.control, name: "category" }) as
+    | ReportCategory
+    | undefined;
+  const narrative = useWatch({ control: form.control, name: "narrative" }) || "";
   const hasPii = hasBlockingPii(narrative);
 
   const scenario = selectedCategory
@@ -318,6 +336,71 @@ export function ReportSubmissionForm() {
    * Submit
    * ---------------------------------------------------------------- */
 
+  /**
+   * Uploads evidence one file per request so each file gets its own
+   * progress/error state and a failed file can be retried without
+   * re-submitting the report.
+   */
+  const uploadEvidenceFiles = useCallback(
+    async (
+      targetReportId: string,
+      token: string,
+      files: File[],
+      startIndex = 0,
+    ) => {
+      if (files.length === 0) return;
+      setIsUploadingEvidence(true);
+      for (let offset = 0; offset < files.length; offset += 1) {
+        const index = startIndex + offset;
+        const file = files[offset];
+        setEvidenceUploads((current) =>
+          current.map((item, i) =>
+            i === index ? { ...item, status: "uploading", error: undefined } : item,
+          ),
+        );
+        const formData = new FormData();
+        formData.set("reportId", targetReportId);
+        formData.set("token", token);
+        formData.set("file", file, file.name);
+        let result: { success: boolean; error?: string };
+        try {
+          result = await uploadEvidenceAction(formData);
+        } catch {
+          result = {
+            success: false,
+            error:
+              "প্রমাণ আপলোড করা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।",
+          };
+        }
+        setEvidenceUploads((current) =>
+          current.map((item, i) =>
+            i === index
+              ? result.success
+                ? { ...item, status: "done", error: undefined }
+                : { ...item, status: "failed", error: result.error }
+              : item,
+          ),
+        );
+      }
+      setIsUploadingEvidence(false);
+    },
+    [],
+  );
+
+  const retryFailedEvidence = useCallback(async () => {
+    const failedIndexes = evidenceUploads
+      .map((item, index) => (item.status === "failed" ? index : -1))
+      .filter((index) => index >= 0);
+    if (!reportId || !secretToken || failedIndexes.length === 0) return;
+    setIsUploadingEvidence(true);
+    for (const index of failedIndexes) {
+      const file = evidenceFiles[index];
+      if (!file) continue;
+      await uploadEvidenceFiles(reportId, secretToken, [file], index);
+    }
+    setIsUploadingEvidence(false);
+  }, [evidenceFiles, evidenceUploads, reportId, secretToken, uploadEvidenceFiles]);
+
   const onSubmit = async (data: ReportSubmitInput) => {
     if (hasPii) return;
 
@@ -335,7 +418,19 @@ export function ReportSubmissionForm() {
         if (result.secretToken) {
           setSecretToken(result.secretToken);
         }
+        const targetReportId = result.id || result.caseId;
+        setReportId(targetReportId);
+        setEvidenceUploads(
+          evidenceFiles.map((file) => ({ name: file.name, status: "pending" })),
+        );
         setIsSuccess(true);
+        if (result.secretToken && evidenceFiles.length > 0) {
+          await uploadEvidenceFiles(
+            targetReportId,
+            result.secretToken,
+            evidenceFiles,
+          );
+        }
       } else {
         const errMsg =
           result.error || "অভিযোগ জমা দেওয়া যায়নি। অনুগ্রহ করে পুনরায় চেষ্টা করুন।";
@@ -367,7 +462,7 @@ export function ReportSubmissionForm() {
       toast.success("Case ID কপি করা হয়েছে!");
       setTimeout(() => setCopied(false), 2500);
     } catch {
-      // Fallback
+      toast.error("কপি করা যায়নি। Case ID নিজে লিখে রাখুন।");
     }
   };
 
@@ -379,20 +474,30 @@ export function ReportSubmissionForm() {
       toast.success("Secret Token কপি করা হয়েছে!");
       setTimeout(() => setTokenCopied(false), 2500);
     } catch {
-      // Fallback
+      toast.error("কপি করা যায়নি। Secret Token নিজে লিখে রাখুন — এটি আর দেখানো হবে না।");
     }
   };
 
   const contextValue = useMemo(
     () => ({
       form,
+      evidenceFiles,
+      setEvidenceFiles,
       currentStep,
       selectedCategory,
       scenario,
       needsMoney,
       goToStep,
     }),
-    [form, currentStep, selectedCategory, scenario, needsMoney, goToStep],
+    [
+      form,
+      evidenceFiles,
+      currentStep,
+      selectedCategory,
+      scenario,
+      needsMoney,
+      goToStep,
+    ],
   );
 
   /* ---------------------------------------------------------------- *
@@ -401,8 +506,8 @@ export function ReportSubmissionForm() {
 
   if (isSuccess) {
     return (
-      <div className="space-y-6 rounded-none border-2 border-foreground bg-card p-5 text-center shadow-[6px_6px_0_var(--foreground)] sm:p-10">
-        <div className="mx-auto grid size-14 place-items-center rounded-none border-2 border-emerald-600 bg-emerald-500/10 text-emerald-700 shadow-[2px_2px_0_var(--foreground)] dark:text-emerald-300">
+      <div className="space-y-6 border-2 border-foreground bg-card p-5 text-center shadow-hard-lg sm:p-10">
+        <div className="mx-auto grid size-14 place-items-center border-2 border-success bg-success/10 text-success shadow-hard-sm dark:text-success">
           <CheckCircle2Icon aria-hidden="true" className="size-8" />
         </div>
 
@@ -414,24 +519,24 @@ export function ReportSubmissionForm() {
             আপনার অভিযোগ সফলভাবে গৃহীত হয়েছে
           </h2>
           <p className="mx-auto max-w-md text-xs leading-relaxed text-muted-foreground sm:text-sm">
-            তথ্যটি আমাদের এনক্রিপ্টেড মডারেশন কিউতে পাঠানো হয়েছে। একজন স্বাধীন মডারেটর
-            ব্যক্তিগত তথ্যের সুরক্ষা নিশ্চিত করে এটি পর্যালোচনা করবেন।
+            তথ্যটি মডারেশন কিউতে পাঠানো হয়েছে। একজন মডারেটর ব্যক্তিগত তথ্য
+            যাচাই করে এটি পর্যালোচনা করবেন।
           </p>
         </div>
 
         {/* Tracking Codes Vault Card */}
-        <div className="mx-auto max-w-md space-y-4 rounded-none border-2 border-foreground bg-muted/30 p-4 text-left shadow-[4px_4px_0_var(--foreground)] sm:p-5">
+        <div className="mx-auto max-w-md space-y-4 border-2 border-foreground bg-muted/30 p-4 text-left shadow-hard sm:p-5">
           {/* Case ID */}
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+            <p className="text-[13px] font-bold uppercase tracking-wider text-muted-foreground">
               ১. আপনার Case ID (ট্র্যাকিং কোড)
             </p>
-            <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 rounded-none border-2 border-foreground bg-background p-2.5">
+            <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 border-2 border-foreground bg-background p-2.5">
               <span className="select-all  text-lg font-extrabold tracking-wider text-foreground">
                 {trackingId}
               </span>
               <Button
-                className="h-8 cursor-pointer gap-1.5 rounded-none border-2 border-foreground bg-background text-xs font-bold text-foreground shadow-[2px_2px_0_var(--foreground)] hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
+                className="h-8 cursor-pointer gap-1.5 border-2 border-foreground bg-background text-xs font-bold text-foreground shadow-hard-sm hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
                 onClick={handleCopyTrackingId}
                 size="sm"
                 type="button"
@@ -439,7 +544,7 @@ export function ReportSubmissionForm() {
               >
                 {copied ? (
                   <>
-                    <CheckIcon aria-hidden="true" className="size-3.5 text-emerald-600" />
+                    <CheckIcon aria-hidden="true" className="size-3.5 text-success" />
                     কপি হয়েছে
                   </>
                 ) : (
@@ -455,15 +560,15 @@ export function ReportSubmissionForm() {
           {/* Secret Token */}
           {secretToken && (
             <div>
-              <p className=" text-[11px] font-bold uppercase tracking-wider text-destructive">
+              <p className=" text-[13px] font-bold uppercase tracking-wider text-destructive">
                 ২. আপনার Secret Token (এককালীন গোপন চাবি)
               </p>
-              <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 rounded-none border-2 border-foreground bg-background p-2.5">
+              <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 border-2 border-foreground bg-background p-2.5">
                 <span className="max-w-60 select-all break-all font-mono text-xs font-semibold text-foreground">
                   {secretToken}
                 </span>
                 <Button
-                  className="h-8 cursor-pointer gap-1.5 rounded-none border-2 border-foreground bg-background text-xs font-bold text-foreground shadow-[2px_2px_0_var(--foreground)] hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
+                  className="h-8 cursor-pointer gap-1.5 border-2 border-foreground bg-background text-xs font-bold text-foreground shadow-hard-sm hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
                   onClick={handleCopySecretToken}
                   size="sm"
                   type="button"
@@ -471,7 +576,7 @@ export function ReportSubmissionForm() {
                 >
                   {tokenCopied ? (
                     <>
-                      <CheckIcon aria-hidden="true" className="size-3.5 text-emerald-600" />
+                      <CheckIcon aria-hidden="true" className="size-3.5 text-success" />
                       কপি হয়েছে
                     </>
                   ) : (
@@ -485,14 +590,77 @@ export function ReportSubmissionForm() {
             </div>
           )}
 
-          <p className="text-[11px] leading-relaxed text-muted-foreground">
+          <p className="text-[13px] leading-relaxed text-muted-foreground">
             ⚠️ এই দুটি তথ্য কোথাও নিরাপদ স্থানে সংরক্ষণ করুন। ট্র্যাকিং পেজে স্ট্যাটাস দেখতে এই দুটি তথ্যই প্রয়োজন হবে।
           </p>
         </div>
 
+        {/* Evidence upload status */}
+        {evidenceUploads.length > 0 && (
+          <div className="mx-auto max-w-md space-y-2 border-2 border-border bg-background p-4 text-left">
+            <p className="text-[13px] font-bold tracking-wider text-muted-foreground uppercase">
+              প্রমাণ আপলোডের অবস্থা
+            </p>
+            <ul aria-live="polite" className="space-y-1.5">
+              {evidenceUploads.map((item) => (
+                <li
+                  className="flex items-start justify-between gap-3 border border-border bg-muted/20 px-2.5 py-1.5 text-xs"
+                  key={item.name}
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate font-medium text-foreground">
+                      {item.name}
+                    </span>
+                    {item.status === "failed" && item.error ? (
+                      <span className="block text-[13px] text-destructive">
+                        {item.error}
+                      </span>
+                    ) : null}
+                  </span>
+                  <span
+                    className={
+                      item.status === "done"
+                        ? "shrink-0 font-bold text-success dark:text-success"
+                        : item.status === "failed"
+                          ? "shrink-0 font-bold text-destructive"
+                          : "shrink-0 font-bold text-muted-foreground"
+                    }
+                  >
+                    {item.status === "done"
+                      ? "আপলোড হয়েছে"
+                      : item.status === "failed"
+                        ? "ব্যর্থ"
+                        : item.status === "uploading"
+                          ? "আপলোড হচ্ছে…"
+                          : "অপেক্ষমাণ"}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            {evidenceUploads.some((item) => item.status === "failed") && (
+              <Button
+                className="cursor-pointer border-2 border-foreground bg-background text-xs font-bold text-foreground shadow-hard-sm hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
+                disabled={isUploadingEvidence}
+                onClick={retryFailedEvidence}
+                size="sm"
+                type="button"
+                variant="outline"
+              >
+                {isUploadingEvidence
+                  ? "আবার আপলোড হচ্ছে…"
+                  : "ব্যর্থ ফাইল আবার আপলোড করুন"}
+              </Button>
+            )}
+            <p className="text-[13px] leading-relaxed text-muted-foreground">
+              আপলোড ব্যর্থ হলেও অভিযোগটি জমা হয়েছে। Case ID ও Secret Token
+              সংরক্ষণ করে রাখুন।
+            </p>
+          </div>
+        )}
+
         {/* What happens next */}
-        <ol className="mx-auto max-w-md space-y-2 rounded-none border-2 border-border bg-background p-4 text-left">
-          <li className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+        <ol className="mx-auto max-w-md space-y-2 border-2 border-border bg-background p-4 text-left">
+          <li className="text-[13px] font-bold uppercase tracking-wider text-muted-foreground">
             এরপর কী হবে
           </li>
           {[
@@ -501,7 +669,7 @@ export function ReportSubmissionForm() {
             "যাচাই শেষে নথিটি পাবলিক আর্কাইভে প্রকাশিত হবে।",
           ].map((line, idx) => (
             <li className="flex items-start gap-2 text-xs text-foreground" key={line}>
-              <span className="grid size-4 shrink-0 place-items-center border border-foreground bg-background text-[9px] font-bold">
+              <span className="grid size-4 shrink-0 place-items-center border border-foreground bg-background text-xs font-bold">
                 {(idx + 1).toLocaleString("bn-BD")}
               </span>
               <span className="leading-relaxed text-muted-foreground">{line}</span>
@@ -512,17 +680,24 @@ export function ReportSubmissionForm() {
         <div className="flex flex-col items-stretch justify-center gap-3 pt-2 min-[420px]:flex-row min-[420px]:items-center">
           {secretToken ? (
             <Button
-              asChild
-              className="cursor-pointer rounded-none border-2 border-foreground bg-primary px-4 py-2 text-xs font-bold text-primary-foreground shadow-[2px_2px_0_var(--foreground)] hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
+              className="cursor-pointer border-2 border-foreground bg-primary px-4 py-2 text-xs font-bold text-primary-foreground shadow-hard-sm hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
+              onClick={async () => {
+                // Token goes into an httpOnly cookie via Server Action —
+                // never into the tracking URL.
+                const result = await beginTrackingAction({
+                  caseId: trackingId,
+                  token: secretToken,
+                });
+                if (result?.error) toast.error(result.error);
+              }}
+              type="button"
             >
-              <Link href={`/track/${encodeURIComponent(trackingId)}?token=${encodeURIComponent(secretToken)}`}>
-                এখনই স্ট্যাটাস ট্র্যাক করুন
-              </Link>
+              এখনই স্ট্যাটাস ট্র্যাক করুন
             </Button>
           ) : null}
 
           <Button
-            className="cursor-pointer rounded-none border-2 border-foreground bg-background px-4 py-2 text-xs font-bold text-foreground shadow-[2px_2px_0_var(--foreground)] hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
+            className="cursor-pointer border-2 border-foreground bg-background px-4 py-2 text-xs font-bold text-foreground shadow-hard-sm hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
             onClick={() => {
               reset();
               setCurrentStep(0);
@@ -531,6 +706,9 @@ export function ReportSubmissionForm() {
               setTokenCopied(false);
               setSecretToken("");
               setTrackingId("");
+              setReportId("");
+              setEvidenceFiles([]);
+              setEvidenceUploads([]);
               setAttemptedAdvance(false);
             }}
             variant="outline"
@@ -540,7 +718,7 @@ export function ReportSubmissionForm() {
 
           <Button
             asChild
-            className="cursor-pointer rounded-none border-2 border-foreground bg-background px-4 py-2 text-xs font-bold text-foreground shadow-[2px_2px_0_var(--foreground)] hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
+            className="cursor-pointer border-2 border-foreground bg-background px-4 py-2 text-xs font-bold text-foreground shadow-hard-sm hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
             variant="outline"
           >
             <Link href="/reports">সকল রিপোর্ট দেখুন</Link>
@@ -557,20 +735,20 @@ export function ReportSubmissionForm() {
   return (
     <ReportFormContext.Provider value={contextValue}>
       <form
-        className="scroll-mt-24 rounded-none border-2 border-foreground bg-card shadow-[6px_6px_0_var(--foreground)] sm:scroll-mt-28 lg:scroll-mt-32"
+        className="scroll-mt-24 border-2 border-foreground bg-card shadow-hard-lg sm:scroll-mt-28 lg:scroll-mt-32"
         noValidate
-        onSubmit={handleSubmit(onSubmit, onInvalid)}
+        onSubmit={(event) => { void handleSubmit(onSubmit, onInvalid)(event); }}
         ref={formRef}
       >
         {/* Form Header */}
         <div className="border-b-2 border-foreground bg-muted/20 px-4 py-3 sm:px-6 sm:py-4">
           <div className="flex items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-2.5">
-              <span className="grid size-8 sm:size-9 shrink-0 place-items-center rounded-none border-2 border-foreground bg-background text-primary shadow-[2px_2px_0_var(--foreground)]">
+              <span className="grid size-8 sm:size-9 shrink-0 place-items-center border-2 border-foreground bg-background text-primary shadow-hard-sm">
                 <FileTextIcon aria-hidden="true" className="size-4" />
               </span>
               <div className="min-w-0">
-                <span className="font-mono text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-primary block leading-none mb-0.5">
+                <span className="font-mono text-xs sm:text-xs font-bold uppercase tracking-wider text-primary block leading-none mb-0.5">
                   WHISTLEBLOWER DESK
                 </span>
                 <h2 className="font-heading text-sm sm:text-base font-bold text-foreground truncate">
@@ -578,10 +756,10 @@ export function ReportSubmissionForm() {
                 </h2>
               </div>
             </div>
-            <div className="flex shrink-0 items-center gap-1.5 rounded-none border border-foreground bg-background px-2.5 py-1 text-[10px] sm:text-[11px] font-bold text-foreground shadow-[2px_2px_0_var(--foreground)]">
+            <div className="flex shrink-0 items-center gap-1.5 border border-foreground bg-background px-2.5 py-1 text-xs sm:text-[13px] font-bold text-foreground shadow-hard-sm">
               <LockIcon aria-hidden="true" className="size-3 text-primary" />
-              <span className="hidden xs:inline">১০০% বেনামি ও সুরক্ষিত</span>
-              <span className="xs:hidden">বেনামি</span>
+              <span className="hidden xs:inline">নাম ছাড়াই জমা দেওয়া যায়</span>
+              <span className="xs:hidden">নাম ছাড়া</span>
             </div>
           </div>
         </div>
@@ -592,7 +770,7 @@ export function ReportSubmissionForm() {
         <div className="p-4 sm:min-h-104 sm:p-7">
           {serverError && (
             <div
-              className="mb-5 rounded-none border-2 border-destructive bg-destructive/10 p-3.5 shadow-[2px_2px_0_var(--foreground)]"
+              className="mb-5 border-2 border-destructive bg-destructive/10 p-3.5 shadow-hard-sm"
               role="alert"
             >
               <div className="flex items-start gap-2.5">
@@ -604,7 +782,7 @@ export function ReportSubmissionForm() {
                   <p className="text-xs font-bold text-destructive">
                     অভিযোগ সাবমিট ব্যর্থ হয়েছে
                   </p>
-                  <p className="text-[11px] leading-relaxed text-destructive/90">
+                  <p className="text-[13px] leading-relaxed text-destructive/90">
                     {serverError}
                   </p>
                 </div>
@@ -614,7 +792,7 @@ export function ReportSubmissionForm() {
 
           {showErrorSummary && (
             <div
-              className="mb-5 rounded-none border-2 border-destructive bg-destructive/10 p-3.5 shadow-[2px_2px_0_var(--foreground)]"
+              className="mb-5 border-2 border-destructive bg-destructive/10 p-3.5 shadow-hard-sm"
               role="alert"
             >
               <div className="flex items-start gap-2.5">
@@ -628,14 +806,14 @@ export function ReportSubmissionForm() {
                   </p>
                   <ul className="space-y-1">
                     {blockedByPii && (
-                      <li className="text-[11px] leading-relaxed text-destructive/90">
+                      <li className="text-[13px] leading-relaxed text-destructive/90">
                         বিবরণে ব্যক্তিগত তথ্য (ফোন, NID বা ইমেইল) রয়ে গেছে — সেটি মুছে দিন।
                       </li>
                     )}
                     {stepErrors.map((item) => (
                       <li key={item.name}>
                         <button
-                          className="cursor-pointer text-left text-[11px] leading-relaxed text-destructive/90 underline underline-offset-2 hover:text-destructive"
+                          className="cursor-pointer text-left text-[13px] leading-relaxed text-destructive/90 underline underline-offset-2 hover:text-destructive"
                           onClick={() => focusFirstError([item.name])}
                           type="button"
                         >
@@ -661,7 +839,7 @@ export function ReportSubmissionForm() {
         <div className="sticky bottom-0 z-10 flex items-center justify-between gap-3 border-t-2 border-foreground bg-card p-4 sm:static sm:bg-muted/20 sm:p-6">
           {currentStep > 0 ? (
             <Button
-              className="cursor-pointer gap-2 rounded-none border-2 border-foreground bg-background text-xs font-bold text-foreground shadow-[2px_2px_0_var(--foreground)] hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
+              className="cursor-pointer gap-2 border-2 border-foreground bg-background text-xs font-bold text-foreground shadow-hard-sm hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
               onClick={goBack}
               type="button"
               variant="outline"
@@ -676,7 +854,7 @@ export function ReportSubmissionForm() {
 
           {currentStep < FORM_STEPS.length - 1 ? (
             <Button
-              className="cursor-pointer gap-2 rounded-none border-2 border-foreground bg-primary text-xs font-bold text-primary-foreground shadow-[2px_2px_0_var(--foreground)] hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
+              className="cursor-pointer gap-2 border-2 border-foreground bg-primary text-xs font-bold text-primary-foreground shadow-hard-sm hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
               onClick={goNext}
               type="button"
             >
@@ -685,7 +863,7 @@ export function ReportSubmissionForm() {
             </Button>
           ) : (
             <Button
-              className="cursor-pointer gap-2 rounded-none border-2 border-foreground bg-primary text-xs font-bold text-primary-foreground shadow-[2px_2px_0_var(--foreground)] hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
+              className="cursor-pointer gap-2 border-2 border-foreground bg-primary text-xs font-bold text-primary-foreground shadow-hard-sm hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
               disabled={isSubmitting || formSubmitting || hasPii}
               type="submit"
             >
@@ -710,7 +888,7 @@ export function ReportSubmissionForm() {
         {/* Blocking PII on the final step — the submit button is disabled, so say why. */}
         {hasPii && currentStep === 3 && (
           <div
-            className="rounded-none border-t-2 border-destructive bg-destructive/10 p-3 text-center"
+            className="border-t-2 border-destructive bg-destructive/10 p-3 text-center"
             role="alert"
           >
             <p className="text-xs font-bold text-destructive">

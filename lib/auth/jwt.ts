@@ -52,7 +52,7 @@ const LEEWAY_SECONDS = 30;
 function getSecret(): string | null {
   const secret = process.env.JWT_SECRET;
   // A short secret is not a secret. Refuse rather than verify weakly.
-  if (!secret || secret.length < 16) return null;
+  if (!secret || secret.length < 32) return null;
   return secret;
 }
 

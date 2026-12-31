@@ -25,15 +25,32 @@ export default async function DashboardLayout({ children }: LayoutProps<"/admin"
 
   // Badge counts are resolved here, once, and passed down — the sidebar stays a pure
   // presentation component and cannot start fetching on the client.
-  const statsResponse = await getDashboardStats();
-  const appealsResponse = await getAppeals({ status: ["received", "in_review"], limit: 100 });
-  const flagsResponse = await getFlags({ status: "open", limit: 100 });
+  // A failing badge call must never take the whole dashboard down:
+  // each count degrades to 0 independently.
+  const [statsResult, appealsResult, flagsResult] = await Promise.allSettled([
+    getDashboardStats(),
+    getAppeals({ status: ["received", "in_review"], limit: 1 }),
+    getFlags({ status: "open", limit: 1 }),
+  ]);
 
   const badges: NavBadges = {
-    queue: statsResponse.data.metrics.find((metric) => metric.key === "queue")?.value ?? 0,
-    pii: statsResponse.data.piiAlerts.length,
-    flags: flagsResponse.data.length,
-    appeals: appealsResponse.data.length,
+    queue:
+      statsResult.status === "fulfilled"
+        ? (statsResult.value.data.metrics.find((metric) => metric.key === "queue")
+            ?.value ?? 0)
+        : 0,
+    pii:
+      statsResult.status === "fulfilled"
+        ? statsResult.value.data.piiAlerts.length
+        : 0,
+    flags:
+      flagsResult.status === "fulfilled"
+        ? (flagsResult.value.meta?.total ?? flagsResult.value.data.length)
+        : 0,
+    appeals:
+      appealsResult.status === "fulfilled"
+        ? (appealsResult.value.meta?.total ?? appealsResult.value.data.length)
+        : 0,
   };
 
   return (

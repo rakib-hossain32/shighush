@@ -70,7 +70,7 @@ export function InstitutionToolbar({
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="প্রতিষ্ঠানের নাম বা কিওয়ার্ড খুঁজুন..."
-          className="h-9 sm:h-10 rounded-none border-2 border-foreground bg-background pl-8.5 pr-20 text-xs sm:text-sm font-medium shadow-[1.5px_1.5px_0_var(--foreground)] sm:shadow-[2px_2px_0_var(--foreground)] placeholder:text-muted-foreground focus-visible:ring-0 focus-visible:border-primary"
+          className="h-9 sm:h-10 border-2 border-foreground bg-background pl-8.5 pr-20 text-xs sm:text-sm font-medium shadow-hard-sm sm:shadow-hard-sm placeholder:text-muted-foreground focus-visible:ring-0 focus-visible:border-primary"
         />
 
         <div className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center gap-1">
@@ -87,7 +87,7 @@ export function InstitutionToolbar({
           <Button
             type="submit"
             size="sm"
-            className="h-7 px-2.5 rounded-none border border-foreground bg-primary text-[11px] font-bold text-foreground shadow-[1px_1px_0_var(--foreground)] hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none cursor-pointer"
+            className="h-7 px-2.5 border border-foreground bg-primary text-[13px] font-bold text-primary-foreground shadow-hard-sm hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none cursor-pointer"
           >
             খুঁজুন
           </Button>
@@ -98,7 +98,7 @@ export function InstitutionToolbar({
       <div className="flex items-center gap-2 sm:w-auto">
         <div className="flex-1 sm:w-[180px] md:w-[210px]">
           <Select value={selectedArea || "all"} onValueChange={setArea}>
-            <SelectTrigger className="h-10! w-full rounded-none border-2 border-foreground bg-background px-2.5 text-xs font-bold shadow-[1.5px_1.5px_0_var(--foreground)] sm:shadow-[2px_2px_0_var(--foreground)] focus:ring-0 cursor-pointer">
+            <SelectTrigger className="h-10! w-full border-2 border-foreground bg-background px-2.5 text-xs font-bold shadow-hard-sm sm:shadow-hard-sm focus:ring-0 cursor-pointer">
               <div className="flex items-center gap-1.5 truncate">
                 <MapPin className="size-3 shrink-0 text-primary" />
                 <SelectValue>
@@ -108,7 +108,7 @@ export function InstitutionToolbar({
                 </SelectValue>
               </div>
             </SelectTrigger>
-            <SelectContent className="rounded-none border-2 border-foreground bg-background shadow-[4px_4px_0_var(--foreground)]">
+            <SelectContent className="border-2 border-foreground bg-background shadow-hard">
               <SelectItem value="all" className="font-bold text-xs">
                 সব এলাকা (শিবচর)
               </SelectItem>
@@ -126,7 +126,7 @@ export function InstitutionToolbar({
             asChild
             variant="outline"
             size="sm"
-            className="h-9 sm:h-10 px-2.5 shrink-0 rounded-none border-2 border-border bg-background hover:border-foreground hover:text-foreground text-xs font-bold shadow-[1.5px_1.5px_0_var(--foreground)] sm:shadow-[2px_2px_0_var(--foreground)] transition-all cursor-pointer"
+            className="h-9 sm:h-10 px-2.5 shrink-0 border-2 border-border bg-background hover:border-foreground hover:text-foreground text-xs font-bold shadow-hard-sm sm:shadow-hard-sm transition-all cursor-pointer"
           >
             <Link href="/institutions" aria-label="সব ফিল্টার রিসেট করুন">
               <RotateCcw className="size-3 text-primary" />

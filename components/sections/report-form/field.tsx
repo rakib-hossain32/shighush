@@ -32,11 +32,11 @@ import { cn } from "@/lib/utils";
 
 /** `<Input>`. No text-size class, on purpose — see the file header. */
 export const FIELD_INPUT =
-  "h-11 w-full rounded-none border-2 border-border bg-background focus:border-foreground";
+  "h-11 w-full border-2 border-border bg-background focus:border-foreground";
 
 /** `<Textarea>`. Likewise carries no text-size class. */
 export const FIELD_TEXTAREA =
-  "w-full max-w-full rounded-none border-2 border-border bg-background leading-relaxed focus:border-foreground";
+  "w-full max-w-full border-2 border-border bg-background leading-relaxed focus:border-foreground";
 
 /**
  * `<SelectTrigger>` and the date picker button. These are buttons, not text inputs, so
@@ -44,17 +44,17 @@ export const FIELD_TEXTAREA =
  * for visual consistency rather than inheriting a flat 14px.
  */
 export const FIELD_TRIGGER =
-  "h-11 w-full rounded-none border-2 border-border bg-background text-base md:text-sm focus:border-foreground";
+  "h-11 w-full border-2 border-border bg-background text-base md:text-sm focus:border-foreground";
 
 /* ------------------------------------------------------------------ *
  * Panel classes
  * ------------------------------------------------------------------ */
 
 export const PANEL =
-  "rounded-none border-2 border-foreground bg-card shadow-[2px_2px_0_var(--foreground)]";
-export const PANEL_SOFT = "rounded-none border-2 border-border bg-background";
+  "border-2 border-foreground bg-card shadow-hard-sm";
+export const PANEL_SOFT = "border-2 border-border bg-background";
 export const PANEL_ACCENT =
-  "rounded-none border-2 border-primary/40 bg-primary/5 shadow-[2px_2px_0_var(--foreground)]";
+  "border-2 border-primary/40 bg-primary/5 shadow-hard-sm";
 
 /* ------------------------------------------------------------------ *
  * Field
@@ -132,7 +132,7 @@ export function Field({
           {error}
         </p>
       ) : hint ? (
-        <p className="text-[11px] leading-relaxed text-muted-foreground" id={`${id}-hint`}>
+        <p className="text-[13px] leading-relaxed text-muted-foreground" id={`${id}-hint`}>
           {hint}
         </p>
       ) : null}
@@ -165,7 +165,7 @@ export function FieldError({
 export function OptionalBadge({ label = "ঐচ্ছিক" }: { label?: string }) {
   return (
     <Badge
-      className="shrink-0 rounded-none border border-border px-1.5 py-0 text-[9px] font-normal"
+      className="shrink-0 border border-border px-1.5 py-0 text-xs font-normal"
       variant="outline"
     >
       {label}
@@ -212,7 +212,7 @@ export function FormSection({
         <div className="flex min-w-0 items-center gap-2">
           <span
             className={cn(
-              "grid size-7 shrink-0 place-items-center rounded-none border-2 bg-background text-primary",
+              "grid size-7 shrink-0 place-items-center border-2 bg-background text-primary",
               tone === "accent" ? "border-primary/40" : "border-foreground",
             )}
           >
@@ -228,7 +228,7 @@ export function FormSection({
       {children}
 
       {footnote ? (
-        <p className="mt-2.5 text-[11px] leading-relaxed text-muted-foreground">
+        <p className="mt-2.5 text-[13px] leading-relaxed text-muted-foreground">
           {footnote}
         </p>
       ) : null}

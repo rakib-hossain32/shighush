@@ -85,7 +85,7 @@ export function ReviewLedger() {
           return (
             <article
               key={step.step}
-              className="flex flex-col justify-between border-2 border-border bg-card p-5 sm:p-6 transition-all hover:border-foreground hover:shadow-[3px_3px_0_var(--foreground)] hover:-translate-y-0.5"
+              className="flex flex-col justify-between border-2 border-border bg-card p-5 sm:p-6 transition-all hover:border-foreground hover:shadow-hard hover:-translate-y-0.5"
             >
               <div>
                 <div className="flex items-center justify-between gap-3 border-b-2 border-border pb-3">
@@ -93,7 +93,7 @@ export function ReviewLedger() {
                     <span className=" text-2xl font-extrabold text-primary">
                       {step.step}
                     </span>
-                    <span className="border border-primary/40 bg-primary/10 px-2 py-0.5  text-[10px] font-bold text-primary">
+                    <span className="border border-primary/40 bg-primary/10 px-2 py-0.5  text-xs font-bold text-primary">
                       {step.tag}
                     </span>
                   </div>

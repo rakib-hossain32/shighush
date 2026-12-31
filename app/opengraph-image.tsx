@@ -139,7 +139,7 @@ export default function OpenGraphImage() {
                   display: "flex",
                 }}
               >
-                100% Identity Protected
+                Name-free reporting
               </div>
               <div
                 style={{
@@ -152,7 +152,7 @@ export default function OpenGraphImage() {
                   display: "flex",
                 }}
               >
-                Evidence-backed Records
+                Published citizen records
               </div>
               <div
                 style={{
@@ -183,10 +183,10 @@ export default function OpenGraphImage() {
             }}
           >
             <span style={{ color: "#10221e90" }}>
-              Privacy-first citizen reporting & accountability platform
+              Citizen reporting & accountability platform
             </span>
             <span style={{ color: "#e95132", fontWeight: 800 }}>
-              shighush.org
+              Shibchar, Madaripur
             </span>
           </div>
         </div>

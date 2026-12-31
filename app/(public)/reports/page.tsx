@@ -19,6 +19,9 @@ import { parseFilters, reportFilterSchema } from "@/lib/domain/schemas";
 import { formatBnNumber, toBnDigits } from "@/lib/format";
 import { createPageMetadata } from "@/lib/seo";
 import { getReports } from "@/services";
+import { DataError } from "@/components/data-state";
+import { userFacingError } from "@/services/_shared/api-error";
+import type { PublicReport } from "@/services/_shared/types";
 
 export const metadata = createPageMetadata({
   title: "অভিযোগের রেকর্ড",
@@ -35,27 +38,31 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
   const raw = await searchParams;
   const filters = parseFilters(reportFilterSchema, raw);
 
-  const response = await getReports({
-    page: filters.page,
-    limit: filters.limit,
-    search: filters.search,
-    category: filters.category as ReportCategory | ReportCategory[] | undefined,
-    verificationLevel: filters.verificationLevel as
-      | VerificationLevel
-      | VerificationLevel[]
-      | undefined,
-    area: filters.area,
-    institution: filters.institution,
-    sort: filters.sort,
-  });
-
-  const reports = response?.data ?? [];
-  const meta = response?.meta ?? {
-    total: 0,
-    page: 1,
-    limit: 20,
-    totalPages: 0,
-  };
+  let reports: PublicReport[] = [];
+  let meta = { total: 0, page: 1, limit: 20, totalPages: 0 };
+  let loadError: string | null = null;
+  try {
+    const response = await getReports({
+      page: filters.page,
+      limit: filters.limit,
+      search: filters.search,
+      category: filters.category as ReportCategory | ReportCategory[] | undefined,
+      verificationLevel: filters.verificationLevel as
+        | VerificationLevel
+        | VerificationLevel[]
+        | undefined,
+      area: filters.area,
+      institution: filters.institution,
+      sort: filters.sort,
+    });
+    reports = response?.data ?? [];
+    meta = response?.meta ?? meta;
+  } catch (error) {
+    loadError = userFacingError(
+      error,
+      "নথির তালিকা এখন লোড করা যাচ্ছে না। কিছুক্ষণ পরে আবার চেষ্টা করুন।",
+    );
+  }
 
   const hasActiveFilters =
     Boolean(filters.search) ||
@@ -79,7 +86,7 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
           <div className="flex items-center justify-between gap-2 border-b border-border/70 pb-2 sm:pb-3">
             <nav
               aria-label="ব্রেডক্রাম্ব"
-              className="flex items-center gap-1.5 text-[11px] sm:text-xs"
+              className="flex items-center gap-1.5 text-[13px] sm:text-xs"
             >
               <Link
                 href="/"
@@ -89,17 +96,17 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
                 <span className="hidden xs:inline">হোম</span>
               </Link>
               <ChevronRight className="size-3 text-muted-foreground/60" />
-              <span className="font-bold text-foreground bg-muted px-1.5 py-0.5 text-[10px] sm:text-xs">
+              <span className="font-bold text-foreground bg-muted px-1.5 py-0.5 text-xs sm:text-xs">
                 অভিযোগের রেকর্ড
               </span>
             </nav>
 
             <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 border border-primary/40 bg-primary/10 px-2 py-0.5 text-[10px] sm:text-[11px] font-bold text-primary">
-                <span className="size-1.5 rounded-none bg-primary inline-block animate-pulse" />
+              <span className="inline-flex items-center gap-1.5 border border-primary/40 bg-primary/10 px-2 py-0.5 text-xs sm:text-[13px] font-bold text-primary">
+                <span className="size-1.5 bg-primary inline-block animate-pulse" />
                 <span>{formatBnNumber(meta.total)} নথি প্রকাশিত</span>
               </span>
-              <div className="hidden sm:inline-flex items-center gap-1 text-[10px] font-bold text-muted-foreground border border-border bg-background px-2 py-0.5">
+              <div className="hidden sm:inline-flex items-center gap-1 text-xs font-bold text-muted-foreground border border-border bg-background px-2 py-0.5">
                 <Shield className="size-3 text-primary" />
                 <span>নাগরিক সংরক্ষিত রেকর্ড</span>
               </div>
@@ -121,23 +128,23 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
             {/* Desktop Stats + Action Button */}
             <div className="flex items-center gap-2 shrink-0">
               <div className="hidden md:flex items-center gap-2">
-                <div className="border-2 border-foreground bg-background px-3 py-1 text-center shadow-[1.5px_1.5px_0_var(--foreground)]">
+                <div className="border-2 border-foreground bg-background px-3 py-1 text-center shadow-hard-sm">
                   <span className="block text-sm font-black text-foreground leading-none">
                     {formatBnNumber(meta.total)}
                   </span>
-                  <span className="text-[9px] text-muted-foreground font-medium">মোট নথি</span>
+                  <span className="text-xs text-muted-foreground font-medium">মোট নথি</span>
                 </div>
-                <div className="border-2 border-foreground bg-background px-3 py-1 text-center shadow-[1.5px_1.5px_0_var(--foreground)]">
+                <div className="border-2 border-foreground bg-background px-3 py-1 text-center shadow-hard-sm">
                   <span className="block text-sm font-black text-foreground leading-none">
                     {toBnDigits(meta.page)}/{toBnDigits(meta.totalPages || 1)}
                   </span>
-                  <span className="text-[9px] text-muted-foreground font-medium">পাতা</span>
+                  <span className="text-xs text-muted-foreground font-medium">পাতা</span>
                 </div>
               </div>
 
               <Link
                 href="/report/new"
-                className="inline-flex items-center gap-1 border-2 border-foreground bg-primary px-2.5 py-1.5 sm:px-3.5 sm:py-2 text-xs font-bold text-foreground shadow-[2px_2px_0_var(--foreground)] transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-1 border-2 border-foreground bg-primary px-2.5 py-1.5 sm:px-3.5 sm:py-2 text-xs font-bold text-primary-foreground shadow-hard-sm transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none cursor-pointer whitespace-nowrap"
               >
                 <Plus className="size-3.5" />
                 <span>অভিযোগ লিখুন</span>
@@ -167,8 +174,9 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
           </span>
         </div>
 
-        {/* Reports Case Dossier Grid (2 Columns on Desktop & Tablet, 1 Column on Mobile) */}
-        {reports.length > 0 ? (
+        {loadError ? (
+          <DataError message={loadError} title="নথির তালিকা লোড হয়নি" />
+        ) : reports.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 lg:gap-5">
             {reports.map((report) => (
               <ReportListCard key={report.id} report={report} />
@@ -176,7 +184,7 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
           </div>
         ) : (
           /* Elevated Neo-Brutalist Empty State */
-          <div className="border-2 border-dashed border-foreground bg-card p-8 sm:p-12 text-center shadow-[4px_4px_0_var(--foreground)] rounded-none">
+          <div className="border-2 border-dashed border-foreground bg-card p-8 sm:p-12 text-center shadow-hard">
             <div className="mx-auto flex size-14 items-center justify-center border-2 border-foreground bg-muted text-foreground">
               <FileQuestion className="size-7" />
             </div>
@@ -192,7 +200,7 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
               {hasActiveFilters && (
                 <Link
                   href="/reports"
-                  className="inline-flex items-center gap-1.5 border-2 border-border bg-background px-4 py-2 text-xs font-bold text-foreground shadow-[2px_2px_0_var(--foreground)] hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition-all cursor-pointer"
+                  className="inline-flex items-center gap-1.5 border-2 border-border bg-background px-4 py-2 text-xs font-bold text-foreground shadow-hard-sm hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition-all cursor-pointer"
                 >
                   <FilterX className="size-3.5" />
                   <span>সব ফিল্টার মুছে দিন</span>
@@ -200,7 +208,7 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
               )}
               <Link
                 href="/report/new"
-                className="inline-flex items-center gap-1.5 border-2 border-foreground bg-primary px-4 py-2 text-xs font-bold text-foreground shadow-[2px_2px_0_var(--foreground)] hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition-all cursor-pointer"
+                className="inline-flex items-center gap-1.5 border-2 border-foreground bg-primary px-4 py-2 text-xs font-bold text-primary-foreground shadow-hard-sm hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition-all cursor-pointer"
               >
                 <span>নতুন অভিযোগ নথিভুক্ত করুন</span>
                 <ArrowRight className="size-3.5" />

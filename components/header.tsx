@@ -1,28 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowUpRight, Moon, Sun } from "lucide-react";
-import { useState } from "react";
+import { ArrowUpRight } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { useScroll } from "@/hooks/use-scroll";
 import { MobileNav } from "@/components/mobile-nav";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { navLinks, isRouteActive } from "@/lib/navigation";
 
 export function Header() {
   const pathname = usePathname();
   const scrolled = useScroll(10);
-  const [dark, setDark] = useState(() =>
-    typeof document === "undefined"
-      ? false
-      : document.documentElement.classList.contains("dark"),
-  );
-
-  function toggleTheme() {
-    const next = !dark;
-    document.documentElement.classList.toggle("dark", next);
-    setDark(next);
-  }
 
   return (
     <header
@@ -31,7 +20,7 @@ export function Header() {
         scrolled && "shadow-xs",
       )}
     >
-      <nav className="mx-auto flex min-h-[72px] w-[calc(100%-32px)] max-w-[1320px] items-center justify-between gap-3 min-[641px]:min-h-20 min-[641px]:w-[calc(100%-72px)] min-[961px]:min-h-[96px] min-[1201px]:w-[calc(100%-112px)]">
+      <nav className="page-width flex min-h-[72px] items-center justify-between gap-3 min-[641px]:min-h-20 min-[961px]:min-h-[96px]">
         {/* Brand Logo */}
         <Link
           aria-label="শিঘুষ, হোমপেজ"
@@ -76,17 +65,10 @@ export function Header() {
 
         {/* Action Controls & Responsive Buttons */}
         <div className="flex items-center gap-2 sm:gap-3 min-[961px]:gap-4">
-          <button
-            type="button"
-            aria-label={dark ? "লাইট মোড চালু করুন" : "ডার্ক মোড চালু করুন"}
-            onClick={toggleTheme}
-            className="grid size-9 place-items-center border-2 border-border bg-background transition hover:border-foreground min-[641px]:size-10 cursor-pointer"
-          >
-            {dark ? <Sun className="size-4" /> : <Moon className="size-4" />}
-          </button>
+          <ThemeToggle />
 
           <Link
-            className="hidden items-center gap-2 border-2 border-foreground bg-primary px-3.5 py-2 text-xs font-bold text-foreground shadow-[3px_3px_0_var(--foreground)] transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none min-[641px]:inline-flex min-[961px]:px-5  min-[961px]:text-sm cursor-pointer"
+            className="hidden items-center gap-2 border-2 border-foreground bg-primary px-3.5 py-2 text-xs font-bold text-primary-foreground shadow-hard transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none min-[641px]:inline-flex min-[961px]:px-5  min-[961px]:text-sm cursor-pointer"
             href="/report/new"
           >
             <span>অভিযোগ জানান</span>

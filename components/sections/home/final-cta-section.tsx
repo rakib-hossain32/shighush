@@ -10,7 +10,7 @@ export function FinalCtaSection() {
             {/* Privacy Badge */}
             <div className="inline-flex items-center gap-2 border border-background/20 bg-background/10 px-3.5 py-1.5 text-xs font-bold text-background backdrop-blur-xs">
               <LockKeyhole className="size-3.5 text-primary" />
-              <span>আপনার পরিচয় সম্পূর্ণ গোপন ও এনক্রিপ্টেড থাকবে</span>
+              <span>নাম, ফোন বা অ্যাকাউন্ট ছাড়াই অভিযোগ জানানো যায়</span>
             </div>
 
             {/* Main Headline */}

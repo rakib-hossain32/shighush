@@ -1,9 +1,7 @@
 /**
  * Tests for PII detection patterns.
  *
- * These are NOT unit tests to run in CI (no test runner is set up). They are
- * executable documentation — copy-paste them into a Node REPL or add jest/vitest
- * when Phase 2 brings the backend and you need test coverage.
+ * Run with `pnpm test` (vitest); CI runs them on every push.
  *
  * Why these patterns matter:
  *  - §6 requires real-time warnings while the reporter types
@@ -11,6 +9,7 @@
  *  - A false negative can expose someone; a false positive costs 2 seconds
  */
 
+import { describe, expect, test } from "vitest";
 import { detectPii, hasBlockingPii, summarisePii, segmentByPii } from "../pii";
 
 describe("PII Detection", () => {

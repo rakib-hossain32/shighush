@@ -14,7 +14,18 @@ export const metadata = createPageMetadata({
   index: false,
 });
 
-export default function AppealPage() {
+export default async function AppealPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const params = await searchParams;
+  const initialCaseId =
+    typeof params.caseId === "string"
+      ? params.caseId.slice(0, 64)
+      : typeof params.reportId === "string"
+        ? params.reportId.slice(0, 64)
+        : "";
   return (
     <PageFrame
       badgeText="গোপনীয় পর্যালোচনা প্রক্রিয়া"
@@ -25,7 +36,7 @@ export default function AppealPage() {
     >
       <div className="space-y-7">
         {/* Priority Alert - Redesigned with stronger visual hierarchy */}
-        <div className="border-2 border-destructive bg-destructive/5 shadow-[4px_4px_0_var(--foreground)]">
+        <div className="border-2 border-destructive bg-destructive/5 shadow-hard">
           <div className="border-b-2 border-destructive/30 bg-destructive/10 px-4 py-2.5 sm:px-5 sm:py-3">
             <div className="flex items-center gap-2">
               <ShieldAlert className="size-5 text-destructive shrink-0" />
@@ -38,7 +49,7 @@ export default function AppealPage() {
             <p className="text-xs sm:text-sm text-foreground leading-relaxed">
               নথিতে <strong className="text-destructive font-bold">ব্যক্তিগত পরিচয়</strong> (নাম,
               ফোন নম্বর, এনআইডি, মুখাবয়ব) প্রকাশ পেয়েছে মনে হলে অবিলম্বে Case ID-সহ আবেদন করুন।
-              এ ধরনের আবেদন <strong className="text-primary font-bold">২৪-৪৮ ঘণ্টার মধ্যে</strong>{" "}
+              এ ধরনের আবেদন <strong className="text-primary font-bold">অগ্রাধিকার ভিত্তিতে</strong>{" "}
               সর্বোচ্চ অগ্রাধিকারে পর্যালোচনা করা হয়।
             </p>
           </div>
@@ -59,7 +70,7 @@ export default function AppealPage() {
 
         {/* Main Layout - Responsive Grid with items-start */}
         <div className="grid gap-6 lg:gap-8 lg:grid-cols-[minmax(0,1.65fr)_minmax(320px,1fr)] lg:items-start">
-          <AppealFormRedesigned />
+          <AppealFormRedesigned initialCaseId={initialCaseId} />
           <AppealGuidanceRedesigned />
         </div>
 
@@ -76,7 +87,7 @@ export default function AppealPage() {
             </div>
             <Link
               href="/track"
-              className="inline-flex items-center gap-2 border-2 border-foreground bg-primary px-5 py-2.5 text-xs font-bold text-foreground shadow-[3px_3px_0_var(--foreground)] transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none whitespace-nowrap"
+              className="inline-flex items-center gap-2 border-2 border-foreground bg-primary px-5 py-2.5 text-xs font-bold text-primary-foreground shadow-hard transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none whitespace-nowrap"
             >
               <span>কেস ট্র্যাকিং পোর্টাল</span>
               <ArrowUpRight className="size-4" />

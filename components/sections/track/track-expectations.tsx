@@ -7,24 +7,24 @@ import {
 const capabilities = [
   {
     icon: CheckCircle2,
-    badge: "লাইভ স্ট্যাটাস",
+    badge: "বর্তমান অবস্থা",
     title: "বর্তমান পর্যায় পর্যবেক্ষণ",
     description:
-      "দাখিল, গোপনীয়তা পর্যালোচনা, প্রমাণ যাচাই, অতিরিক্ত তথ্যের প্রয়োজন বা চূড়ান্ত প্রকাশনা—প্রতিটি ধাপের রিয়েলটাইম টাইমস্ট্যাম্পসহ অগ্রগতি দেখতে পাবেন।",
+      "দাখিল, পর্যালোচনা, প্রমাণ যাচাই, অতিরিক্ত তথ্যের প্রয়োজন বা চূড়ান্ত প্রকাশনা—কেসের বর্তমান পর্যায় ও হালনাগাদের সময় দেখতে পাবেন।",
   },
   {
     icon: MessageSquareText,
-    badge: "এনক্রিপ্টেড চ্যাট",
-    title: "দ্বিমুখী বেনামি বার্তা",
+    badge: "মডারেটর বার্তা",
+    title: "মডারেটরের বার্তা (যদি থাকে)",
     description:
-      "মডারেটর যদি কোনো অস্পষ্টতা বা অতিরিক্ত প্রমাণের জন্য বার্তা পাঠান, আপনি আপনার পরিচয় সম্পূর্ণ গোপন রেখে সরাসরি এই কেস স্পেস থেকে উত্তর দিতে পারবেন।",
+      "মডারেটর অতিরিক্ত তথ্য চাইলে সেই বার্তা এই কেস স্পেসে দেখা যাবে। উত্তর দেওয়ার সুবিধা চালু থাকলে এখান থেকেই জানানো যাবে।",
   },
   {
     icon: ShieldCheck,
-    badge: "সম্পূর্ণ বিচ্ছিন্ন",
+    badge: "টোকেন-সুরক্ষিত",
     title: "তথ্য ও ক্রেডেনশিয়াল পৃথকীকরণ",
     description:
-      "পাবলিক প্ল্যাটফর্মে যে রিপোর্ট প্রদর্শিত হয়, তার সঙ্গে আপনার ট্র্যাকিং ক্রেডেনশিয়াল সম্পূর্ণ ভিন্ন স্তরে সংরক্ষিত থাকে, যা বাইরের কারো পক্ষে ডিকোড করা অসম্ভব।",
+      "ট্র্যাকিং টোকেন URL-এ পাঠানো হয় না; এটি আপনার ব্রাউজারের নিরাপদ কুকিতে থাকে এবং সার্ভারে হেডার হিসেবে যায়। টোকেন কারও সঙ্গে শেয়ার করবেন না।",
   },
 ];
 
@@ -39,7 +39,7 @@ export function TrackExpectations() {
           গোপন কেস স্পেসে আপনি কী কী দেখতে পাবেন
         </h2>
         <p className="text-xs text-muted-foreground mt-1 ">
-          আপনার দাখিলকৃত রিপোর্টের পূর্ণ নিয়ন্ত্রণ ও পর্যবেক্ষণ ক্ষমতা আপনার হাতে
+          Case ID ও Secret Token থাকলেই কেবল এই তথ্য দেখা যাবে
         </p>
       </div>
 
@@ -49,14 +49,14 @@ export function TrackExpectations() {
           return (
             <article
               key={item.title}
-              className="flex flex-col justify-between border-2 border-border bg-card p-5 sm:p-6 transition-all hover:border-foreground hover:shadow-[3px_3px_0_var(--foreground)] hover:-translate-y-0.5"
+              className="flex flex-col justify-between border-2 border-border bg-card p-5 sm:p-6 transition-all hover:border-foreground hover:shadow-hard hover:-translate-y-0.5"
             >
               <div>
                 <div className="flex items-center justify-between gap-2 border-b-2 border-border pb-3">
-                  <span className="grid size-9 place-items-center border-2 border-border bg-background text-primary">
+                  <span className="min-h-11 min-w-11 grid size-9 place-items-center border-2 border-border bg-background text-primary">
                     <Icon className="size-4.5" />
                   </span>
-                  <span className="border border-primary/40 bg-primary/10 px-2 py-0.5  text-[10px] font-bold text-primary">
+                  <span className="border border-primary/40 bg-primary/10 px-2 py-0.5  text-xs font-bold text-primary">
                     {item.badge}
                   </span>
                 </div>

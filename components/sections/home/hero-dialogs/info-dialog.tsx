@@ -45,7 +45,7 @@ const STEPS = [
     heading: "তথ্যের পাশে, প্রাসঙ্গিক প্রমাণ।",
     icon: "clip",
     text: "অভিযোগের সপক্ষে রসিদ, সংশ্লিষ্ট চিঠি, ছবি, অডিও বা ভিডিও সংযুক্ত করুন। প্রকাশের সময় ব্যক্তিগত পরিচয় ও সংবেদনশীল অংশ সুরক্ষিতভাবে আড়াল করা হয়।",
-    note: "সকল ফাইল এনক্রিপ্ট অবস্থায় সুরক্ষিত ক্লাউড স্টোরেজে সংরক্ষিত থাকে।",
+    note: "ফাইল আপলোডের আগে মুখ, স্বাক্ষর ও নম্বর ঢেকে দিন — ছবির মেটাডাটা স্বয়ংক্রিয়ভাবে মোছা হয় না।",
   },
   {
     title: "যাচাই",
@@ -71,8 +71,8 @@ const INFO_DATA: Record<
     kicker: "SHIGHUSH / RESPONSIBLE RECORDS",
     title: "পরিচয় নয়, তথ্যই গুরুত্বপূর্ণ।",
     paragraphs: [
-      "শিঘুষ প্ল্যাটফর্মে নাগরিকের ব্যক্তিগত পরিচয় সম্পূর্ণ সুরক্ষিত। অভিযোগ জমা দেওয়ার ক্ষেত্রে আপনার নাম, মোবাইল নম্বর বা ইমেইল প্রদান বাধ্যতামূলক নয়।",
-      "সংযুক্ত প্রমাণের ক্ষেত্রে মডারেশন দল সব ধরনের সংবেদনশীল তথ্য (যেমন: জাতীয় পরিচয়পত্র নম্বর, মোবাইল নম্বর, ব্যক্তিগত স্বাক্ষর) সুরক্ষিতভাবে পরিমার্জন (Redact) করে থাকে।",
+      "অভিযোগ জমা দেওয়ার ক্ষেত্রে আপনার নাম, মোবাইল নম্বর বা ইমেইল প্রদান বাধ্যতামূলক নয়। তবে বিবরণে নিজের পরিচয় লিখে দিলে তা গোপন থাকবে না — সতর্ক থাকুন।",
+      "প্রকাশের আগে মডারেশন যাচাইয়ে সংবেদনশীল তথ্য (যেমন: জাতীয় পরিচয়পত্র নম্বর, মোবাইল নম্বর) বাদ দেওয়ার চেষ্টা করা হয়। তবু আপলোডের আগে নিজে ঢেকে দেওয়াই সবচেয়ে নিরাপদ।",
       "রিপোর্ট জমা দেওয়ার পর নাগরিককে একটি গোপন এককালীন ট্র্যাকিং টোকেন দেওয়া হয়, যা দিয়ে অভিযোগকারী ছাড়া আর কেউ অভ্যন্তরীণ বার্তা আদান-প্রদান দেখতে পারে না।",
     ],
   },
@@ -88,7 +88,7 @@ const INFO_DATA: Record<
 };
 
 /* ------------------------------------------------------------------ */
-/*  Subcomponent: Step/Context Icon (Strictly rounded-none)            */
+/*  Subcomponent: Step/Context Icon (Strictly)            */
 /* ------------------------------------------------------------------ */
 function InfoContextIcon({ name }: { name: string }) {
   switch (name) {
@@ -107,7 +107,7 @@ function InfoContextIcon({ name }: { name: string }) {
 }
 
 /* ------------------------------------------------------------------ */
-/*  Subcomponent: Exhibit Preview Card (Strictly rounded-none)         */
+/*  Subcomponent: Exhibit Preview Card (Strictly)         */
 /* ------------------------------------------------------------------ */
 function ExhibitCard({
   recordId,
@@ -119,10 +119,10 @@ function ExhibitCard({
   kind: string;
 }) {
   return (
-    <div className="rounded-none border-2 border-foreground bg-card p-5 text-center shadow-[3px_3px_0_var(--foreground)] space-y-3">
-      <div className="flex items-center justify-center gap-1.5 text-[11px] font-black tracking-wider text-muted-foreground uppercase font-mono">
+    <div className="border-2 border-foreground bg-card p-5 text-center shadow-hard space-y-3">
+      <div className="flex items-center justify-center gap-1.5 text-[13px] font-black tracking-wider text-muted-foreground uppercase font-mono">
         <Lock className="size-3 text-primary" />
-        <span>SHIGHUSH / VERIFIED EXHIBIT</span>
+        <span>SHIGHUSH / EXHIBIT</span>
       </div>
       <h4 className="font-heading font-black text-base text-foreground">
         {fileName}
@@ -131,11 +131,11 @@ function ExhibitCard({
         রেফারেন্স কেস: <span className="font-black text-foreground">{recordId}</span> ({kind})
       </p>
       <div className="space-y-1.5 py-1">
-        <div className="h-1 bg-border rounded-none w-full"></div>
-        <div className="h-1 bg-border/60 rounded-none w-3/4 mx-auto"></div>
-        <div className="h-1 bg-border rounded-none w-full"></div>
+        <div className="h-1 bg-border w-full"></div>
+        <div className="h-1 bg-border/60 w-3/4 mx-auto"></div>
+        <div className="h-1 bg-border w-full"></div>
       </div>
-      <p className="text-[11px] font-bold text-muted-foreground">
+      <p className="text-[13px] font-bold text-muted-foreground">
         ব্যক্তিগত পরিচয় ও সংবেদনশীল তথ্য সুরক্ষিতভাবে পরিমার্জিত
       </p>
     </div>
@@ -201,10 +201,10 @@ export function InfoDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[88vh] overflow-x-hidden overflow-y-auto rounded-none! border-2 border-foreground bg-card p-0 shadow-[6px_6px_0_var(--foreground)] sm:max-w-lg">
+      <DialogContent className="max-h-[88vh] overflow-x-hidden overflow-y-auto! border-2 border-foreground bg-card p-0 shadow-hard-lg sm:max-w-lg">
         {/* Modal Header */}
         <DialogHeader className="border-b-2 border-foreground bg-muted/40 px-5 py-4 text-left sm:px-6">
-          <span className="inline-block rounded-none border border-foreground bg-background px-2 py-0.5  text-[10px] font-black tracking-wider text-muted-foreground uppercase shadow-[1px_1px_0_var(--foreground)] w-fit">
+          <span className="inline-block border border-foreground bg-background px-2 py-0.5  text-xs font-black tracking-wider text-muted-foreground uppercase shadow-hard-sm w-fit">
             {kicker}
           </span>
           <DialogTitle className="font-heading text-lg sm:text-xl font-black text-foreground leading-snug mt-1.5">
@@ -221,7 +221,7 @@ export function InfoDialog({
               kind={exhibitData.kind}
             />
           ) : (
-            <div className="size-10 rounded-none border-2 border-foreground bg-muted/60 grid place-items-center shadow-[2px_2px_0_var(--foreground)]">
+            <div className="size-10 border-2 border-foreground bg-muted/60 grid place-items-center shadow-hard-sm">
               <InfoContextIcon name={icon} />
             </div>
           )}
@@ -235,22 +235,22 @@ export function InfoDialog({
             ))}
           </div>
 
-          {/* Note callout box (Strictly rounded-none) */}
+          {/* Note callout box (Strictly) */}
           {note && (
-            <div className="rounded-none border-2 border-foreground bg-muted/40 p-3.5 text-xs leading-relaxed text-foreground font-bold shadow-[2px_2px_0_var(--foreground)]">
+            <div className="border-2 border-foreground bg-muted/40 p-3.5 text-xs leading-relaxed text-foreground font-bold shadow-hard-sm">
               {note}
             </div>
           )}
         </div>
 
-        {/* Modal Footer (Strictly rounded-none) */}
+        {/* Modal Footer (Strictly) */}
         <DialogFooter className="flex flex-row items-center justify-between border-t-2 border-foreground bg-muted/40 px-5 py-3.5 sm:px-6">
           {onBackToRecord && isExhibit ? (
             <Button
               variant="ghost"
               size="sm"
               onClick={onBackToRecord}
-              className="cursor-pointer rounded-none gap-1 text-xs text-foreground hover:bg-muted font-bold"
+              className="cursor-pointer gap-1 text-xs text-foreground hover:bg-muted font-bold"
             >
               <ArrowLeft className="size-3.5" />
               <span>নথিতে ফিরুন</span>
@@ -264,7 +264,7 @@ export function InfoDialog({
               <Button
                 variant="default"
                 size="sm"
-                className="cursor-pointer rounded-none gap-1.5 font-black border-2 border-foreground shadow-[3px_3px_0_var(--foreground)] bg-primary text-primary-foreground hover:opacity-95"
+                className="cursor-pointer gap-1.5 font-black border-2 border-foreground shadow-hard bg-primary text-primary-foreground hover:opacity-95"
               />
             }
           >

@@ -9,7 +9,7 @@
  * "what this will ask you for" checklist, so there are no surprises at step 3.
  */
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Controller } from "react-hook-form";
 import { CalendarIcon, HelpCircle, ListChecksIcon, SparklesIcon } from "lucide-react";
 
@@ -22,11 +22,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-import { MUNICIPALITY, UNIONS, type AreaSlug } from "@/lib/domain/geo";
 import { toBnDigits } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 import { CategoryPicker } from "./category-picker";
+import { InstitutionSearch } from "./institution-search";
 import { DatePicker } from "./date-picker";
 import {
   Field,
@@ -35,24 +35,6 @@ import {
   describedBy,
 } from "./field";
 import { useReportForm } from "./form-context";
-
-const OFFICE_INSTITUTION_SUGGESTIONS = [
-  "উপজেলা পরিষদ, শিবচর",
-  "শিবচর থানা",
-  "শিবচর পৌরসভা",
-  "উপজেলা প্রাথমিক শিক্ষা অফিস, শিবচর",
-  "উপজেলা মাধ্যমিক শিক্ষা অফিস, শিবচর",
-  "উপজেলা স্বাস্থ্য কমপ্লেক্স, শিবচর",
-  "উপজেলা ভূমি অফিস, শিবচর",
-  "সাব-রেজিস্ট্রার অফিস, শিবচর",
-  "উপজেলা সমাজসেবা কার্যালয়, শিবচর",
-  "উপজেলা কৃষি অফিস, শিবচর",
-] as const;
-
-const INSTITUTION_SUGGESTIONS = [
-  ...OFFICE_INSTITUTION_SUGGESTIONS,
-  ...UNIONS.map((union) => `${union.nameBn} ইউনিয়ন পরিষদ`),
-];
 
 const LOCAL_SCOPE = "ইউনিয়ন পরিষদ / পৌরসভা" as const;
 const OFFICE_SCOPE = "উপজেলা / সরকারি অফিস" as const;
@@ -64,13 +46,6 @@ const SCOPE_TO_GROUP = {
   [OFFICE_SCOPE]: "government_office",
   [OTHER_SCOPE]: "other",
 } as const;
-
-const LOCAL_INSTITUTION_AREAS: Record<string, AreaSlug> = Object.fromEntries(
-  [
-    [`${MUNICIPALITY.nameBn}`, MUNICIPALITY.slug],
-    ...UNIONS.map((union) => [`${union.nameBn} ইউনিয়ন পরিষদ`, union.slug]),
-  ],
-) as Record<string, AreaSlug>;
 
 const BN_MONTHS = [
   { value: "01", label: "জানুয়ারি" },
@@ -103,24 +78,7 @@ export function StepContext() {
   const [institutionScope, setInstitutionScope] = useState<InstitutionScope | "">("");
 
   const currentPrecision = form.watch("incidentDatePrecision");
-  const institutionName = form.watch("institutionName") || "";
   const institutionNameUnknown = form.watch("institutionNameUnknown");
-  const selectedInstitutionArea = LOCAL_INSTITUTION_AREAS[institutionName];
-  const institutionSuggestions = INSTITUTION_SUGGESTIONS.filter((institution) => {
-    if (institutionScope === LOCAL_SCOPE) {
-      return institution.includes("ইউনিয়ন পরিষদ") || institution.includes("পৌরসভা");
-    }
-    if (institutionScope === OFFICE_SCOPE) {
-      return !institution.includes("ইউনিয়ন পরিষদ") && !institution.includes("পৌরসভা");
-    }
-    return institutionScope === OTHER_SCOPE;
-  });
-
-  useEffect(() => {
-    if (selectedInstitutionArea && form.getValues("area") !== selectedInstitutionArea) {
-      form.setValue("area", selectedInstitutionArea, { shouldValidate: true });
-    }
-  }, [form, selectedInstitutionArea]);
   const [isApproximate, setIsApproximate] = useState(
     Boolean(currentPrecision && currentPrecision !== "exact")
   );
@@ -195,6 +153,8 @@ export function StepContext() {
               SCOPE_TO_GROUP[value as InstitutionScope],
             );
             form.setValue("institutionName", "", { shouldValidate: true });
+            form.setValue("institutionId", undefined);
+            form.setValue("institutionSlug", undefined);
             form.setValue("institutionNameUnknown", false, { shouldValidate: true });
             form.resetField("area");
           }}
@@ -206,7 +166,7 @@ export function StepContext() {
           >
             <SelectValue placeholder="প্রতিষ্ঠানের ধরন বেছে নিন" />
           </SelectTrigger>
-          <SelectContent className="rounded-none border-2 border-foreground bg-popover shadow-[4px_4px_0_var(--foreground)]">
+          <SelectContent className="border-2 border-foreground bg-popover shadow-hard">
             <SelectItem value={LOCAL_SCOPE}>
               ইউনিয়ন পরিষদ / পৌরসভা
             </SelectItem>
@@ -222,100 +182,68 @@ export function StepContext() {
 
       <Field
         error={errors.institutionName?.message}
-        hint="প্রতিষ্ঠানের নাম লিখে তালিকা থেকে বেছে নিন। তালিকায় না থাকলে নিজের ভাষায় নাম লিখতে পারবেন।"
+        hint="নাম লিখলে রেজিস্ট্রি ও আগের রিপোর্টে উল্লিখিত প্রতিষ্ঠান থেকে মিল দেখানো হবে। তালিকায় না থাকলে নিজের ভাষায় নাম লিখতে পারবেন।"
         id="institutionName"
         label="কোন প্রতিষ্ঠান বা অফিসে ঘটনাটি ঘটেছে?"
-        required={institutionScope !== OTHER_SCOPE || !institutionNameUnknown}
+        required={!institutionNameUnknown}
       >
-        {institutionScope === OTHER_SCOPE ? (
-          <Input
-            aria-describedby={describedBy("institutionName")}
-            aria-invalid={!!errors.institutionName}
-            aria-required="true"
-            className={FIELD_INPUT}
-            id="institutionName"
-            placeholder="প্রতিষ্ঠানের নাম লিখুন (জানা থাকলে)"
-            disabled={institutionNameUnknown}
-            {...register("institutionName")}
-          />
-        ) : (
-          <Controller
-            control={control}
-            name="institutionName"
-            render={({ field }) => (
-              <Select
-                onValueChange={field.onChange}
-                value={field.value || ""}
-                disabled={!institutionScope}
-              >
-                <SelectTrigger
-                  aria-describedby={describedBy("institutionName")}
-                  aria-invalid={!!errors.institutionName}
-                  className={FIELD_TRIGGER}
-                  id="institutionName"
-                  size="lg"
-                >
-                  <SelectValue
-                    placeholder={
-                      institutionScope
-                        ? "প্রতিষ্ঠান নির্বাচন করুন"
-                        : "আগে প্রতিষ্ঠানের ধরন বেছে নিন"
-                    }
-                  />
-                </SelectTrigger>
-                <SelectContent className="max-h-72 rounded-none border-2 border-foreground bg-popover shadow-[4px_4px_0_var(--foreground)]">
-                  {institutionSuggestions.map((institution) => (
-                    <SelectItem key={institution} value={institution}>
-                      {institution}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
-          />
-        )}
+        <InstitutionSearch
+          disabled={institutionNameUnknown}
+          group={
+            institutionScope
+              ? SCOPE_TO_GROUP[institutionScope]
+              : undefined
+          }
+          hasError={!!errors.institutionName}
+        />
       </Field>
 
-      {institutionScope === OTHER_SCOPE && (
-        <label className="flex items-start gap-2.5 border-2 border-border bg-muted/30 px-3 py-3 text-xs text-foreground">
-          <input
-            className="mt-0.5 size-4 accent-primary"
-            type="checkbox"
-            {...register("institutionNameUnknown")}
-          />
-          <span>
-            প্রতিষ্ঠানের নাম জানা নেই
-            <span className="mt-0.5 block text-[11px] text-muted-foreground">
-              নাম না জানলেও অভিযোগ জমা দেওয়া যাবে। বর্ণনায় যতটুকু জানা আছে লিখুন।
-            </span>
+      <label className="flex items-start gap-2.5 border-2 border-border bg-muted/30 px-3 py-3 text-xs text-foreground">
+        <input
+          className="mt-0.5 size-4 accent-primary"
+          type="checkbox"
+          {...register("institutionNameUnknown", {
+            onChange: (event) => {
+              if (event.target.checked) {
+                form.setValue("institutionName", "", { shouldValidate: true });
+                form.setValue("institutionId", undefined);
+                form.setValue("institutionSlug", undefined);
+              }
+            },
+          })}
+        />
+        <span>
+          প্রতিষ্ঠানের নাম জানা নেই
+          <span className="mt-0.5 block text-[13px] text-muted-foreground">
+            নাম না জানলেও অভিযোগ জমা দেওয়া যাবে। বর্ণনায় যতটুকু জানা আছে লিখুন।
           </span>
-        </label>
-      )}
+        </span>
+      </label>
 
       {/* What this category will ask for — set expectations before step 3. */}
       {scenario && (
-        <div className="rounded-none border-2 border-primary/40 bg-primary/10 p-3.5 shadow-[2px_2px_0_var(--foreground)] sm:p-4">
+        <div className="border-2 border-primary/40 bg-primary/10 p-3.5 shadow-hard-sm sm:p-4">
           <div className="flex items-start gap-2.5">
-            <span className="grid size-7 shrink-0 place-items-center rounded-none border-2 border-primary/30 bg-background text-primary">
+            <span className="grid size-7 shrink-0 place-items-center border-2 border-primary/30 bg-background text-primary">
               <SparklesIcon aria-hidden="true" className="size-3.5" />
             </span>
             <div className="min-w-0 space-y-2">
               <p className="text-xs font-bold text-foreground">
                 {scenario.title}
               </p>
-              <p className="text-[11px] leading-relaxed text-muted-foreground">
+              <p className="text-[13px] leading-relaxed text-muted-foreground">
                 {scenario.hint}
               </p>
 
               <div className="border-t-2 border-primary/20 pt-2">
-                <p className="mb-1.5 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-primary">
+                <p className="mb-1.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-primary">
                   <ListChecksIcon aria-hidden="true" className="size-3" />
                   এই ধরনে যা যা লাগবে
                 </p>
                 <ul className="grid gap-1 min-[520px]:grid-cols-2">
                   {scenario.requirements.map((requirement) => (
                     <li
-                      className="flex items-start gap-1.5 text-[11px] leading-relaxed"
+                      className="flex items-start gap-1.5 text-[13px] leading-relaxed"
                       key={requirement.label}
                     >
                       <span
@@ -406,7 +334,7 @@ export function StepContext() {
             </div>
           </div>
         ) : (
-          <div className="space-y-3 rounded-none border-2 border-border bg-card p-3.5 sm:p-4 shadow-[2px_2px_0_var(--foreground)]">
+          <div className="space-y-3 border-2 border-border bg-card p-3.5 sm:p-4 shadow-hard-sm">
             <div className="flex items-center justify-between gap-2 border-b-2 border-border pb-2.5">
               <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
                 <CalendarIcon className="size-3.5 text-primary" />
@@ -432,7 +360,7 @@ export function StepContext() {
                 className={cn(
                   "px-2 py-1.5 text-xs font-bold border-2 transition-all cursor-pointer",
                   approxPrecision === "month"
-                    ? "border-foreground bg-primary text-primary-foreground shadow-[2px_2px_0_var(--foreground)]"
+                    ? "border-foreground bg-primary text-primary-foreground shadow-hard-sm"
                     : "border-border bg-background text-foreground hover:border-foreground",
                 )}
               >
@@ -444,7 +372,7 @@ export function StepContext() {
                 className={cn(
                   "px-2 py-1.5 text-xs font-bold border-2 transition-all cursor-pointer",
                   approxPrecision === "year"
-                    ? "border-foreground bg-primary text-primary-foreground shadow-[2px_2px_0_var(--foreground)]"
+                    ? "border-foreground bg-primary text-primary-foreground shadow-hard-sm"
                     : "border-border bg-background text-foreground hover:border-foreground",
                 )}
               >
@@ -456,7 +384,7 @@ export function StepContext() {
                 className={cn(
                   "px-2 py-1.5 text-xs font-bold border-2 transition-all cursor-pointer",
                   approxPrecision === "unknown"
-                    ? "border-foreground bg-primary text-primary-foreground shadow-[2px_2px_0_var(--foreground)]"
+                    ? "border-foreground bg-primary text-primary-foreground shadow-hard-sm"
                     : "border-border bg-background text-foreground hover:border-foreground",
                 )}
               >
@@ -467,7 +395,7 @@ export function StepContext() {
             {approxPrecision === "month" && (
               <div className="grid grid-cols-2 gap-2 pt-1">
                 <div>
-                  <label className="block text-[11px] font-bold text-muted-foreground mb-1">
+                  <label className="block text-[13px] font-bold text-muted-foreground mb-1">
                     মাস
                   </label>
                   <Select
@@ -483,7 +411,7 @@ export function StepContext() {
                     <SelectTrigger className={FIELD_TRIGGER}>
                       <SelectValue placeholder="মাস বেছে নিন" />
                     </SelectTrigger>
-                    <SelectContent className="rounded-none border-2 border-foreground bg-popover shadow-[4px_4px_0_var(--foreground)] max-h-56">
+                    <SelectContent className="border-2 border-foreground bg-popover shadow-hard max-h-56">
                       {BN_MONTHS.map((mo) => (
                         <SelectItem key={mo.value} value={mo.value}>
                           {mo.label}
@@ -493,7 +421,7 @@ export function StepContext() {
                   </Select>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-muted-foreground mb-1">
+                  <label className="block text-[13px] font-bold text-muted-foreground mb-1">
                     সাল / বছর
                   </label>
                   <Select
@@ -509,7 +437,7 @@ export function StepContext() {
                     <SelectTrigger className={FIELD_TRIGGER}>
                       <SelectValue placeholder="সাল বেছে নিন" />
                     </SelectTrigger>
-                    <SelectContent className="rounded-none border-2 border-foreground bg-popover shadow-[4px_4px_0_var(--foreground)] max-h-56">
+                    <SelectContent className="border-2 border-foreground bg-popover shadow-hard max-h-56">
                       {YEAR_OPTIONS.map((yr) => (
                         <SelectItem key={yr.value} value={yr.value}>
                           {yr.label}
@@ -523,7 +451,7 @@ export function StepContext() {
 
             {approxPrecision === "year" && (
               <div className="pt-1">
-                <label className="block text-[11px] font-bold text-muted-foreground mb-1">
+                <label className="block text-[13px] font-bold text-muted-foreground mb-1">
                   সাল / বছর
                 </label>
                 <Select
@@ -539,7 +467,7 @@ export function StepContext() {
                   <SelectTrigger className={FIELD_TRIGGER}>
                     <SelectValue placeholder="সাল বেছে নিন" />
                   </SelectTrigger>
-                  <SelectContent className="rounded-none border-2 border-foreground bg-popover shadow-[4px_4px_0_var(--foreground)] max-h-56">
+                  <SelectContent className="border-2 border-foreground bg-popover shadow-hard max-h-56">
                     {YEAR_OPTIONS.map((yr) => (
                       <SelectItem key={yr.value} value={yr.value}>
                         {yr.label}

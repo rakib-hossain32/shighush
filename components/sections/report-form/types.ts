@@ -307,6 +307,9 @@ export const FIELD_LABELS: Partial<Record<keyof ReportSubmitInput, string>> = {
 
 export interface ReportFormContextValue {
   form: UseFormReturn<ReportSubmitInput>;
+  /** Evidence files chosen in step 3; uploaded after the report is created. */
+  evidenceFiles: File[];
+  setEvidenceFiles: (files: File[]) => void;
   currentStep: number;
   selectedCategory: ReportCategory | undefined;
   scenario: CategoryScenario | null;

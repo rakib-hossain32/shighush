@@ -68,22 +68,22 @@ export function ProcessSection() {
                 className={cn(
                   "group relative flex flex-col justify-between border-2 border-border bg-card transition-all duration-300",
                   "p-3 min-[400px]:p-4 sm:p-6 lg:p-8",
-                  "hover:-translate-y-1 hover:border-foreground hover:shadow-[3px_3px_0_var(--foreground)] sm:hover:shadow-[4px_4px_0_var(--foreground)]",
+                  "hover:-translate-y-1 hover:border-foreground hover:shadow-hard sm:hover:shadow-hard",
                   isLastOnMobile && "col-span-2 lg:col-span-1",
                 )}
               >
                 {/* Step Top Bar */}
                 <div className="flex items-center justify-between border-b border-border pb-2.5 sm:pb-4">
                   <div className="flex items-center gap-1.5 sm:gap-2">
-                    <span className="grid size-5 min-[400px]:size-6 sm:size-7 place-items-center bg-primary  text-[10px] sm:text-xs font-bold text-primary-foreground">
+                    <span className="grid size-5 min-[400px]:size-6 sm:size-7 place-items-center bg-primary  text-xs sm:text-xs font-bold text-primary-foreground">
                       {item.step}
                     </span>
-                    <span className="text-[10px] sm:text-xs font-bold text-foreground">
+                    <span className="text-xs sm:text-xs font-bold text-foreground">
                       ধাপ {item.step}
                     </span>
                   </div>
 
-                  <span className="rounded-none bg-muted px-1.5 py-0.5 text-[9px] min-[400px]:text-[10px] font-semibold text-muted-foreground">
+                  <span className="bg-muted px-1.5 py-0.5 text-xs min-[400px]:text-xs font-semibold text-muted-foreground">
                     {item.badge}
                   </span>
                 </div>
@@ -98,13 +98,13 @@ export function ProcessSection() {
                     {item.title}
                   </h3>
 
-                  <p className="mt-1.5 min-[400px]:mt-2 sm:mt-3 text-[10px] min-[400px]:text-[11px] sm:text-xs lg:text-sm leading-normal sm:leading-relaxed text-muted-foreground line-clamp-3 sm:line-clamp-none">
+                  <p className="mt-1.5 min-[400px]:mt-2 sm:mt-3 text-xs min-[400px]:text-[13px] sm:text-xs lg:text-sm leading-normal sm:leading-relaxed text-muted-foreground line-clamp-3 sm:line-clamp-none">
                     {item.description}
                   </p>
                 </div>
 
                 {/* Helpful Tip Footer */}
-                <div className="border-t border-border/80 pt-2 sm:pt-3 text-[9px] min-[400px]:text-[10px] sm:text-xs italic text-muted-foreground">
+                <div className="border-t border-border/80 pt-2 sm:pt-3 text-xs min-[400px]:text-xs sm:text-xs italic text-muted-foreground">
                   {item.tip}
                 </div>
               </article>
@@ -118,13 +118,13 @@ export function ProcessSection() {
             <p className="text-xs sm:text-sm font-bold text-foreground">
               আপনার কাছে কি কোনো সেবামূলক অনিয়মের অভিজ্ঞতা আছে?
             </p>
-            <p className="mt-0.5 text-[11px] sm:text-xs text-muted-foreground">
+            <p className="mt-0.5 text-[13px] sm:text-xs text-muted-foreground">
               আপনার একটি নির্ভীক তথ্য অন্য শত শত নাগরিকের অধিকার সুরক্ষিত করতে পারে।
             </p>
           </div>
           <Link
             href="/report/new"
-            className="inline-flex items-center gap-2 border-2 border-foreground bg-primary px-4 py-2 sm:px-5 sm:py-2.5 text-xs sm:text-sm font-bold text-foreground shadow-[2px_2px_0_var(--foreground)] transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none whitespace-nowrap cursor-pointer"
+            className="inline-flex items-center gap-2 border-2 border-foreground bg-primary px-4 py-2 sm:px-5 sm:py-2.5 text-xs sm:text-sm font-bold text-primary-foreground shadow-hard-sm transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none whitespace-nowrap cursor-pointer"
           >
             অভিযোগ নথিভুক্ত করুন
           </Link>

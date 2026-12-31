@@ -24,7 +24,7 @@ export default function MethodologyPage() {
       action={
         <Link
           href="/reports"
-          className="inline-flex items-center gap-1.5 border-2 border-foreground bg-primary px-4 py-2 text-xs font-bold text-foreground shadow-[3px_3px_0_var(--foreground)] transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none cursor-pointer"
+          className="inline-flex items-center gap-1.5 border-2 border-foreground bg-primary px-4 py-2 text-xs font-bold text-primary-foreground shadow-hard transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none cursor-pointer"
         >
           <span>প্রকাশিত নথি দেখুন</span>
           <ArrowRight className="size-3.5 ml-1" />

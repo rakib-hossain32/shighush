@@ -63,7 +63,7 @@ export function Pagination({
       <div className="flex items-center gap-1.5">
         {page > 1 ? (
           <Link
-            className="inline-flex items-center gap-1 border-2 border-foreground bg-background px-3 py-1.5 text-xs font-bold text-foreground shadow-[2px_2px_0_var(--foreground)] hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition-all cursor-pointer"
+            className="inline-flex items-center gap-1 border-2 border-foreground bg-background px-3 py-1.5 text-xs font-bold text-foreground shadow-hard-sm hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition-all cursor-pointer"
             href={href(page - 1)}
             rel="prev"
           >
@@ -81,14 +81,14 @@ export function Pagination({
           value === page ? (
             <span
               aria-current="page"
-              className="min-w-9 border-2 border-foreground bg-primary px-3 py-1.5 text-center text-xs font-black text-foreground shadow-[2px_2px_0_var(--foreground)]"
+              className="min-w-9 border-2 border-foreground bg-primary px-3 py-1.5 text-center text-xs font-black text-primary-foreground shadow-hard-sm"
               key={value}
             >
               {formatBnNumber(value)}
             </span>
           ) : (
             <Link
-              className="min-w-9 border-2 border-border bg-background px-3 py-1.5 text-center text-xs font-bold text-foreground hover:border-foreground hover:shadow-[2px_2px_0_var(--foreground)] transition-all cursor-pointer"
+              className="min-w-9 border-2 border-border bg-background px-3 py-1.5 text-center text-xs font-bold text-foreground hover:border-foreground hover:shadow-hard-sm transition-all cursor-pointer"
               href={href(value)}
               key={value}
             >
@@ -99,7 +99,7 @@ export function Pagination({
 
         {page < totalPages ? (
           <Link
-            className="inline-flex items-center gap-1 border-2 border-foreground bg-background px-3 py-1.5 text-xs font-bold text-foreground shadow-[2px_2px_0_var(--foreground)] hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition-all cursor-pointer"
+            className="inline-flex items-center gap-1 border-2 border-foreground bg-background px-3 py-1.5 text-xs font-bold text-foreground shadow-hard-sm hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition-all cursor-pointer"
             href={href(page + 1)}
             rel="next"
           >

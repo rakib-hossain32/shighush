@@ -7,7 +7,17 @@ import { isReviewable } from "@/lib/domain/moderation";
 import { assertCapability } from "@/lib/auth/dal";
 import { moderationDecisionSchema } from "@/lib/domain/schemas";
 import type { Capability } from "@/lib/auth/permissions";
-import { updateReportStatus, assignReport, redactReport, getModerationReport } from "@/services";
+import {
+  updateReportStatus,
+  assignReport,
+  redactReport,
+  getModerationReport,
+  createInstitutionResponse,
+  verifyEvidence,
+  deleteEvidence,
+} from "@/services";
+import { z } from "zod";
+import { userFacingError } from "@/services/_shared/api-error";
 
 export type ModerationState = {
   ok?: boolean;
@@ -47,6 +57,9 @@ export async function submitModerationDecision(
     moderatorNote: formData.get("moderatorNote")
       ? String(formData.get("moderatorNote"))
       : undefined,
+    piiAttested: formData.get("piiAttested") === "on",
+    piiOverrideReason:
+      String(formData.get("piiOverrideReason") ?? "").trim() || undefined,
   };
 
   const parsed = moderationDecisionSchema.safeParse(raw);
@@ -85,10 +98,17 @@ export async function submitModerationDecision(
       publicSummary: parsed.data.publicSummary,
       redactionNotes: parsed.data.redactionNotes,
       moderatorNote: parsed.data.moderatorNote,
+      piiAttested: parsed.data.piiAttested === true,
+      piiOverrideReason: parsed.data.piiOverrideReason,
     });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : "সার্ভারে সিদ্ধান্ত সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।";
-    return { error: message };
+    console.error("submitModerationDecision error:", err);
+    return {
+      error: userFacingError(
+        err,
+        "সার্ভারে সিদ্ধান্ত সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।",
+      ),
+    };
   }
 
   revalidatePath("/admin/reports");
@@ -98,7 +118,7 @@ export async function submitModerationDecision(
 
   revalidateTag("reports", { expire: 0 });
   revalidateTag(`report:${parsed.data.reportId}`, { expire: 0 });
-  redirect(`/admin/reports?notice=${parsed.data.decision === "request_info" ? "saved" : "completed"}`);
+  redirect(`/admin/reports?notice=${parsed.data.decision}`);
 }
 
 /** Only an admin may choose or clear a report's assigned moderator. */
@@ -115,29 +135,174 @@ export async function assignModerator(_previous: ModerationState, formData: Form
     revalidateTag(`report:${reportId}`, { expire: 0 });
     return { ok: true };
   } catch (error) {
-    return { error: error instanceof Error && !error.message.startsWith("FORBIDDEN") ? error.message : "শুধু অ্যাডমিন মডারেটর নির্বাচন করতে পারবেন।" };
+    console.error("assignModerator error:", error);
+    return {
+      error:
+        error instanceof Error && error.message.startsWith("FORBIDDEN")
+          ? "শুধু অ্যাডমিন মডারেটর নির্বাচন করতে পারবেন।"
+          : userFacingError(
+              error,
+              "মডারেটর নির্বাচন করা যায়নি। আবার চেষ্টা করুন।",
+            ),
+    };
   }
 }
 
-/** Redacts sensitive information from narrative */
+/** Redacts sensitive information from narrative (assigned moderator or Admin). */
 export async function redactReportAction(
   reportId: string,
-  narrative: string
+  narrative: string,
+  redactionNotes?: string,
 ): Promise<ModerationState> {
-  try {
-    await assertCapability("report:redact");
-  } catch {
-    return { error: "ব্যক্তিগত তথ্য রিডাক্ট করার অনুমতি নেই।" };
+  const parsed = z
+    .object({
+      reportId: z.string().trim().min(1).max(128),
+      narrative: z.string().trim().min(20, "রিডাক্ট করা বিবরণ অন্তত ২০ অক্ষরে লিখুন").max(10000),
+      redactionNotes: z.string().trim().max(2000).optional(),
+    })
+    .safeParse({ reportId, narrative, redactionNotes });
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "তথ্য যাচাই করে আবার চেষ্টা করুন।" };
   }
-
   try {
-    await redactReport(reportId, { narrative });
+    const session = await assertCapability("report:redact");
+    const current = await getModerationReport(parsed.data.reportId);
+    if (!current?.data) return { error: "নথিটি পাওয়া যায়নি।" };
+    if (session.role !== "Admin" && current.data.assignedTo?.id !== session.userId) {
+      return { error: "এই নথির দায়িত্ব আপনার কাছে নেই।" };
+    }
+    await redactReport(parsed.data.reportId, {
+      narrative: parsed.data.narrative,
+      redactionNotes: parsed.data.redactionNotes,
+    });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : "রিডাকশন সংরক্ষণ করা সম্ভব হয়নি।";
-    return { error: message };
+    console.error("redactReportAction error:", err);
+    return {
+      error:
+        err instanceof Error && err.message.startsWith("FORBIDDEN")
+          ? "ব্যক্তিগত তথ্য রিডাক্ট করার অনুমতি নেই।"
+          : userFacingError(err, "রিডাকশন সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।"),
+    };
   }
 
-  revalidatePath(`/admin/reports/${reportId}`);
+  revalidatePath(`/admin/reports/${parsed.data.reportId}`);
+  revalidateTag("reports", { expire: 0 });
   return { ok: true };
 }
 
+const institutionResponseSchema = z.object({
+  reportId: z.string().trim().min(1).max(128),
+  body: z
+    .string()
+    .trim()
+    .min(20, "প্রতিষ্ঠানের জবাব অন্তত ২০ অক্ষরে লিখুন")
+    .max(5000, "জবাবটি ৫০০০ অক্ষরের মধ্যে রাখুন"),
+  institutionId: z.string().trim().max(128).optional(),
+  institutionSlug: z.string().trim().max(200).optional(),
+  institutionName: z.string().trim().max(200).optional(),
+  verified: z.boolean().default(false),
+});
+
+/**
+ * Records an institution's right-to-reply against a report. The
+ * response is linked to the report's institution and shown on the
+ * public timeline; the original report body is never altered.
+ */
+export async function addInstitutionResponseAction(input: {
+  reportId: string;
+  body: string;
+  institutionId?: string;
+  institutionSlug?: string;
+  institutionName?: string;
+  verified: boolean;
+}): Promise<ModerationState> {
+  const parsed = institutionResponseSchema.safeParse(input);
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "তথ্য যাচাই করে আবার চেষ্টা করুন।" };
+  }
+  try {
+    await assertCapability("report:review");
+    await createInstitutionResponse(parsed.data.reportId, {
+      body: parsed.data.body,
+      institutionId: parsed.data.institutionId || undefined,
+      institutionSlug: parsed.data.institutionSlug || undefined,
+      institutionName: parsed.data.institutionName || undefined,
+      verified: parsed.data.verified,
+    });
+  } catch (err: unknown) {
+    console.error("addInstitutionResponseAction error:", err);
+    return {
+      error:
+        err instanceof Error && err.message.startsWith("FORBIDDEN")
+          ? "জবাব যোগ করার অনুমতি আপনার নেই।"
+          : userFacingError(err, "প্রতিষ্ঠানের জবাব সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।"),
+    };
+  }
+  revalidatePath(`/admin/reports/${parsed.data.reportId}`);
+  revalidatePath("/reports");
+  revalidateTag("reports", { expire: 0 });
+  revalidateTag(`report:${parsed.data.reportId}`, { expire: 0 });
+  if (parsed.data.institutionSlug) {
+    revalidatePath(`/institutions/${parsed.data.institutionSlug}`);
+    revalidateTag(`institution:${parsed.data.institutionSlug}`, { expire: 0 });
+  }
+  return { ok: true };
+}
+
+export async function verifyEvidenceAction(
+  reportId: string,
+  evidenceId: string,
+  visibility: "private" | "redacted_public",
+): Promise<ModerationState> {
+  const parsed = z
+    .object({
+      reportId: z.string().trim().min(1).max(128),
+      evidenceId: z.string().trim().min(1).max(128),
+      visibility: z.enum(["private", "redacted_public"]),
+    })
+    .safeParse({ reportId, evidenceId, visibility });
+  if (!parsed.success) return { error: "অনুরোধটি সঠিক নয়।" };
+  try {
+    await assertCapability("report:review");
+    await verifyEvidence(parsed.data.evidenceId, {
+      verified: true,
+      visibility: parsed.data.visibility,
+    });
+  } catch (err: unknown) {
+    console.error("verifyEvidenceAction error:", err);
+    return {
+      error: userFacingError(err, "প্রমাণ যাচাই করা যায়নি। আবার চেষ্টা করুন।"),
+    };
+  }
+  revalidatePath(`/admin/reports/${parsed.data.reportId}`);
+  revalidateTag("reports", { expire: 0 });
+  return { ok: true };
+}
+
+export async function deleteEvidenceAction(
+  reportId: string,
+  evidenceId: string,
+): Promise<ModerationState> {
+  const parsed = z
+    .object({
+      reportId: z.string().trim().min(1).max(128),
+      evidenceId: z.string().trim().min(1).max(128),
+    })
+    .safeParse({ reportId, evidenceId });
+  if (!parsed.success) return { error: "অনুরোধটি সঠিক নয়।" };
+  try {
+    await assertCapability("report:remove");
+    await deleteEvidence(parsed.data.evidenceId);
+  } catch (err: unknown) {
+    console.error("deleteEvidenceAction error:", err);
+    return {
+      error:
+        err instanceof Error && err.message.startsWith("FORBIDDEN")
+          ? "প্রমাণ মোছার অনুমতি শুধু অ্যাডমিনের।"
+          : userFacingError(err, "প্রমাণ মোছা যায়নি। আবার চেষ্টা করুন।"),
+    };
+  }
+  revalidatePath(`/admin/reports/${parsed.data.reportId}`);
+  revalidateTag("reports", { expire: 0 });
+  return { ok: true };
+}

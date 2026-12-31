@@ -14,36 +14,53 @@ type ApiRequestOptions = Omit<RequestInit, "body" | "headers" | "method"> & {
 };
 const DEFAULT_TIMEOUT_MS = 10_000;
 
+/**
+ * The API base URL must include the version segment: `https://…/api/v1`.
+ * A bare origin is the single most common deployment mistake (every call
+ * 404s), so a missing `/api/v1` suffix is appended rather than failing
+ * silently. See `.env.example`.
+ */
 function getApiBaseUrl() {
-  const baseUrl = process.env.API_BASE_URL ?? process.env.NEXT_PUBLIC_API_URL;
-  if (!baseUrl)
-    throw new Error(
-      "API_BASE_URL or NEXT_PUBLIC_API_URL is missing. Add it to your .env.local file.",
-    );
-  return baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`;
+  const raw = process.env.API_BASE_URL ?? process.env.NEXT_PUBLIC_API_URL;
+  if (!raw?.trim()) {
+    throw new ApiError({
+      status: 0,
+      message: "সার্ভারের ঠিকানা কনফিগার করা হয়নি।",
+      code: "API_BASE_URL_MISSING",
+    });
+  }
+  const trimmed = raw.trim().replace(/\/+$/, "");
+  const withVersion = trimmed.endsWith("/api/v1") ? trimmed : `${trimmed}/api/v1`;
+  return `${withVersion}/`;
 }
+
 function createUrl(path: string, query?: ApiQuery) {
   const url = new URL(path.replace(/^\//, ""), getApiBaseUrl());
-  for (const [key, value] of Object.entries(query ?? {}))
-    for (const item of Array.isArray(value) ? value : [value])
-      if (item !== undefined && item !== null && item !== "")
+  for (const [key, value] of Object.entries(query ?? {})) {
+    for (const item of Array.isArray(value) ? value : [value]) {
+      if (item !== undefined && item !== null && item !== "") {
         url.searchParams.append(key, String(item));
+      }
+    }
+  }
   return url;
 }
-async function getErrorPayload(response: Response) {
-  if (
-    !(response.headers.get("content-type") ?? "").includes("application/json")
-  )
-    return { message: response.statusText };
+
+type ErrorPayload = {
+  success?: boolean;
+  message?: string;
+  code?: string;
+  details?: unknown;
+  error?: { message?: string; code?: string };
+};
+
+async function readJson(response: Response): Promise<unknown> {
+  const text = await response.text();
+  if (!text) return undefined;
   try {
-    return (await response.json()) as {
-      message?: string;
-      code?: string;
-      details?: unknown;
-      error?: { message?: string; code?: string };
-    };
+    return JSON.parse(text) as unknown;
   } catch {
-    return { message: response.statusText };
+    return undefined;
   }
 }
 
@@ -73,54 +90,87 @@ export async function apiRequest<T>(
       })()
     : undefined;
 
+  const requestHeaders = new Headers(headers);
+  requestHeaders.set("Accept", "application/json");
+  if (isJsonBody) requestHeaders.set("Content-Type", "application/json");
+  if (token) requestHeaders.set("Authorization", `Bearer ${token}`);
+
+  // Rate-limit seam: every backend call leaves from this server, so the
+  // backend cannot tell visitors apart by source IP alone. When
+  // TRUSTED_PROXY_SECRET is configured (server-only env, identical on
+  // the backend), we prove the call came from this frontend with
+  // `X-Shighush-Proxy-Secret` and forward the visitor's IP as
+  // `X-Shighush-Client-IP` so the backend can rate-limit per visitor. The secret
+  // is read here, in a `server-only` module, and never reaches the
+  // browser. Without the secret we forward nothing extra — an
+  // unauthenticated IP claim would be spoofable.
+  const sharedSecret = process.env.TRUSTED_PROXY_SECRET?.trim();
+  if (sharedSecret) {
+    requestHeaders.set("X-Shighush-Proxy-Secret", sharedSecret);
+    try {
+      const { headers: requestHeaderStore } = await import("next/headers");
+      const incoming = await requestHeaderStore();
+      const forwarded = incoming.get("x-forwarded-for")?.split(",")[0]?.trim();
+      const clientIp = forwarded || incoming.get("x-real-ip")?.trim();
+      if (clientIp) requestHeaders.set("X-Shighush-Client-IP", clientIp);
+    } catch {
+      // Outside a request scope (build/prerender) there is no visitor IP.
+    }
+  }
+
   try {
     const response = await fetch(createUrl(path, query), {
       ...init,
       method,
       signal: controller.signal,
       body:
-        body === undefined
-          ? undefined
-          : isJsonBody
-            ? JSON.stringify(body)
-            : body,
-      headers: {
-        Accept: "application/json",
-        ...(isJsonBody ? { "Content-Type": "application/json" } : {}),
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        ...headers,
-      },
+        body === undefined ? undefined : isJsonBody ? JSON.stringify(body) : (body as BodyInit),
+      headers: requestHeaders,
       next:
-        method === "GET" && revalidate !== false
-          ? { revalidate, tags }
-          : undefined,
+        method === "GET" && revalidate !== false ? { revalidate, tags } : undefined,
       cache: method === "GET" ? init.cache : "no-store",
     });
-    if (!response.ok) {
-      const payload = await getErrorPayload(response);
+
+    if (response.status === 204) return undefined as T;
+
+    const payload = (await readJson(response)) as ErrorPayload | undefined;
+
+    // Contract error shape: { success:false, message (Bengali), code }.
+    // A `success:false` body is an error even if the status line says 200.
+    if (!response.ok || payload?.success === false) {
+      const retryAfterRaw = response.headers.get("retry-after");
+      const retryAfterSeconds = retryAfterRaw
+        ? Number.parseInt(retryAfterRaw, 10)
+        : Number.NaN;
       throw new ApiError({
-        status: response.status,
+        status: response.ok ? 502 : response.status,
         message:
-          payload.message ??
-          payload.error?.message ??
-          "অনুরোধটি সম্পন্ন করা যায়নি।",
-        code: payload.code ?? payload.error?.code,
-        details: payload.details,
+          payload?.message ??
+          payload?.error?.message ??
+          "অনুরোধটি সম্পন্ন করা যায়নি।",
+        code: payload?.code ?? payload?.error?.code,
+        details: payload?.details,
+        retryAfterSeconds:
+          Number.isFinite(retryAfterSeconds) && retryAfterSeconds > 0
+            ? retryAfterSeconds
+            : undefined,
       });
     }
-    if (response.status === 204) return undefined as T;
-    return (await response.json()) as T;
+
+    return payload as T;
   } catch (error) {
     if (error instanceof ApiError) throw error;
-    if (error instanceof DOMException && error.name === "AbortError")
+    if (error instanceof DOMException && error.name === "AbortError") {
       throw new ApiError({
         status: 408,
-        message: "API response পেতে সময় শেষ হয়েছে।",
+        message: "সার্ভার থেকে উত্তর পেতে সময় শেষ হয়েছে।",
+        code: "API_TIMEOUT",
       });
+    }
     throw new ApiError({
       status: 0,
-      message: "API server-এর সঙ্গে সংযোগ করা যায়নি।",
-      details: error,
+      message: "সার্ভারের সঙ্গে সংযোগ করা যায়নি।",
+      code: "API_UNREACHABLE",
     });
   } finally {
     clearTimeout(timeout);

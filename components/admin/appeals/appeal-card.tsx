@@ -21,8 +21,8 @@ export function AppealCard({
     <Card
       className={
         urgent
-          ? "rounded-none border-destructive/40 shadow-none"
-          : "rounded-none shadow-none"
+          ? "border-destructive/40 shadow-none"
+          : "shadow-none"
       }
     >
       <CardContent className="space-y-3 p-4">
@@ -54,7 +54,7 @@ export function AppealCard({
           {appeal.contactEmail ? (
             <Mail className="size-3.5" />
           ) : (
-            <MailWarning className="size-3.5 text-amber-600" />
+            <MailWarning className="size-3.5 text-warning" />
           )}
           {appeal.contactEmail ? "ইমেইল দেওয়া হয়েছে" : "যোগাযোগের ইমেইল নেই"}
         </p>

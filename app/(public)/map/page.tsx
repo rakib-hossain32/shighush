@@ -7,6 +7,8 @@ import { MapReadingNotes } from "@/components/sections/map/map-reading-notes";
 import { Button } from "@/components/ui/button";
 import { createPageMetadata } from "@/lib/seo";
 import { getReports } from "@/services";
+import { DataError } from "@/components/data-state";
+import { userFacingError } from "@/services/_shared/api-error";
 import type { PublicReport } from "@/services/_shared/types";
 
 export const metadata = createPageMetadata({
@@ -18,11 +20,16 @@ export const metadata = createPageMetadata({
 
 export default async function MapPage() {
   let reports: PublicReport[] = [];
+  let loadError: string | null = null;
   try {
     const response = await getReports({ limit: 100 });
     reports = response?.data ?? [];
-  } catch {
-    reports = [];
+  } catch (error) {
+    // An outage is not "zero reports in every area".
+    loadError = userFacingError(
+      error,
+      "এলাকাভিত্তিক তথ্য এখন লোড করা যাচ্ছে না। কিছুক্ষণ পরে আবার চেষ্টা করুন।",
+    );
   }
 
   return (
@@ -37,7 +44,7 @@ export default async function MapPage() {
           <Button
             asChild
             variant="outline"
-            className="rounded-none border-2 border-foreground bg-background px-3.5 py-2 text-xs font-bold text-foreground shadow-[2px_2px_0_var(--foreground)] transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none cursor-pointer"
+            className="border-2 border-foreground bg-background px-3.5 py-2 text-xs font-bold text-foreground shadow-hard-sm transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none cursor-pointer"
           >
             <Link href="/statistics">
               <span>পরিসংখ্যান ড্যাশবোর্ড</span>
@@ -46,7 +53,7 @@ export default async function MapPage() {
           </Button>
           <Button
             asChild
-            className="rounded-none border-2 border-foreground bg-primary px-3.5 py-2 text-xs font-bold text-foreground shadow-[2px_2px_0_var(--foreground)] transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none cursor-pointer"
+            className="border-2 border-foreground bg-primary px-3.5 py-2 text-xs font-bold text-primary-foreground shadow-hard-sm transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none cursor-pointer"
           >
             <Link href="/report/new">
               <Plus className="size-3.5 mr-1" />
@@ -57,7 +64,11 @@ export default async function MapPage() {
       }
     >
       <div className="space-y-10">
-        <AreaMapBoard initialReports={reports} />
+        {loadError ? (
+          <DataError message={loadError} title="ম্যাপের তথ্য লোড হয়নি" />
+        ) : (
+          <AreaMapBoard initialReports={reports} />
+        )}
         <MapReadingNotes />
       </div>
     </PageFrame>

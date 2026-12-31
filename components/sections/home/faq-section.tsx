@@ -89,7 +89,7 @@ export function FaqSection() {
             </p>
 
             {/* Support Card */}
-            <div className="mt-8 border-2 border-border bg-card p-6 shadow-[4px_4px_0_var(--foreground)]">
+            <div className="mt-8 border-2 border-border bg-card p-6 shadow-hard">
               <div className="flex items-center gap-3">
                 <div className="grid size-10 place-items-center bg-primary/10 text-primary border border-primary/30">
                   <MessageSquareShare className="size-5" />
@@ -141,7 +141,7 @@ export function FaqSection() {
                   className={cn(
                     "border-2 transition-all duration-200",
                     isOpen
-                      ? "border-foreground bg-card shadow-[3px_3px_0_var(--foreground)]"
+                      ? "border-foreground bg-card shadow-hard"
                       : "border-border bg-card/40 hover:border-foreground/50",
                   )}
                 >
@@ -152,7 +152,7 @@ export function FaqSection() {
                     className="flex w-full items-start justify-between gap-4 p-5 text-left cursor-pointer sm:p-6"
                   >
                     <div className="space-y-1">
-                      <span className="inline-block rounded-none bg-muted px-2 py-0.5 text-[10px] font-bold text-muted-foreground">
+                      <span className="inline-block bg-muted px-2 py-0.5 text-xs font-bold text-muted-foreground">
                         {faq.badge}
                       </span>
                       <h3 className="text-base font-bold text-foreground sm:text-lg">

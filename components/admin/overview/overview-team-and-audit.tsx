@@ -1,16 +1,11 @@
 import Link from "next/link";
 import {
   ArrowRight,
-  Clock,
   History,
-  RefreshCw,
-  Shield,
-  ShieldCheck,
-  User,
   Users2,
 } from "lucide-react";
 
-import { formatBnDate, formatBnNumber, formatBnRelative } from "@/lib/format";
+import { formatBnNumber, formatBnRelative } from "@/lib/format";
 import type { AuditLogEntry, StaffUser } from "@/services/_shared/types";
 
 export function OverviewTeamAndAudit({
@@ -27,7 +22,7 @@ export function OverviewTeamAndAudit({
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
       {/* Moderator Team Roster */}
-      <div className="border-2 border-foreground bg-card p-5 shadow-[3px_3px_0_var(--foreground)] flex flex-col justify-between">
+      <div className="border-2 border-foreground bg-card p-5 shadow-hard flex flex-col justify-between">
         <div>
           <div className="flex items-center justify-between border-b border-border pb-3 mb-4">
             <div className="flex items-center gap-2">
@@ -60,7 +55,7 @@ export function OverviewTeamAndAudit({
               </span>
               <span className="text-muted-foreground">রাউন্ড-রবিন (১→২→৩) চক্র</span>
             </div>
-            <span className="rounded-none border border-foreground bg-primary px-1.5 py-0.5 text-[10px] font-bold text-foreground shadow-[1px_1px_0_var(--foreground)]">
+            <span className="border border-foreground bg-primary px-1.5 py-0.5 text-xs font-bold text-primary-foreground shadow-hard-sm">
               {formatBnNumber(moderators.length)} জন সক্রিয়
             </span>
           </div>
@@ -85,14 +80,14 @@ export function OverviewTeamAndAudit({
                       <p className="truncate font-heading text-xs font-bold text-foreground">
                         {mod.name}
                       </p>
-                      <p className="truncate text-[11px] text-muted-foreground">
+                      <p className="truncate text-[13px] text-muted-foreground">
                         {mod.email}
                       </p>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className="rounded-none border border-border bg-muted/60 px-2 py-0.5 text-[10px] font-bold text-foreground">
+                    <span className="border border-border bg-muted/60 px-2 py-0.5 text-xs font-bold text-foreground">
                       {mod.role === "Admin" ? "অ্যাডমিন" : "মডারেটর"}
                     </span>
                   </div>
@@ -102,13 +97,13 @@ export function OverviewTeamAndAudit({
           </div>
         </div>
 
-        <p className="mt-4 border-t border-border pt-3 text-[11px] text-muted-foreground">
+        <p className="mt-4 border-t border-border pt-3 text-[13px] text-muted-foreground">
           নতুন কোনো অভিযোগ জমা হওয়া মাত্রই সক্রিয় মডারেটরদের মধ্যে পর্যায়ক্রমে স্বয়ংক্রিয়ভাবে দায়িত্ব নির্ধারিত হয়।
         </p>
       </div>
 
       {/* Live System Activity Stream */}
-      <div className="border-2 border-foreground bg-card p-5 shadow-[3px_3px_0_var(--foreground)] flex flex-col justify-between">
+      <div className="border-2 border-foreground bg-card p-5 shadow-hard flex flex-col justify-between">
         <div>
           <div className="flex items-center justify-between border-b border-border pb-3 mb-4">
             <div className="flex items-center gap-2">
@@ -150,7 +145,7 @@ export function OverviewTeamAndAudit({
                       <span className="font-heading text-xs font-bold text-foreground">
                         {log.actor?.name || "সিস্টেম"}
                       </span>
-                      <span className="rounded-none border border-border bg-muted/50 px-1 py-0.2 text-[9px] font-bold text-muted-foreground">
+                      <span className="border border-border bg-muted/50 px-1 py-0.2 text-xs font-bold text-muted-foreground">
                         {log.actor?.role === "Admin" ? "অ্যাডমিন" : "মডারেটর"}
                       </span>
                     </div>
@@ -159,7 +154,7 @@ export function OverviewTeamAndAudit({
                     </p>
                   </div>
 
-                  <span className="shrink-0  text-[10px] text-muted-foreground">
+                  <span className="shrink-0  text-xs text-muted-foreground">
                     {formatBnRelative(log.at)}
                   </span>
                 </div>
@@ -168,7 +163,7 @@ export function OverviewTeamAndAudit({
           </div>
         </div>
 
-        <p className="mt-4 border-t border-border pt-3 text-[11px] text-muted-foreground">
+        <p className="mt-4 border-t border-border pt-3 text-[13px] text-muted-foreground">
           প্ল্যাটফর্মের স্বচ্ছতা ও দায়বদ্ধতা রক্ষার্থে সকল প্রশাসনিক ও মডারেশন সিদ্ধান্ত সংরক্ষিত থাকে।
         </p>
       </div>

@@ -25,7 +25,7 @@ export default function PublicError({
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-16 sm:px-6 lg:px-8">
-      <div className="border-2 border-foreground bg-card p-8 shadow-[6px_6px_0_var(--foreground)]">
+      <div className="border-2 border-foreground bg-card p-8 shadow-hard-lg">
         <div className="flex items-start gap-4">
           <span className="grid size-14 shrink-0 place-items-center rounded-full bg-destructive/10 text-destructive">
             <AlertTriangleIcon className="size-7" />

@@ -8,7 +8,6 @@ import {
   FileText,
   Headphones,
   Image as ImageIcon,
-  ShieldCheck,
   Video,
 } from "lucide-react";
 
@@ -20,17 +19,27 @@ import {
   type EvidenceType,
 } from "@/lib/domain/enums";
 import { formatBnNumber } from "@/lib/format";
+import { SectionError } from "@/components/admin/section-state";
+import { EvidenceActions } from "@/components/admin/evidence-actions";
 import type { EvidenceSummary, ModerationReport } from "@/services/_shared/types";
 
-export function ReportEvidenceSection({ report }: { report: ModerationReport }) {
+export function ReportEvidenceSection({
+  report,
+  canDelete = false,
+  loadError,
+}: {
+  report: ModerationReport;
+  canDelete?: boolean;
+  loadError?: string;
+}) {
   const evidenceList = report.evidence ?? [];
 
   return (
-    <div className="border-2 border-foreground bg-card shadow-[3px_3px_0_var(--foreground)]">
+    <div className="border-2 border-foreground bg-card shadow-hard">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-foreground bg-secondary/40 px-5 py-4">
         <div className="flex items-center gap-2.5">
-          <div className="grid size-8 place-items-center border border-foreground bg-primary text-foreground">
+          <div className="min-h-11 min-w-11 grid size-8 place-items-center border border-foreground bg-primary text-primary-foreground">
             <FileCheck className="size-4" />
           </div>
           <div>
@@ -44,7 +53,7 @@ export function ReportEvidenceSection({ report }: { report: ModerationReport }) 
         </div>
 
         <Badge
-          className="rounded-none border-2 border-foreground bg-background text-xs font-bold text-foreground"
+          className="border-2 border-foreground bg-background text-xs font-bold text-foreground"
           variant="outline"
         >
           {evidenceList.length > 0 ? "প্রমাণ সংযুক্ত" : "প্রমাণহীন"}
@@ -53,10 +62,20 @@ export function ReportEvidenceSection({ report }: { report: ModerationReport }) 
 
       {/* Content */}
       <div className="p-5 sm:p-6">
+        {loadError && (
+          <div className="mb-4">
+            <SectionError message={loadError} title="প্রমাণের তালিকা লোড হয়নি" />
+          </div>
+        )}
         {evidenceList.length > 0 ? (
           <div className="grid gap-3 sm:grid-cols-2">
             {evidenceList.map((item) => (
-              <EvidenceCard item={item} key={item.id} />
+              <EvidenceCard
+                canDelete={canDelete}
+                item={item}
+                key={item.id}
+                reportId={report.id}
+              />
             ))}
           </div>
         ) : (
@@ -73,7 +92,7 @@ export function ReportEvidenceSection({ report }: { report: ModerationReport }) 
         )}
 
         {/* Security & Confidentiality Notice */}
-        <div className="mt-5 flex items-start gap-2.5 rounded-none border border-border bg-muted/40 p-3.5 text-xs leading-relaxed text-muted-foreground">
+        <div className="mt-5 flex items-start gap-2.5 border border-border bg-muted/40 p-3.5 text-xs leading-relaxed text-muted-foreground">
           <EyeOff className="mt-0.5 size-4 shrink-0 text-primary" />
           <div>
             <strong className="text-foreground">গোপনীয়তা সুরক্ষা নীতি:</strong>{" "}
@@ -86,18 +105,26 @@ export function ReportEvidenceSection({ report }: { report: ModerationReport }) 
   );
 }
 
-function EvidenceCard({ item }: { item: EvidenceSummary }) {
+function EvidenceCard({
+  item,
+  reportId,
+  canDelete,
+}: {
+  item: EvidenceSummary;
+  reportId: string;
+  canDelete: boolean;
+}) {
   const typeMeta = EVIDENCE_TYPE_META[item.type];
   const visibilityMeta = EVIDENCE_VISIBILITY_META[item.visibility];
 
   return (
-    <div className="flex flex-col justify-between rounded-none border-2 border-border bg-background p-4 transition-all hover:border-foreground">
+    <div className="flex flex-col justify-between border-2 border-border bg-background p-4 transition-all hover:border-foreground">
       <div className="space-y-2">
         {/* Top Badges */}
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
             <EvidenceTypeIcon type={item.type} />
-            <span className=" text-[11px] font-bold text-muted-foreground uppercase">
+            <span className=" text-[13px] font-bold text-muted-foreground uppercase">
               {typeMeta?.label || item.type}
             </span>
           </div>
@@ -141,10 +168,16 @@ function EvidenceCard({ item }: { item: EvidenceSummary }) {
             <span>রিভিউ ফাইল দেখুন</span>
           </a>
         ) : (
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-[13px] text-muted-foreground">
             ফাইল প্রিভিউ অভ্যন্তরীণ
           </span>
         )}
+        <EvidenceActions
+          canDelete={canDelete}
+          evidenceId={item.id}
+          reportId={reportId}
+          visibility={item.visibility}
+        />
       </div>
     </div>
   );

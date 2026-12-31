@@ -24,8 +24,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // The sitemap remains valid when the API is unavailable during a build.
   const [reportsResult, institutionsResult] = await Promise.allSettled([
-    getReports({ limit: 1000 }),
-    getInstitutions({ limit: 1000 }),
+    getReports({ limit: 100 }),
+    getInstitutions({ limit: 100 }),
   ]);
   const reports =
     reportsResult.status === "fulfilled" &&
@@ -54,17 +54,25 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "weekly" as const,
       priority: path === "/" ? 1 : 0.8,
     })),
-    ...reports.map((report) => ({
-      url: url(`/reports/${report.slug}`),
-      lastModified,
-      changeFrequency: "weekly" as const,
-      priority: 0.7,
-    })),
-    ...institutions.map((institution) => ({
-      url: url(`/institutions/${institution.slug}`),
-      lastModified,
-      changeFrequency: "weekly" as const,
-      priority: 0.7,
-    })),
+    ...reports
+      .filter((report) => report.slug)
+      .map((report) => ({
+        url: url(`/reports/${encodeURIComponent(report.slug)}`),
+        lastModified: report.updatedAt
+          ? new Date(report.updatedAt)
+          : lastModified,
+        changeFrequency: "weekly" as const,
+        priority: 0.7,
+      })),
+    ...institutions
+      .filter((institution) => institution.slug)
+      .map((institution) => ({
+        url: url(`/institutions/${encodeURIComponent(institution.slug)}`),
+        lastModified: institution.metrics?.lastUpdatedAt
+          ? new Date(institution.metrics.lastUpdatedAt)
+          : lastModified,
+        changeFrequency: "weekly" as const,
+        priority: 0.7,
+      })),
   ];
 }

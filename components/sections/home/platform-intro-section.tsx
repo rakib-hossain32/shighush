@@ -77,7 +77,7 @@ export function PlatformIntroSection() {
                 className={cn(
                   "group relative flex flex-col justify-between border-2 border-border bg-card transition-all duration-300",
                   "p-3 min-[400px]:p-4 sm:p-6 lg:p-7",
-                  "hover:-translate-y-1 hover:border-foreground hover:shadow-[3px_3px_0_var(--foreground)] sm:hover:shadow-[4px_4px_0_var(--foreground)]",
+                  "hover:-translate-y-1 hover:border-foreground hover:shadow-hard sm:hover:shadow-hard",
                   isLastOnMobile && "col-span-2 lg:col-span-1",
                 )}
               >
@@ -88,10 +88,10 @@ export function PlatformIntroSection() {
                       <Icon className="size-3.5 min-[400px]:size-4 sm:size-5" />
                     </div>
                     <div className="flex items-center gap-1.5 sm:gap-2">
-                      <span className="rounded-none bg-muted px-1.5 py-0.5 text-[9px] min-[400px]:text-[10px] sm:text-[11px] font-bold text-muted-foreground">
+                      <span className="bg-muted px-1.5 py-0.5 text-xs min-[400px]:text-xs sm:text-[13px] font-bold text-muted-foreground">
                         {item.badge}
                       </span>
-                      <span className=" text-[10px] sm:text-xs font-bold text-muted-foreground/70">
+                      <span className=" text-xs sm:text-xs font-bold text-muted-foreground/70">
                         {item.number}
                       </span>
                     </div>
@@ -102,7 +102,7 @@ export function PlatformIntroSection() {
                     {item.title}
                   </h3>
 
-                  <p className="mt-1.5 min-[400px]:mt-2 sm:mt-3 text-[10px] min-[400px]:text-[11px] sm:text-xs lg:text-sm leading-normal sm:leading-relaxed text-muted-foreground line-clamp-3 sm:line-clamp-none">
+                  <p className="mt-1.5 min-[400px]:mt-2 sm:mt-3 text-xs min-[400px]:text-[13px] sm:text-xs lg:text-sm leading-normal sm:leading-relaxed text-muted-foreground line-clamp-3 sm:line-clamp-none">
                     {item.description}
                   </p>
                 </div>
@@ -113,7 +113,7 @@ export function PlatformIntroSection() {
                     {item.points.map((point) => (
                       <li
                         key={point}
-                        className="flex items-start gap-1 sm:gap-2 text-[9px] min-[400px]:text-[10px] sm:text-xs font-medium leading-tight sm:leading-normal text-foreground/85"
+                        className="flex items-start gap-1 sm:gap-2 text-xs min-[400px]:text-xs sm:text-xs font-medium leading-tight sm:leading-normal text-foreground/85"
                       >
                         <CheckCircle2 className="size-2.5 min-[400px]:size-3 sm:size-3.5 shrink-0 text-primary mt-0.5" />
                         <span>{point}</span>

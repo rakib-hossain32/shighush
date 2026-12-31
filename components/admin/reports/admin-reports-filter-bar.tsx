@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   ArrowUpDown,
@@ -68,6 +69,7 @@ const ASSIGNMENT_OPTIONS = [
 ] as const;
 
 export function AdminReportsFilterBar({ filters, total, role }: AdminReportsFilterBarProps) {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
 
   // Draft filter states for the dialog
@@ -85,6 +87,22 @@ export function AdminReportsFilterBar({ filters, total, role }: AdminReportsFilt
     setter(current.includes(value) ? current.filter((item) => item !== value) : [...current, value]);
   };
 
+  const resetDraftToApplied = () => {
+    setDraftView(filters.view ?? "all");
+    setDraftAssignment(filters.assignment ?? (role === "Moderator" ? "mine" : "all"));
+    setDraftStatus(filters.status);
+    setDraftCategory(filters.category);
+    setDraftArea(filters.area);
+    setDraftFlaggedOnly(Boolean(filters.flaggedOnly));
+  };
+
+  // Cancel (X / Escape / backdrop) must not apply: hidden inputs below carry
+  // the applied props, and the draft is reset whenever the dialog closes.
+  const handleOpenChange = (next: boolean) => {
+    if (!next) resetDraftToApplied();
+    setOpen(next);
+  };
+
   const clearDraft = () => {
     setDraftView("all");
     setDraftAssignment(role === "Moderator" ? "mine" : "all");
@@ -97,10 +115,21 @@ export function AdminReportsFilterBar({ filters, total, role }: AdminReportsFilt
   const formId = "admin-reports-form";
 
   const submitFilters = () => {
+    const form = document.getElementById(formId) as HTMLFormElement | null;
+    const search = form
+      ? String(new FormData(form).get("search") ?? "")
+      : (filters.search ?? "");
+    const params = new URLSearchParams();
+    if (search) params.set("search", search);
+    params.set("view", draftView);
+    params.set("assignment", draftAssignment);
+    draftStatus.forEach((value) => params.append("status", value));
+    draftCategory.forEach((value) => params.append("category", value));
+    draftArea.forEach((value) => params.append("area", value));
+    if (draftFlaggedOnly) params.set("flaggedOnly", "1");
+    params.set("sort", draftSort);
     setOpen(false);
-    window.requestAnimationFrame(() => {
-      (document.getElementById(formId) as HTMLFormElement | null)?.requestSubmit();
-    });
+    router.push(`/admin/reports?${params.toString()}`);
   };
 
   // Active filter items for display badges
@@ -144,23 +173,23 @@ export function AdminReportsFilterBar({ filters, total, role }: AdminReportsFilt
       {/* Main Toolbar */}
       <form
         action="/admin/reports"
-        className="flex flex-col gap-3 rounded-none border-2 border-border bg-card p-3.5 shadow-[3px_3px_0_var(--foreground)] sm:p-4 lg:flex-row lg:items-center lg:justify-between"
+        className="flex flex-col gap-3 border-2 border-border bg-card p-3.5 shadow-hard sm:p-4 lg:flex-row lg:items-center lg:justify-between"
         id={formId}
         method="GET"
       >
         {/* Hidden inputs to preserve filters when submitting search or sort */}
-        <input name="view" type="hidden" value={draftView} />
-        <input name="assignment" type="hidden" value={draftAssignment} />
-        {draftStatus.map((s) => (
+        <input name="view" type="hidden" value={filters.view ?? "all"} />
+        <input name="assignment" type="hidden" value={filters.assignment ?? defaultAssignment} />
+        {filters.status.map((s) => (
           <input key={`status-${s}`} name="status" type="hidden" value={s} />
         ))}
-        {draftCategory.map((c) => (
+        {filters.category.map((c) => (
           <input key={`category-${c}`} name="category" type="hidden" value={c} />
         ))}
-        {draftArea.map((a) => (
+        {filters.area.map((a) => (
           <input key={`area-${a}`} name="area" type="hidden" value={a} />
         ))}
-        {draftFlaggedOnly && <input name="flaggedOnly" type="hidden" value="1" />}
+        {filters.flaggedOnly && <input name="flaggedOnly" type="hidden" value="1" />}
         <input name="sort" type="hidden" value={draftSort} />
 
         {/* Search Input Box */}
@@ -169,7 +198,7 @@ export function AdminReportsFilterBar({ filters, total, role }: AdminReportsFilt
             <Search className="pointer-events-none absolute left-3 size-4 text-muted-foreground" />
             <span className="sr-only">নথি নম্বর, শিরোনাম, প্রতিষ্ঠান বা শাখা দিয়ে খুঁজুন</span>
             <Input
-              className="h-10 w-full rounded-none border-2 border-border bg-background pl-9 pr-4 text-sm font-medium text-foreground placeholder:text-muted-foreground focus:border-foreground"
+              className="h-10 w-full border-2 border-border bg-background pl-9 pr-4 text-sm font-medium text-foreground placeholder:text-muted-foreground focus:border-foreground"
               defaultValue={filters.search ?? ""}
               name="search"
               placeholder="নথি নম্বর, শিরোনাম, প্রতিষ্ঠান বা শাখা দিয়ে খুঁজুন..."
@@ -183,7 +212,7 @@ export function AdminReportsFilterBar({ filters, total, role }: AdminReportsFilt
           {/* Filter Modal Trigger Button */}
           <Button
             aria-expanded={open}
-            className="h-10 rounded-none gap-2 border-2 border-border bg-background px-3.5 text-xs font-bold text-foreground shadow-[2px_2px_0_var(--foreground)] transition-all hover:border-foreground hover:bg-muted hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none cursor-pointer"
+            className="h-10 gap-2 border-2 border-border bg-background px-3.5 text-xs font-bold text-foreground shadow-hard-sm transition-all hover:border-foreground hover:bg-muted hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none cursor-pointer"
             onClick={() => setOpen(true)}
             type="button"
             variant="outline"
@@ -191,7 +220,7 @@ export function AdminReportsFilterBar({ filters, total, role }: AdminReportsFilt
             <Filter className="size-3.5 text-primary" />
             <span>ফিল্টার</span>
             {activeCount > 0 ? (
-              <span className="grid size-5 place-items-center rounded-none border border-foreground bg-primary text-[10px] font-black text-primary-foreground">
+              <span className="grid size-5 place-items-center border border-foreground bg-primary text-xs font-black text-primary-foreground">
                 {activeCount}
               </span>
             ) : null}
@@ -206,16 +235,28 @@ export function AdminReportsFilterBar({ filters, total, role }: AdminReportsFilt
           </div>
 
           {/* Sort Dropdown (Shadcn Select) */}
-          <Select value={draftSort} onValueChange={(val) => setDraftSort(val ?? "newest")}>
-            <SelectTrigger className="h-10 w-auto min-w-36 gap-1.5 rounded-none border-2 border-border bg-background px-3 text-xs font-bold text-foreground shadow-none hover:border-foreground">
+          <Select
+            value={draftSort}
+            onValueChange={(val) => {
+              const next = val ?? "newest";
+              setDraftSort(next);
+              window.requestAnimationFrame(() => {
+                const form = document.getElementById(formId) as HTMLFormElement | null;
+                const sortInput = form?.querySelector<HTMLInputElement>('input[name="sort"]');
+                if (sortInput) sortInput.value = next;
+                form?.requestSubmit();
+              });
+            }}
+          >
+            <SelectTrigger className="h-10 w-auto min-w-36 gap-1.5 border-2 border-border bg-background px-3 text-xs font-bold text-foreground shadow-none hover:border-foreground">
               <ArrowUpDown className="size-3.5 shrink-0 text-muted-foreground" />
               <SelectValue placeholder="সাজানোর ক্রম">
                 {REPORT_SORT_META[draftSort as keyof typeof REPORT_SORT_META]?.label}
               </SelectValue>
             </SelectTrigger>
-            <SelectContent className="rounded-none border-2 border-foreground bg-card shadow-[4px_4px_0_var(--foreground)]">
+            <SelectContent className="border-2 border-foreground bg-card shadow-hard">
               {REPORT_SORTS.map((value) => (
-                <SelectItem className="rounded-none text-xs font-medium" key={value} value={value}>
+                <SelectItem className="text-xs font-medium" key={value} value={value}>
                   {REPORT_SORT_META[value].label}
                 </SelectItem>
               ))}
@@ -224,7 +265,7 @@ export function AdminReportsFilterBar({ filters, total, role }: AdminReportsFilt
 
           {/* Submit Search Button */}
           <Button
-            className="h-10 rounded-none border-2 border-foreground bg-primary px-4 text-xs font-bold text-foreground shadow-[2px_2px_0_var(--foreground)] transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none cursor-pointer"
+            className="h-10 border-2 border-foreground bg-primary px-4 text-xs font-bold text-primary-foreground shadow-hard-sm transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none cursor-pointer"
             size="sm"
             type="submit"
           >
@@ -235,12 +276,12 @@ export function AdminReportsFilterBar({ filters, total, role }: AdminReportsFilt
 
       {/* Active Filter Chips & Clear Bar */}
       {hasFilter && (
-        <div className="flex flex-wrap items-center gap-2 rounded-none border-2 border-border bg-card px-3.5 py-2.5 text-xs shadow-[2px_2px_0_var(--foreground)]">
+        <div className="flex flex-wrap items-center gap-2 border-2 border-border bg-card px-3.5 py-2.5 text-xs shadow-hard-sm">
           <span className="text-xs font-bold text-muted-foreground">সক্রিয় ফিল্টার:</span>
 
           {activeLabels.map((item) => (
             <Badge
-              className="h-7 rounded-none border-2 border-primary/40 bg-primary/10 px-2.5 text-xs font-bold text-primary"
+              className="h-7 border-2 border-primary/40 bg-primary/10 px-2.5 text-xs font-bold text-primary"
               key={item.key}
               variant="outline"
             >
@@ -250,7 +291,7 @@ export function AdminReportsFilterBar({ filters, total, role }: AdminReportsFilt
 
           {filters.search && (
             <Badge
-              className="h-7 rounded-none border-2 border-border bg-background px-2.5 text-xs font-bold text-foreground"
+              className="h-7 border-2 border-border bg-background px-2.5 text-xs font-bold text-foreground"
               variant="outline"
             >
               <span>সার্চ: &ldquo;{filters.search}&rdquo;</span>
@@ -258,7 +299,7 @@ export function AdminReportsFilterBar({ filters, total, role }: AdminReportsFilt
           )}
 
           <Link
-            className="ml-auto inline-flex items-center gap-1 rounded-none border-2 border-border bg-background px-2.5 py-1 text-xs font-bold text-foreground transition-all hover:border-destructive hover:text-destructive hover:shadow-[1px_1px_0_var(--foreground)] cursor-pointer"
+            className="ml-auto inline-flex items-center gap-1 border-2 border-border bg-background px-2.5 py-1 text-xs font-bold text-foreground transition-all hover:border-destructive hover:text-destructive hover:shadow-hard-sm cursor-pointer"
             href="/admin/reports"
           >
             <RotateCcw className="size-3" />
@@ -268,8 +309,8 @@ export function AdminReportsFilterBar({ filters, total, role }: AdminReportsFilt
       )}
 
       {/* Structured Filter Dialog */}
-      <Dialog onOpenChange={setOpen} open={open}>
-        <DialogContent className="max-h-[88vh] overflow-y-auto rounded-none sm:rounded-none border-2 border-foreground p-0 shadow-[6px_6px_0_var(--foreground)] sm:max-w-2xl">
+      <Dialog onOpenChange={handleOpenChange} open={open}>
+        <DialogContent className="max-h-[88vh] overflow-y-auto sm:border-2 border-foreground p-0 shadow-hard-lg sm:max-w-2xl">
           <DialogHeader className="border-b-2 border-border bg-muted/40 px-5 py-5 text-left sm:px-6">
             <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-primary">
               <SlidersHorizontal className="size-3.5" />
@@ -288,15 +329,15 @@ export function AdminReportsFilterBar({ filters, total, role }: AdminReportsFilt
             <section className="space-y-2">
               <div>
                 <h3 className="font-heading text-sm font-bold text-foreground">ভিউ ও ওয়ার্কফ্লো</h3>
-                <p className="text-[11px] text-muted-foreground">কিউয়ের বর্তমান পর্যায় অনুযায়ী বেছে নিন</p>
+                <p className="text-[13px] text-muted-foreground">কিউয়ের বর্তমান পর্যায় অনুযায়ী বেছে নিন</p>
               </div>
               <div className="grid grid-cols-3 gap-2">
                 {VIEW_OPTIONS.map((opt) => (
                   <Button
                     className={cn(
-                      "h-auto cursor-pointer rounded-none border-2 px-3 py-2 text-xs font-bold transition-all",
+                      "h-auto cursor-pointer border-2 px-3 py-2 text-xs font-bold transition-all",
                       draftView === opt.value
-                        ? "border-foreground bg-primary text-foreground shadow-[2px_2px_0_var(--foreground)]"
+                        ? "border-foreground bg-primary text-primary-foreground shadow-hard-sm"
                         : "border-border bg-background text-muted-foreground hover:border-foreground hover:bg-background hover:text-foreground"
                     )}
                     key={opt.value}
@@ -314,15 +355,15 @@ export function AdminReportsFilterBar({ filters, total, role }: AdminReportsFilt
             <section className="space-y-2">
               <div>
                 <h3 className="font-heading text-sm font-bold text-foreground">দায়িত্ব বণ্টন</h3>
-                <p className="text-[11px] text-muted-foreground">কার দায়িত্বাধীন নথি দেখতে চান</p>
+                <p className="text-[13px] text-muted-foreground">কার দায়িত্বাধীন নথি দেখতে চান</p>
               </div>
               <div className="grid grid-cols-3 gap-2">
                 {ASSIGNMENT_OPTIONS.map((opt) => (
                   <Button
                     className={cn(
-                      "h-auto cursor-pointer rounded-none border-2 px-3 py-2 text-xs font-bold transition-all",
+                      "h-auto cursor-pointer border-2 px-3 py-2 text-xs font-bold transition-all",
                       draftAssignment === opt.value
-                        ? "border-foreground bg-primary text-foreground shadow-[2px_2px_0_var(--foreground)]"
+                        ? "border-foreground bg-primary text-primary-foreground shadow-hard-sm"
                         : "border-border bg-background text-muted-foreground hover:border-foreground hover:bg-background hover:text-foreground"
                     )}
                     key={opt.value}
@@ -337,7 +378,7 @@ export function AdminReportsFilterBar({ filters, total, role }: AdminReportsFilt
             </section>
 
             {/* Privacy Alert (PII) Checkbox */}
-            <section className="rounded-none border-2 border-destructive/40 bg-destructive/5 p-3.5">
+            <section className="border-2 border-destructive/40 bg-destructive/5 p-3.5">
               <Label className="flex cursor-pointer select-none items-center justify-between gap-3 text-xs font-bold text-destructive">
                 <span className="flex items-center gap-2">
                   <AlertTriangle className="size-4 shrink-0 text-destructive" />
@@ -345,7 +386,7 @@ export function AdminReportsFilterBar({ filters, total, role }: AdminReportsFilt
                 </span>
                 <Checkbox
                   checked={draftFlaggedOnly}
-                  className="rounded-none border-2 border-destructive"
+                  className="border-2 border-destructive"
                   onChange={(e) => setDraftFlaggedOnly(e.target.checked)}
                 />
               </Label>
@@ -355,7 +396,7 @@ export function AdminReportsFilterBar({ filters, total, role }: AdminReportsFilt
             <section className="space-y-2">
               <div>
                 <h3 className="font-heading text-sm font-bold text-foreground">নথির অবস্থা</h3>
-                <p className="text-[11px] text-muted-foreground">নির্দিষ্ট অবস্থা অনুযায়ী নির্বাচন করুন</p>
+                <p className="text-[13px] text-muted-foreground">নির্দিষ্ট অবস্থা অনুযায়ী নির্বাচন করুন</p>
               </div>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                 {REPORT_STATUSES.map((st) => {
@@ -364,9 +405,9 @@ export function AdminReportsFilterBar({ filters, total, role }: AdminReportsFilt
                   return (
                     <Label
                       className={cn(
-                        "flex cursor-pointer select-none items-center justify-between gap-2 rounded-none border-2 px-3 py-2 text-xs transition-all",
+                        "flex cursor-pointer select-none items-center justify-between gap-2 border-2 px-3 py-2 text-xs transition-all",
                         isChecked
-                          ? "border-foreground bg-primary/10 text-foreground font-bold shadow-[2px_2px_0_var(--foreground)]"
+                          ? "border-foreground bg-primary/10 text-foreground font-bold shadow-hard-sm"
                           : "border-border bg-background text-muted-foreground hover:border-foreground hover:text-foreground"
                       )}
                       key={st}
@@ -374,7 +415,7 @@ export function AdminReportsFilterBar({ filters, total, role }: AdminReportsFilt
                       <span>{meta.label}</span>
                       <Checkbox
                         checked={isChecked}
-                        className="rounded-none border-2"
+                        className="border-2"
                         onChange={() => toggleArray(draftStatus, st, setDraftStatus)}
                       />
                     </Label>
@@ -387,7 +428,7 @@ export function AdminReportsFilterBar({ filters, total, role }: AdminReportsFilt
             <section className="space-y-2">
               <div>
                 <h3 className="font-heading text-sm font-bold text-foreground">অভিযোগের ধরন</h3>
-                <p className="text-[11px] text-muted-foreground">অনিয়মের বিষয়বস্তু অনুযায়ী বেছে নিন</p>
+                <p className="text-[13px] text-muted-foreground">অনিয়মের বিষয়বস্তু অনুযায়ী বেছে নিন</p>
               </div>
               <div className="grid grid-cols-2 gap-2">
                 {REPORT_CATEGORIES.map((cat) => {
@@ -396,9 +437,9 @@ export function AdminReportsFilterBar({ filters, total, role }: AdminReportsFilt
                   return (
                     <Label
                       className={cn(
-                        "flex cursor-pointer select-none items-center justify-between gap-2 rounded-none border-2 px-3 py-2 text-xs transition-all",
+                        "flex cursor-pointer select-none items-center justify-between gap-2 border-2 px-3 py-2 text-xs transition-all",
                         isChecked
-                          ? "border-foreground bg-primary/10 text-foreground font-bold shadow-[2px_2px_0_var(--foreground)]"
+                          ? "border-foreground bg-primary/10 text-foreground font-bold shadow-hard-sm"
                           : "border-border bg-background text-muted-foreground hover:border-foreground hover:text-foreground"
                       )}
                       key={cat}
@@ -406,7 +447,7 @@ export function AdminReportsFilterBar({ filters, total, role }: AdminReportsFilt
                       <span>{meta.label}</span>
                       <Checkbox
                         checked={isChecked}
-                        className="rounded-none border-2"
+                        className="border-2"
                         onChange={() => toggleArray(draftCategory, cat, setDraftCategory)}
                       />
                     </Label>
@@ -419,7 +460,7 @@ export function AdminReportsFilterBar({ filters, total, role }: AdminReportsFilt
             <section className="space-y-2">
               <div>
                 <h3 className="font-heading text-sm font-bold text-foreground">প্রশাসনিক এলাকা</h3>
-                <p className="text-[11px] text-muted-foreground">পৌরসভা বা ইউনিয়ন পরিষদ নির্বাচন করুন</p>
+                <p className="text-[13px] text-muted-foreground">পৌরসভা বা ইউনিয়ন পরিষদ নির্বাচন করুন</p>
               </div>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                 {AREAS.map((ar) => {
@@ -427,9 +468,9 @@ export function AdminReportsFilterBar({ filters, total, role }: AdminReportsFilt
                   return (
                     <Label
                       className={cn(
-                        "flex cursor-pointer select-none items-center justify-between gap-2 rounded-none border-2 px-3 py-2 text-xs transition-all",
+                        "flex cursor-pointer select-none items-center justify-between gap-2 border-2 px-3 py-2 text-xs transition-all",
                         isChecked
-                          ? "border-foreground bg-primary/10 text-foreground font-bold shadow-[2px_2px_0_var(--foreground)]"
+                          ? "border-foreground bg-primary/10 text-foreground font-bold shadow-hard-sm"
                           : "border-border bg-background text-muted-foreground hover:border-foreground hover:text-foreground"
                       )}
                       key={ar.slug}
@@ -437,7 +478,7 @@ export function AdminReportsFilterBar({ filters, total, role }: AdminReportsFilt
                       <span className="truncate">{ar.nameBn}</span>
                       <Checkbox
                         checked={isChecked}
-                        className="rounded-none border-2"
+                        className="border-2"
                         onChange={() => toggleArray(draftArea, ar.slug, setDraftArea)}
                       />
                     </Label>
@@ -449,7 +490,7 @@ export function AdminReportsFilterBar({ filters, total, role }: AdminReportsFilt
 
           <DialogFooter className="flex-row items-center justify-between border-t-2 border-border bg-muted/40 px-5 py-4 sm:px-6">
             <Button
-              className="rounded-none gap-1.5 text-xs font-bold text-muted-foreground hover:text-foreground cursor-pointer"
+              className="gap-1.5 text-xs font-bold text-muted-foreground hover:text-foreground cursor-pointer"
               onClick={clearDraft}
               type="button"
               variant="ghost"
@@ -458,7 +499,7 @@ export function AdminReportsFilterBar({ filters, total, role }: AdminReportsFilt
               <span>রিসেট</span>
             </Button>
             <Button
-              className="rounded-none gap-1.5 border-2 border-foreground bg-primary px-5 text-xs font-bold text-foreground shadow-[2px_2px_0_var(--foreground)] transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none cursor-pointer"
+              className="gap-1.5 border-2 border-foreground bg-primary px-5 text-xs font-bold text-primary-foreground shadow-hard-sm transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none cursor-pointer"
               onClick={submitFilters}
               type="button"
             >

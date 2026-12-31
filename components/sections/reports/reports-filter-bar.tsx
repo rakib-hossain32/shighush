@@ -6,12 +6,10 @@ import {
   ArrowUpDown,
   Check,
   ChevronDown,
-  FilterX,
   MapPin,
   RotateCcw,
   Search,
   ShieldCheck,
-  SlidersHorizontal,
   Tag,
   X,
 } from "lucide-react";
@@ -154,13 +152,13 @@ export function ReportsFilterBar({ filters }: Props) {
               value={searchValue}
               onChange={(e) => setSearchValue(e.target.value)}
               placeholder="শিরোনাম, প্রতিষ্ঠান বা কিওয়ার্ড দিয়ে খুঁজুন..."
-              className="h-10 w-full rounded-none border-2 border-foreground bg-background pl-9 pr-9 text-xs sm:text-sm font-medium text-foreground shadow-[2px_2px_0_var(--foreground)] placeholder:text-muted-foreground focus-visible:ring-0 focus-visible:border-primary"
+              className="h-10 w-full border-2 border-foreground bg-background pl-9 pr-9 text-xs sm:text-sm font-medium text-foreground shadow-hard-sm placeholder:text-muted-foreground focus-visible:ring-0 focus-visible:border-primary"
             />
             {searchValue && (
               <button
                 type="button"
                 onClick={handleClearSearch}
-                className="absolute right-2.5 grid size-5 place-items-center rounded-none text-muted-foreground hover:text-foreground cursor-pointer"
+                className="absolute right-2.5 grid size-5 place-items-center text-muted-foreground hover:text-foreground cursor-pointer"
                 title="অনুসন্ধান মুছুন"
               >
                 <X className="size-3.5" />
@@ -181,14 +179,14 @@ export function ReportsFilterBar({ filters }: Props) {
             <PopoverTrigger
               type="button"
               className={cn(
-                "inline-flex items-center justify-center h-10 rounded-none border-2 border-foreground bg-background px-3 text-xs font-bold text-foreground shadow-[2px_2px_0_var(--foreground)] hover:bg-muted cursor-pointer gap-1.5 transition-colors",
+                "inline-flex items-center justify-center h-10 border-2 border-foreground bg-background px-3 text-xs font-bold text-foreground shadow-hard-sm hover:bg-muted cursor-pointer gap-1.5 transition-colors",
                 filters.category.length > 0 && "bg-primary/20 border-primary"
               )}
             >
               <Tag className="size-3.5 text-primary shrink-0" />
               <span>অভিযোগের ধরন</span>
               {filters.category.length > 0 && (
-                <span className="grid size-4.5 place-items-center rounded-none border border-foreground bg-primary text-[10px] font-bold text-foreground px-1">
+                <span className="grid size-4.5 place-items-center border border-foreground bg-primary text-xs font-bold text-primary-foreground px-1">
                   {toBnDigits(filters.category.length)}
                 </span>
               )}
@@ -196,7 +194,7 @@ export function ReportsFilterBar({ filters }: Props) {
             </PopoverTrigger>
             <PopoverContent
               align="start"
-              className="w-80 rounded-none border-2 border-foreground bg-card p-3 shadow-[4px_4px_0_var(--foreground)] space-y-2 z-50"
+              className="w-80 border-2 border-foreground bg-card p-3 shadow-hard space-y-2 z-50"
             >
               <div className="flex items-center justify-between border-b border-border pb-2">
                 <span className="text-xs font-bold text-foreground">
@@ -206,7 +204,7 @@ export function ReportsFilterBar({ filters }: Props) {
                   <button
                     type="button"
                     onClick={() => updateQuery({ category: [] })}
-                    className="text-[11px] font-bold text-destructive hover:underline cursor-pointer"
+                    className="text-[13px] font-bold text-destructive hover:underline cursor-pointer"
                   >
                     মুছুন
                   </button>
@@ -234,7 +232,7 @@ export function ReportsFilterBar({ filters }: Props) {
                         className={cn(
                           "grid size-4 shrink-0 place-items-center border transition-colors",
                           isChecked
-                            ? "border-foreground bg-primary text-foreground"
+                            ? "border-foreground bg-primary text-primary-foreground"
                             : "border-border bg-background"
                         )}
                       >
@@ -252,14 +250,14 @@ export function ReportsFilterBar({ filters }: Props) {
             <PopoverTrigger
               type="button"
               className={cn(
-                "inline-flex items-center justify-center h-10 rounded-none border-2 border-foreground bg-background px-3 text-xs font-bold text-foreground shadow-[2px_2px_0_var(--foreground)] hover:bg-muted cursor-pointer gap-1.5 transition-colors",
+                "inline-flex items-center justify-center h-10 border-2 border-foreground bg-background px-3 text-xs font-bold text-foreground shadow-hard-sm hover:bg-muted cursor-pointer gap-1.5 transition-colors",
                 filters.verificationLevel.length > 0 && "bg-accent/30 border-accent-foreground"
               )}
             >
               <ShieldCheck className="size-3.5 text-primary shrink-0" />
               <span>যাচাইয়ের স্তর</span>
               {filters.verificationLevel.length > 0 && (
-                <span className="grid size-4.5 place-items-center rounded-none border border-foreground bg-accent text-[10px] font-bold text-accent-foreground px-1">
+                <span className="grid size-4.5 place-items-center border border-foreground bg-accent text-xs font-bold text-accent-foreground px-1">
                   {toBnDigits(filters.verificationLevel.length)}
                 </span>
               )}
@@ -267,7 +265,7 @@ export function ReportsFilterBar({ filters }: Props) {
             </PopoverTrigger>
             <PopoverContent
               align="start"
-              className="w-72 rounded-none border-2 border-foreground bg-card p-3 shadow-[4px_4px_0_var(--foreground)] space-y-2 z-50"
+              className="w-72 border-2 border-foreground bg-card p-3 shadow-hard space-y-2 z-50"
             >
               <div className="flex items-center justify-between border-b border-border pb-2">
                 <span className="text-xs font-bold text-foreground">
@@ -277,7 +275,7 @@ export function ReportsFilterBar({ filters }: Props) {
                   <button
                     type="button"
                     onClick={() => updateQuery({ verificationLevel: [] })}
-                    className="text-[11px] font-bold text-destructive hover:underline cursor-pointer"
+                    className="text-[13px] font-bold text-destructive hover:underline cursor-pointer"
                   >
                     মুছুন
                   </button>
@@ -323,14 +321,14 @@ export function ReportsFilterBar({ filters }: Props) {
             <PopoverTrigger
               type="button"
               className={cn(
-                "inline-flex items-center justify-center h-10 rounded-none border-2 border-foreground bg-background px-3 text-xs font-bold text-foreground shadow-[2px_2px_0_var(--foreground)] hover:bg-muted cursor-pointer gap-1.5 transition-colors",
+                "inline-flex items-center justify-center h-10 border-2 border-foreground bg-background px-3 text-xs font-bold text-foreground shadow-hard-sm hover:bg-muted cursor-pointer gap-1.5 transition-colors",
                 filters.area.length > 0 && "bg-primary/20 border-primary"
               )}
             >
               <MapPin className="size-3.5 text-primary shrink-0" />
               <span>এলাকা / ইউনিয়ন</span>
               {filters.area.length > 0 && (
-                <span className="grid size-4.5 place-items-center rounded-none border border-foreground bg-primary text-[10px] font-bold text-foreground px-1">
+                <span className="grid size-4.5 place-items-center border border-foreground bg-primary text-xs font-bold text-primary-foreground px-1">
                   {toBnDigits(filters.area.length)}
                 </span>
               )}
@@ -338,7 +336,7 @@ export function ReportsFilterBar({ filters }: Props) {
             </PopoverTrigger>
             <PopoverContent
               align="start"
-              className="w-80 rounded-none border-2 border-foreground bg-card p-3 shadow-[4px_4px_0_var(--foreground)] space-y-2 z-50"
+              className="w-80 border-2 border-foreground bg-card p-3 shadow-hard space-y-2 z-50"
             >
               <div className="flex items-center justify-between border-b border-border pb-2">
                 <span className="text-xs font-bold text-foreground">
@@ -348,7 +346,7 @@ export function ReportsFilterBar({ filters }: Props) {
                   <button
                     type="button"
                     onClick={() => updateQuery({ area: [] })}
-                    className="text-[11px] font-bold text-destructive hover:underline cursor-pointer"
+                    className="text-[13px] font-bold text-destructive hover:underline cursor-pointer"
                   >
                     মুছুন
                   </button>
@@ -358,7 +356,7 @@ export function ReportsFilterBar({ filters }: Props) {
                 value={areaSearch}
                 onChange={(e) => setAreaSearch(e.target.value)}
                 placeholder="এলাকা খুঁজুন..."
-                className="h-8 rounded-none border-2 border-border bg-background text-xs placeholder:text-muted-foreground focus-visible:ring-0 focus-visible:border-foreground"
+                className="h-8 border-2 border-border bg-background text-xs placeholder:text-muted-foreground focus-visible:ring-0 focus-visible:border-foreground"
               />
               <div className="grid grid-cols-2 gap-1 max-h-48 overflow-y-auto pr-1">
                 {filteredAreas.map((area) => {
@@ -376,12 +374,12 @@ export function ReportsFilterBar({ filters }: Props) {
                           : "border-transparent text-muted-foreground hover:bg-muted/50 hover:text-foreground"
                       )}
                     >
-                      <span className="truncate pr-1 text-[11px]">{area.nameBn}</span>
+                      <span className="truncate pr-1 text-[13px]">{area.nameBn}</span>
                       <span
                         className={cn(
                           "grid size-3.5 shrink-0 place-items-center border transition-colors",
                           isChecked
-                            ? "border-foreground bg-primary text-foreground"
+                            ? "border-foreground bg-primary text-primary-foreground"
                             : "border-border bg-background"
                         )}
                       >
@@ -400,18 +398,18 @@ export function ReportsFilterBar({ filters }: Props) {
               value={currentSort}
               onValueChange={(val) => updateQuery({ sort: val || "newest" })}
             >
-              <SelectTrigger className="h-10 w-full rounded-none border-2 border-foreground bg-background px-3 text-xs font-bold text-foreground shadow-[2px_2px_0_var(--foreground)] hover:bg-muted focus:ring-0 focus-visible:ring-0 cursor-pointer">
+              <SelectTrigger className="h-10 w-full border-2 border-foreground bg-background px-3 text-xs font-bold text-foreground shadow-hard-sm hover:bg-muted focus:ring-0 focus-visible:ring-0 cursor-pointer">
                 <div className="flex items-center gap-1.5 truncate">
                   <ArrowUpDown className="size-3.5 text-primary shrink-0" />
                   <span>{currentSortLabel}</span>
                 </div>
               </SelectTrigger>
-              <SelectContent className="rounded-none border-2 border-foreground bg-card text-foreground shadow-[4px_4px_0_var(--foreground)]">
+              <SelectContent className="border-2 border-foreground bg-card text-foreground shadow-hard">
                 {REPORT_SORTS.map((val) => (
                   <SelectItem
                     key={val}
                     value={val}
-                    className="rounded-none text-xs font-bold py-2 cursor-pointer hover:bg-primary/15"
+                    className="text-xs font-bold py-2 cursor-pointer hover:bg-primary/15"
                   >
                     {REPORT_SORT_META[val].label}
                   </SelectItem>
@@ -426,7 +424,7 @@ export function ReportsFilterBar({ filters }: Props) {
               type="button"
               variant="outline"
               onClick={handleClearAll}
-              className="h-10 rounded-none border-2 border-dashed border-destructive text-xs font-bold text-destructive hover:bg-destructive/10 cursor-pointer gap-1"
+              className="h-10 border-2 border-dashed border-destructive text-xs font-bold text-destructive hover:bg-destructive/10 cursor-pointer gap-1"
               title="সব ফিল্টার মুছে ফেলুন"
             >
               <RotateCcw className="size-3.5" />

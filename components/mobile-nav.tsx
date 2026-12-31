@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createPortal } from "react-dom";
@@ -31,61 +31,80 @@ const navIcons: Record<string, React.ComponentType<{ className?: string }>> = {
 
 export function MobileNav() {
   const [open, setOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
   const pathname = usePathname();
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const drawerRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  // Lock body scroll when mobile menu is open
-  useEffect(() => {
-    if (open) {
-      const originalOverflow = document.body.style.overflow;
-      document.body.style.overflow = "hidden";
-      return () => {
-        document.body.style.overflow = originalOverflow;
-      };
-    }
-  }, [open]);
-
-  // Close menu on route change
-  useEffect(() => {
+  // Close menu on route change (adjust state during render, per React docs).
+  const [lastPathname, setLastPathname] = useState(pathname);
+  if (pathname !== lastPathname) {
+    setLastPathname(pathname);
     setOpen(false);
-  }, [pathname]);
+  }
 
-  // Close on Escape key
+  // Scroll lock, focus trap, Escape, and focus return to the trigger.
   useEffect(() => {
+    if (!open) return;
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const drawer = drawerRef.current;
+    const trigger = triggerRef.current;
+    const focusables = () =>
+      drawer
+        ? Array.from(
+            drawer.querySelectorAll<HTMLElement>(
+              'a[href], button:not([disabled])',
+            ),
+          )
+        : [];
+    focusables()[0]?.focus();
+
     function handleKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") {
         setOpen(false);
+        return;
+      }
+      if (e.key !== "Tab") return;
+      const items = focusables();
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
       }
     }
-    if (open) {
-      window.addEventListener("keydown", handleKeyDown);
-      return () => window.removeEventListener("keydown", handleKeyDown);
-    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = originalOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+      trigger?.focus();
+    };
   }, [open]);
 
   return (
     <div className="min-[961px]:hidden">
       {/* Trigger Button */}
       <button
+        ref={triggerRef}
         type="button"
         aria-controls="mobile-navigation-drawer"
         aria-expanded={open}
         aria-label={open ? "মেনু বন্ধ করুন" : "মেনু খুলুন"}
         onClick={() => setOpen(!open)}
-        className="grid size-9 place-items-center border-2 border-border bg-background transition hover:border-foreground min-[641px]:size-10 cursor-pointer"
+        className="grid size-11 place-items-center border-2 border-foreground bg-background shadow-hard-sm transition hover:bg-muted cursor-pointer"
       >
         {open ? <X className="size-5" /> : <Menu className="size-5" />}
       </button>
 
       {/* Drawer Portal */}
-      {mounted &&
-        open &&
+      {open &&
         createPortal(
           <div
+            ref={drawerRef}
             id="mobile-navigation-drawer"
             className="fixed inset-0 z-50 flex justify-end"
             role="dialog"
@@ -129,7 +148,7 @@ export function MobileNav() {
                   type="button"
                   onClick={() => setOpen(false)}
                   aria-label="মেনু বন্ধ করুন"
-                  className="grid size-9 place-items-center border-2 border-border bg-background transition hover:border-foreground min-[641px]:size-10 cursor-pointer"
+                  className="grid size-11 place-items-center border-2 border-foreground bg-background shadow-hard-sm transition hover:bg-muted cursor-pointer"
                 >
                   <X className="size-4.5" />
                 </button>
@@ -138,7 +157,7 @@ export function MobileNav() {
               {/* Drawer Scrollable Content */}
               <div className="flex-1 overflow-y-auto px-4 py-5">
                 {/* Main Navigation Links */}
-                <div className="mb-2 px-2 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                <div className="mb-2 px-2 text-[13px] font-bold uppercase tracking-wider text-muted-foreground">
                   প্রধান মেনু
                 </div>
                 <div className="flex flex-col gap-1">
@@ -153,7 +172,7 @@ export function MobileNav() {
                         onClick={() => setOpen(false)}
                         aria-current={active ? "page" : undefined}
                         className={cn(
-                          "group flex items-center justify-between rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
+                          "group flex min-h-11 items-center justify-between px-3 py-2.5 text-sm font-medium transition-colors",
                           active
                             ? "bg-primary/10 text-primary font-semibold border-l-4 border-primary"
                             : "text-foreground/80 hover:bg-muted hover:text-foreground",
@@ -172,7 +191,7 @@ export function MobileNav() {
                         </div>
 
                         {active && (
-                          <span className="rounded-full bg-primary/20 px-2 py-0.5 text-[10px] font-semibold text-primary">
+                          <span className="rounded-full bg-primary/20 px-2 py-0.5 text-xs font-semibold text-primary">
                             সক্রিয়
                           </span>
                         )}
@@ -189,7 +208,7 @@ export function MobileNav() {
                   <Link
                     href="/report/new"
                     onClick={() => setOpen(false)}
-                    className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary py-3 text-sm font-bold text-primary-foreground shadow-xs transition hover:bg-primary/90"
+                    className="flex min-h-11 w-full items-center justify-center gap-2 border-2 border-foreground bg-primary py-3 text-sm font-bold text-primary-foreground shadow-hard-sm transition hover:bg-primary"
                   >
                     <span>অভিযোগ জানান</span>
                     <ArrowUpRight className="size-4" />
@@ -198,7 +217,7 @@ export function MobileNav() {
 
                 {/* Safety & Appeal Section */}
                 <div className="mt-6">
-                  <div className="mb-2 px-2 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                  <div className="mb-2 px-2 text-[13px] font-bold uppercase tracking-wider text-muted-foreground">
                     নিরাপত্তা ও সহায়তা
                   </div>
                   <div className="flex flex-col gap-1">
@@ -214,7 +233,7 @@ export function MobileNav() {
                           onClick={() => setOpen(false)}
                           aria-current={active ? "page" : undefined}
                           className={cn(
-                            "flex items-center gap-3 rounded-lg px-3 py-2 text-xs font-medium transition-colors",
+                            "flex min-h-11 items-center gap-3 px-3 py-2 text-sm font-medium transition-colors",
                             active
                               ? "bg-muted text-primary font-semibold"
                               : "text-muted-foreground hover:bg-muted hover:text-foreground",
@@ -234,7 +253,7 @@ export function MobileNav() {
                 <p className="leading-relaxed">
                   শিবচরের নাগরিক নথি ও স্বচ্ছতা পোর্টাল
                 </p>
-                <p className="mt-0.5 text-[11px] opacity-75">
+                <p className="mt-0.5 text-[13px] opacity-75">
                   গোপনীয়তা ও নির্ভুলতা নিশ্চিত করে পরিচালিত
                 </p>
               </div>

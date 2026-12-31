@@ -3,6 +3,8 @@ import { ArrowRight, ArrowUpRight, Building2, Landmark, MapPin, Stethoscope, Shi
 import { getInstitutions } from "@/services";
 import type { Institution } from "@/services/_shared/types";
 import { toBnDigits } from "@/lib/format";
+import { INSTITUTION_CATEGORY_META } from "@/lib/domain/enums";
+import { areaName } from "@/lib/domain/geo";
 import { cn } from "@/lib/utils";
 
 const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -20,15 +22,17 @@ function getIcon(category: string) {
 
 export async function InstitutionPreviewSection() {
   let institutions: Institution[] = [];
-  let totalCount = 0;
+  let totalCount: number | null = null;
+  let loadFailed = false;
 
   try {
     const response = await getInstitutions({
       limit: 4,
     });
     institutions = response.data || [];
-    totalCount = response.meta?.total || 0;
+    totalCount = response.meta?.total ?? institutions.length;
   } catch (error) {
+    loadFailed = true;
     console.error("Failed to fetch institutions:", error);
   }
 
@@ -41,7 +45,7 @@ export async function InstitutionPreviewSection() {
             <div className="inline-flex items-center gap-2 border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-bold tracking-wider text-primary">
               <Building2 className="size-3.5" />
               <span>
-                ০৮ — জবাবদিহিতার রেকর্ড / {totalCount ? toBnDigits(totalCount) : "৮"}টি দপ্তর
+                ০৮ — জবাবদিহিতার রেকর্ড{totalCount !== null ? ` / ${toBnDigits(totalCount)}টি দপ্তর` : ""}
               </span>
             </div>
 
@@ -59,7 +63,7 @@ export async function InstitutionPreviewSection() {
             <div className="mt-8">
               <Link
                 href="/institutions"
-                className="group inline-flex items-center gap-2 border-2 border-foreground bg-primary px-6 py-3.5 text-sm font-bold text-foreground shadow-[3px_3px_0_var(--foreground)] transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none cursor-pointer"
+                className="group inline-flex items-center gap-2 border-2 border-foreground bg-primary px-6 py-3.5 text-sm font-bold text-primary-foreground shadow-hard transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none cursor-pointer"
               >
                 <span>সম্পূর্ণ প্রতিষ্ঠান সূচি দেখুন</span>
                 <ArrowUpRight className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -81,7 +85,7 @@ export async function InstitutionPreviewSection() {
                       className={cn(
                         "group relative flex flex-col justify-between border-2 border-border bg-background transition-all duration-300",
                         "p-3 min-[400px]:p-4 sm:p-5",
-                        "hover:-translate-y-1 hover:border-foreground hover:shadow-[3px_3px_0_var(--foreground)] sm:hover:shadow-[4px_4px_0_var(--foreground)]",
+                        "hover:-translate-y-1 hover:border-foreground hover:shadow-hard sm:hover:shadow-hard",
                       )}
                     >
                       <div>
@@ -89,8 +93,8 @@ export async function InstitutionPreviewSection() {
                           <div className="grid size-7 min-[400px]:size-8 sm:size-10 place-items-center border border-border bg-muted/40 text-primary transition-colors group-hover:border-primary group-hover:bg-primary/10">
                             <Icon className="size-3.5 min-[400px]:size-4 sm:size-5" />
                           </div>
-                          <span className="rounded-none bg-muted px-1.5 py-0.5 text-[9px] min-[400px]:text-[10px] font-semibold text-muted-foreground">
-                            {inst.category || "সেবা"}
+                          <span className="bg-muted px-1.5 py-0.5 text-xs min-[400px]:text-xs font-semibold text-muted-foreground">
+                            {INSTITUTION_CATEGORY_META[inst.category]?.label || "সেবা"}
                           </span>
                         </div>
 
@@ -98,13 +102,13 @@ export async function InstitutionPreviewSection() {
                           {inst.nameBn}
                         </h3>
 
-                        <div className="mt-1 sm:mt-2 flex items-center gap-1 text-[10px] min-[400px]:text-[11px] sm:text-xs text-muted-foreground">
+                        <div className="mt-1 sm:mt-2 flex items-center gap-1 text-xs min-[400px]:text-[13px] sm:text-xs text-muted-foreground">
                           <MapPin className="size-3 shrink-0 text-muted-foreground/70" />
-                          <span className="truncate">{inst.location?.area || "শিবচর"}</span>
+                          <span className="truncate">{areaName(inst.location?.area)}</span>
                         </div>
                       </div>
 
-                      <div className="mt-3 min-[400px]:mt-4 sm:mt-6 flex items-center justify-between border-t border-border/70 pt-2 sm:pt-3 text-[10px] min-[400px]:text-[11px] sm:text-xs font-semibold text-foreground">
+                      <div className="mt-3 min-[400px]:mt-4 sm:mt-6 flex items-center justify-between border-t border-border/70 pt-2 sm:pt-3 text-xs min-[400px]:text-[13px] sm:text-xs font-semibold text-foreground">
                         <span className="text-muted-foreground">রেকর্ড</span>
                         <span className="inline-flex items-center gap-0.5 group-hover:text-primary">
                           দেখুন <ArrowRight className="size-2.5 sm:size-3 transition-transform group-hover:translate-x-0.5" />
@@ -115,8 +119,13 @@ export async function InstitutionPreviewSection() {
                 })}
               </div>
             ) : (
-              <div className="flex h-64 items-center justify-center border-2 border-dashed border-border bg-background p-8 text-center text-sm text-muted-foreground">
-                দপ্তরের তথ্য লোড হচ্ছে...
+              <div
+                className="flex h-64 items-center justify-center border-2 border-dashed border-border bg-background p-8 text-center text-sm text-muted-foreground"
+                role={loadFailed ? "alert" : undefined}
+              >
+                {loadFailed
+                  ? "প্রতিষ্ঠানের তথ্য এখন লোড করা যাচ্ছে না। কিছুক্ষণ পরে আবার দেখুন।"
+                  : "এখনো কোনো প্রতিষ্ঠানের নামে প্রকাশিত রিপোর্ট নেই।"}
               </div>
             )}
           </div>

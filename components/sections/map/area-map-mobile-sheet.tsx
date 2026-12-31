@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, MapPin, Plus, X } from "lucide-react";
+import { ArrowRight, Plus} from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,7 +14,6 @@ import {
 } from "@/components/ui/sheet";
 import {
   formatBnCurrency,
-  formatCaseId,
   toBnDigits,
 } from "@/lib/format";
 import type { AreaStats } from "@/services/map/map.service";
@@ -43,7 +42,7 @@ export function AreaMapMobileSheet({
         <SheetHeader className="border-b border-border pb-3 text-left">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Badge className="rounded-none border border-foreground bg-primary text-foreground text-[10px] font-bold">
+              <Badge className="border border-foreground bg-primary text-primary-foreground text-xs font-bold">
                 {area.type}
               </Badge>
               <SheetTitle className="font-heading text-lg font-black text-foreground">
@@ -54,7 +53,7 @@ export function AreaMapMobileSheet({
               <span className="font-mono font-black text-lg text-foreground">
                 {toBnDigits(area.reportCount)}
               </span>
-              <span className="text-[10px] text-muted-foreground block font-bold">
+              <span className="text-xs text-muted-foreground block font-bold">
                 টি অভিযোগ
               </span>
             </div>
@@ -69,7 +68,7 @@ export function AreaMapMobileSheet({
           {/* Quick Metrics Grid */}
           <div className="grid grid-cols-3 gap-2 text-center">
             <div className="border border-border bg-background p-2">
-              <span className="text-[10px] text-muted-foreground block">
+              <span className="text-xs text-muted-foreground block">
                 যাচাইকৃত হার
               </span>
               <span className="text-sm font-bold text-foreground">
@@ -77,7 +76,7 @@ export function AreaMapMobileSheet({
               </span>
             </div>
             <div className="border border-border bg-background p-2">
-              <span className="text-[10px] text-muted-foreground block">
+              <span className="text-xs text-muted-foreground block">
                 আর্থিক স্কেল
               </span>
               <span className="text-sm font-bold text-foreground">
@@ -85,7 +84,7 @@ export function AreaMapMobileSheet({
               </span>
             </div>
             <div className="border border-border bg-background p-2">
-              <span className="text-[10px] text-muted-foreground block">
+              <span className="text-xs text-muted-foreground block">
                 প্রমাণযুক্ত
               </span>
               <span className="text-sm font-bold text-foreground">
@@ -97,14 +96,14 @@ export function AreaMapMobileSheet({
           {/* Top Categories */}
           {hasReports && area.topCategories.length > 0 && (
             <div className="space-y-1.5 pt-1">
-              <span className="font-bold text-foreground block text-[11px]">
+              <span className="font-bold text-foreground block text-[13px]">
                 শীর্ষ অভিযোগ খাত:
               </span>
               <div className="space-y-1">
                 {area.topCategories.map((cat, i) => (
                   <div
                     key={i}
-                    className="flex items-center justify-between p-1.5 bg-muted/25 border border-border text-[11px]"
+                    className="flex items-center justify-between p-1.5 bg-muted/25 border border-border text-[13px]"
                   >
                     <span className="text-foreground font-medium">{cat.nameBn}</span>
                     <span className="font-bold font-mono text-muted-foreground">
@@ -119,7 +118,7 @@ export function AreaMapMobileSheet({
           {/* Recent Reports */}
           {hasReports && area.recentReports.length > 0 && (
             <div className="space-y-1.5 pt-1">
-              <span className="font-bold text-foreground block text-[11px]">
+              <span className="font-bold text-foreground block text-[13px]">
                 সাম্প্রতিক নথি:
               </span>
               <div className="space-y-1">
@@ -129,7 +128,7 @@ export function AreaMapMobileSheet({
                     href={`/reports/${report.slug}`}
                     className="flex items-center justify-between p-2 border border-border bg-background hover:bg-muted/40 transition-colors"
                   >
-                    <span className="text-[11px] font-bold text-foreground truncate">
+                    <span className="text-[13px] font-bold text-foreground truncate">
                       {report.title}
                     </span>
                     <ArrowRight className="size-3 text-muted-foreground shrink-0 ml-2" />
@@ -145,7 +144,7 @@ export function AreaMapMobileSheet({
           {hasReports ? (
             <Button
               asChild
-              className="w-full h-10 rounded-none border-2 border-foreground bg-primary font-bold text-foreground shadow-[2px_2px_0_var(--foreground)] hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition-all cursor-pointer gap-1.5 text-xs"
+              className="w-full h-10 border-2 border-foreground bg-primary font-bold text-primary-foreground shadow-hard-sm hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition-all cursor-pointer gap-1.5 text-xs"
             >
               <Link href={`/reports?area=${area.slug}`}>
                 <span>{area.nameBn}-র সব ({toBnDigits(area.reportCount)}) অভিযোগ দেখুন</span>
@@ -155,7 +154,7 @@ export function AreaMapMobileSheet({
           ) : (
             <Button
               asChild
-              className="w-full h-10 rounded-none border-2 border-foreground bg-primary font-bold text-foreground shadow-[2px_2px_0_var(--foreground)] hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition-all cursor-pointer gap-1.5 text-xs"
+              className="w-full h-10 border-2 border-foreground bg-primary font-bold text-primary-foreground shadow-hard-sm hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition-all cursor-pointer gap-1.5 text-xs"
             >
               <Link href={`/report/new?area=${area.slug}`}>
                 <Plus className="size-3.5" />

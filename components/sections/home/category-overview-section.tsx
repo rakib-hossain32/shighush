@@ -25,7 +25,7 @@ const categories = [
     number: "০২",
     title: "সেবা-বঞ্চনা ও বিলম্ব",
     icon: ClockAlert,
-    accent: "text-amber-600 dark:text-amber-400 border-amber-500/30",
+    accent: "text-warning dark:text-warning border-warning/30",
     description:
       "প্রাপ্য সেবা থেকে বঞ্চিত করা, দিনের পর দিন ফাইল টেবিলে ফেলে রাখা বা অযথা কাগজপত্র চেয়ে সেবাগ্রহীতাকে ঘোরানো।",
     examples: ["প্রত্যয়ন ও জন্মনিবন্ধন", "ভাতা কার্ড", "থানার GD"],
@@ -35,7 +35,7 @@ const categories = [
     number: "০৩",
     title: "হয়রানি ও অসদাচরণ",
     icon: ShieldAlert,
-    accent: "text-rose-600 dark:text-rose-400 border-rose-500/30",
+    accent: "text-destructive dark:text-destructive border-destructive/30",
     description:
       "নাগরিকের সঙ্গে অসৌজন্যমূলক আচরণ, ভয়ভীতি প্রদর্শন, হুমকি দেওয়া কিংবা আইনি ক্ষমতার অপব্যবহার করে চাপ সৃষ্টি।",
     examples: ["পুলিশি ভয়ভীতি", "দপ্তরের দুর্ব্যবহার", "মিথ্যা জটিলতা"],
@@ -45,7 +45,7 @@ const categories = [
     number: "০৪",
     title: "তথ্য গোপন ও অনিয়ম",
     icon: FolderLock,
-    accent: "text-blue-600 dark:text-blue-400 border-blue-500/30",
+    accent: "text-info dark:text-info border-info/30",
     description:
       "সেবার সুনির্দিষ্ট সরকারি ফি চার্ট না টানানো, তথ্যের আবেদনে সাড়া না দেওয়া বা আবেদন বাতিলের লিখিত কারণ না জানানো।",
     examples: ["ফি চার্ট গোপন", "বরাদ্দ তথ্য না দেওয়া", "লিখিত কারণহীন বাতিল"],
@@ -81,7 +81,7 @@ export function CategoryOverviewSection() {
                 className={cn(
                   "group relative flex flex-col justify-between border-2 border-border bg-card transition-all duration-300",
                   "p-3 min-[400px]:p-4 sm:p-6 lg:p-7",
-                  "hover:-translate-y-1 hover:border-foreground hover:shadow-[3px_3px_0_var(--foreground)] sm:hover:shadow-[4px_4px_0_var(--foreground)]",
+                  "hover:-translate-y-1 hover:border-foreground hover:shadow-hard sm:hover:shadow-hard",
                 )}
               >
                 <div>
@@ -95,7 +95,7 @@ export function CategoryOverviewSection() {
                     >
                       <Icon className="size-3.5 min-[400px]:size-4 sm:size-5" />
                     </div>
-                    <span className=" text-[10px] sm:text-xs font-bold tracking-wider text-muted-foreground">
+                    <span className=" text-xs sm:text-xs font-bold tracking-wider text-muted-foreground">
                       {cat.number}
                     </span>
                   </div>
@@ -105,7 +105,7 @@ export function CategoryOverviewSection() {
                     {cat.title}
                   </h3>
 
-                  <p className="mt-1.5 min-[400px]:mt-2 sm:mt-3 text-[10px] min-[400px]:text-[11px] sm:text-xs leading-normal sm:leading-relaxed text-muted-foreground line-clamp-3 sm:line-clamp-none">
+                  <p className="mt-1.5 min-[400px]:mt-2 sm:mt-3 text-xs min-[400px]:text-[13px] sm:text-xs leading-normal sm:leading-relaxed text-muted-foreground line-clamp-3 sm:line-clamp-none">
                     {cat.description}
                   </p>
 
@@ -114,7 +114,7 @@ export function CategoryOverviewSection() {
                     {cat.examples.map((ex) => (
                       <span
                         key={ex}
-                        className="rounded-none bg-muted px-1.5 py-0.5 text-[9px] min-[400px]:text-[10px] sm:text-[11px] font-medium text-foreground/85"
+                        className="bg-muted px-1.5 py-0.5 text-xs min-[400px]:text-xs sm:text-[13px] font-medium text-foreground/85"
                       >
                         {ex}
                       </span>
@@ -126,7 +126,7 @@ export function CategoryOverviewSection() {
                 <div className="mt-4 border-t border-border/70 pt-2.5 sm:mt-6 sm:pt-3">
                   <Link
                     href={cat.href}
-                    className="inline-flex items-center gap-1 text-[10px] min-[400px]:text-[11px] sm:text-xs font-bold text-foreground transition-colors group-hover:text-primary"
+                    className="inline-flex items-center gap-1 text-xs min-[400px]:text-[13px] sm:text-xs font-bold text-foreground transition-colors group-hover:text-primary"
                   >
                     <span>রিপোর্ট দেখুন</span>
                     <ArrowRight className="size-3 transition-transform group-hover:translate-x-0.5" />

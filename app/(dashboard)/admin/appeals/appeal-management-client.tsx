@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { FileX } from "lucide-react";
 import { AppealDetailSheet, AppealFilters, AppealStats, AppealsTable } from "@/components/admin/appeals";
 import { Pagination } from "@/components/pagination";
-import { updateAppealStatusAction } from "./actions";
+import { getAppealDetailAction, updateAppealStatusAction } from "./actions";
 import { toast } from "sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import type { Appeal, PaginationMeta } from "@/services";
@@ -24,6 +24,13 @@ export function AppealManagementClient({ appeals, meta }: AppealManagementClient
   const handleViewDetails = (appeal: Appeal) => {
     setSelectedAppeal(appeal);
     setIsSheetOpen(true);
+    // Refresh from GET appeals/{id} so contactEmail/status are current;
+    // the list row remains visible if the detail call fails.
+    void getAppealDetailAction(appeal.id).then((result) => {
+      if (result.success && result.data?.id === appeal.id) {
+        setSelectedAppeal(result.data);
+      }
+    });
   };
 
   const handleStatusUpdate = async (appealId: string, status: AppealDecisionStatus, resolution?: string) => {

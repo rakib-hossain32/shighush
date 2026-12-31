@@ -35,14 +35,14 @@ export function InstitutionActiveChips({ search, group, area }: Props) {
 
   return (
     <div className="flex flex-wrap items-center gap-2 pt-1">
-      <span className="text-[11px] font-bold text-muted-foreground">
+      <span className="text-[13px] font-bold text-muted-foreground">
         সক্রিয় ফিল্টার:
       </span>
 
       {search && (
         <Badge
           variant="outline"
-          className="rounded-none border border-foreground bg-background px-2 py-1 text-xs font-bold text-foreground shadow-[1px_1px_0_var(--foreground)]"
+          className="border border-foreground bg-background px-2 py-1 text-xs font-bold text-foreground shadow-hard-sm"
         >
           <Search className="size-3 text-primary mr-1" />
           <span>“{search}”</span>
@@ -60,7 +60,7 @@ export function InstitutionActiveChips({ search, group, area }: Props) {
       {group && groupLabel && (
         <Badge
           variant="outline"
-          className="rounded-none border border-foreground bg-background px-2 py-1 text-xs font-bold text-foreground shadow-[1px_1px_0_var(--foreground)]"
+          className="border border-foreground bg-background px-2 py-1 text-xs font-bold text-foreground shadow-hard-sm"
         >
           <Shapes className="size-3 text-primary mr-1" />
           <span>ধরন: {groupLabel}</span>
@@ -78,7 +78,7 @@ export function InstitutionActiveChips({ search, group, area }: Props) {
       {selectedArea && areaLabel && (
         <Badge
           variant="outline"
-          className="rounded-none border border-foreground bg-background px-2 py-1 text-xs font-bold text-foreground shadow-[1px_1px_0_var(--foreground)]"
+          className="border border-foreground bg-background px-2 py-1 text-xs font-bold text-foreground shadow-hard-sm"
         >
           <MapPin className="size-3 text-primary mr-1" />
           <span>এলাকা: {areaLabel}</span>
@@ -95,7 +95,7 @@ export function InstitutionActiveChips({ search, group, area }: Props) {
 
       <Link
         href="/institutions"
-        className="inline-flex items-center gap-1 text-[11px] font-bold text-primary hover:underline ml-1"
+        className="inline-flex items-center gap-1 text-[13px] font-bold text-primary hover:underline ml-1"
       >
         <FilterX className="size-3" />
         <span>সব মুছুন</span>

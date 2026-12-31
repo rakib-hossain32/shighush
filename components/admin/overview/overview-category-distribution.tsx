@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { ArrowUpRight, BarChart3, ShieldCheck } from "lucide-react";
 
-import { MetaBadge } from "@/components/ui/status-badge";
 import { REPORT_CATEGORY_META, VERIFICATION_LEVEL_META } from "@/lib/domain/enums";
 import { formatBnNumber, toBnDigits } from "@/lib/format";
 import type { ReportCategory, VerificationLevel } from "@/services/_shared/types";
@@ -23,7 +22,7 @@ export function OverviewCategoryDistribution({
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
       {/* Category Breakdown */}
-      <div className="border-2 border-foreground bg-card p-5 shadow-[3px_3px_0_var(--foreground)] flex flex-col justify-between">
+      <div className="border-2 border-foreground bg-card p-5 shadow-hard flex flex-col justify-between">
         <div>
           <div className="flex items-center justify-between border-b border-border pb-3 mb-4">
             <div className="flex items-center gap-2">
@@ -79,13 +78,13 @@ export function OverviewCategoryDistribution({
           </div>
         </div>
 
-        <p className="mt-4 border-t border-border pt-3 text-[11px] text-muted-foreground">
+        <p className="mt-4 border-t border-border pt-3 text-[13px] text-muted-foreground">
           * নাগরিকদের জমা দেওয়া নথির মূল অভিযোগের ভিত্তিতে ক্যাটাগরিগুলো নির্ধারিত।
         </p>
       </div>
 
       {/* Verification Level Breakdown */}
-      <div className="border-2 border-foreground bg-card p-5 shadow-[3px_3px_0_var(--foreground)] flex flex-col justify-between">
+      <div className="border-2 border-foreground bg-card p-5 shadow-hard flex flex-col justify-between">
         <div>
           <div className="flex items-center justify-between border-b border-border pb-3 mb-4">
             <div className="flex items-center gap-2">
@@ -122,7 +121,7 @@ export function OverviewCategoryDistribution({
                   <p className="text-2xl font-black font-heading text-foreground">
                     {formatBnNumber(item.count)}
                   </p>
-                  <p className="mt-1 text-[11px] text-muted-foreground line-clamp-1">
+                  <p className="mt-1 text-[13px] text-muted-foreground line-clamp-1">
                     {meta?.short ? `শ্রেণি: ${meta.short}` : "যাচাইকৃত নথি"}
                   </p>
                 </div>
@@ -131,7 +130,7 @@ export function OverviewCategoryDistribution({
           </div>
         </div>
 
-        <div className="mt-4 border-t border-border pt-3 text-[11px] text-muted-foreground">
+        <div className="mt-4 border-t border-border pt-3 text-[13px] text-muted-foreground">
           প্রমাণের গ্রহণযোগ্যতা এবং দালিলিক প্রমাণের ভিত্তিতে প্রকাশনা নিশ্চিত করা হয়।
         </div>
       </div>

@@ -43,7 +43,7 @@ export function SectionHeader({
     >
       {/* Left Column: Badge & Title */}
       <div className="max-w-2xl">
-        <div className="inline-flex items-center gap-1.5 sm:gap-2 border border-primary/30 bg-primary/10 px-2.5 py-0.5 sm:px-3 sm:py-1 text-[11px] sm:text-xs font-bold tracking-wider text-primary">
+        <div className="inline-flex items-center gap-1.5 sm:gap-2 border border-primary/30 bg-primary/10 px-2.5 py-0.5 sm:px-3 sm:py-1 text-[13px] sm:text-xs font-bold tracking-wider text-primary">
           {BadgeIcon && <BadgeIcon className="size-3 sm:size-3.5" />}
           <span>{badgeText}</span>
         </div>
@@ -66,7 +66,7 @@ export function SectionHeader({
             action.variant === "button" ? (
               <Link
                 href={action.href}
-                className="inline-flex items-center gap-2 border-2 border-foreground bg-primary px-4 py-2.5 sm:px-5 sm:py-3 text-xs sm:text-sm font-bold text-foreground shadow-[3px_3px_0_var(--foreground)] transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none whitespace-nowrap cursor-pointer"
+                className="inline-flex items-center gap-2 border-2 border-foreground bg-primary px-4 py-2.5 sm:px-5 sm:py-3 text-xs sm:text-sm font-bold text-primary-foreground shadow-hard transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none whitespace-nowrap cursor-pointer"
               >
                 <span>{action.label}</span>
                 <ActionIcon className="size-3.5 sm:size-4" />

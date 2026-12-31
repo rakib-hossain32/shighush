@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { submitAppeal } from "@/services";
-import { isApiError } from "@/services/_shared/api-error";
+import { userFacingError } from "@/services/_shared/api-error";
 
 /**
  * Appeal submission schema with validation
@@ -32,37 +32,41 @@ export async function submitAppealAction(input: AppealFormInput) {
     // Validate input
     const validated = appealSchema.parse(input);
 
-    // Submit to backend
-    const response = await submitAppeal<
-      typeof validated,
-      { id: string; caseId: string; status: string }
-    >(validated);
+    // contactEmail is sent explicitly so the backend stores it for the
+    // decision notification; it is never shown publicly.
+    const response = await submitAppeal({
+      caseId: validated.caseId.trim(),
+      reason: validated.reason,
+      description: validated.description,
+      contactEmail: validated.contactEmail?.trim() || undefined,
+    });
 
     return {
       success: true,
-      data: response.data,
-      message: response.message || "আপিল সফলভাবে জমা হয়েছে",
+      data: {
+        id: response.data.id,
+        caseId: response.data.caseId || validated.caseId,
+        status: response.data.status,
+        contactEmailStored: Boolean(validated.contactEmail?.trim()),
+      },
+      message: "আপিল সফলভাবে জমা হয়েছে",
     };
   } catch (error) {
     console.error("Appeal submission error:", error);
 
-    if (isApiError(error)) {
-      return {
-        success: false,
-        error: error.message || "আপিল জমা দিতে সমস্যা হয়েছে",
-      };
-    }
-
     if (error instanceof z.ZodError) {
       return {
         success: false,
-        error: error.errors[0]?.message || "ফর্মে ত্রুটি আছে",
+        error: error.issues[0]?.message || "ফর্মের তথ্য যাচাই করে আবার চেষ্টা করুন।",
       };
     }
 
     return {
       success: false,
-      error: "অপ্রত্যাশিত ত্রুটি ঘটেছে। অনুগ্রহ করে আবার চেষ্টা করুন।",
+      error: userFacingError(
+        error,
+        "আপিল জমা দেওয়া যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।",
+      ),
     };
   }
 }

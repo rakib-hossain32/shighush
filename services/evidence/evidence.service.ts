@@ -1,5 +1,7 @@
 import "server-only";
 import { apiRequest } from "@/services/_shared/server-api-client";
+import { parseDataRecord, parseListEnvelope } from "@/services/_shared/envelope";
+import { adaptEvidenceRecord } from "@/lib/api/adapters";
 import type {
   ApiListResponse,
   ApiSuccessResponse,
@@ -7,50 +9,73 @@ import type {
 } from "@/services/_shared/types";
 
 /**
- * Get evidence for a report
+ * Evidence access is never anonymous:
+ *  - staff calls carry the session JWT (`includeSession`),
+ *  - reporter uploads carry the one-time secret token in the
+ *    `X-Report-Token` header (never in the URL).
+ * All calls go through the shared server API client (timeout, typed
+ * errors, canonical base URL) — no direct browser-to-backend fetch.
  */
-export function getReportEvidence(reportId: string) {
-  return apiRequest<ApiListResponse<EvidenceRecord>>(
-    `reports/${reportId}/evidence`,
+
+export type EvidenceUploadAuth =
+  | { kind: "report-token"; token: string }
+  | { kind: "staff" };
+
+export async function getReportEvidence(
+  reportId: string,
+): Promise<ApiListResponse<EvidenceRecord>> {
+  const payload = await apiRequest<unknown>(
+    `reports/${encodeURIComponent(reportId)}/evidence`,
     {
-      tags: ["evidence", `report-evidence:${reportId}`],
-      revalidate: 60,
+      includeSession: true,
+      revalidate: false,
+      cache: "no-store",
+    },
+  );
+  const { items, meta } = parseListEnvelope(payload, ["evidence"]);
+  return {
+    success: true,
+    data: items
+      .map(adaptEvidenceRecord)
+      .filter((item): item is EvidenceRecord => item !== null),
+    meta,
+  };
+}
+
+export function uploadEvidence(
+  reportId: string,
+  file: File,
+  auth: EvidenceUploadAuth,
+) {
+  const formData = new FormData();
+  formData.append("file", file, file.name);
+  return apiRequest<ApiSuccessResponse<EvidenceRecord>>(
+    `reports/${encodeURIComponent(reportId)}/evidence`,
+    {
+      method: "POST",
+      body: formData,
+      revalidate: false,
+      // Uploads of up to 10 MB need a longer budget than a JSON read.
+      timeoutMs: 60_000,
+      ...(auth.kind === "staff"
+        ? { includeSession: true }
+        : { headers: { "X-Report-Token": auth.token } }),
     },
   );
 }
 
-/**
- * Upload evidence (Public)
- * Note: This uses FormData, so it's handled differently
- */
-export async function uploadEvidence(reportId: string, file: File) {
-  const formData = new FormData();
-  formData.append("file", file);
+export type EvidenceVerifyPayload = {
+  verified: boolean;
+  visibility?: "private" | "redacted_public";
+  note?: string;
+};
 
-  // Direct fetch for file upload
-  const API_URL =
-    process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api/v1";
-  const response = await fetch(`${API_URL}/reports/${reportId}/evidence`, {
-    method: "POST",
-    body: formData,
-  });
-
-  if (!response.ok) {
-    throw new Error("Failed to upload evidence");
-  }
-
-  return response.json();
-}
-
-/**
- * Verify evidence (Admin/Moderator only)
- */
-export function verifyEvidence<TPayload, TResult>(
+export async function verifyEvidence(
   evidenceId: string,
-  payload: TPayload,
-) {
-  return apiRequest<ApiSuccessResponse<TResult>>(
-    `evidence/${evidenceId}/verify`,
+  payload: EvidenceVerifyPayload,
+): Promise<ApiSuccessResponse<EvidenceRecord | null>> {
+  const response = await apiRequest<unknown>(
+    `evidence/${encodeURIComponent(evidenceId)}/verify`,
     {
       method: "PATCH",
       body: payload,
@@ -58,15 +83,19 @@ export function verifyEvidence<TPayload, TResult>(
       includeSession: true,
     },
   );
+  return {
+    success: true,
+    data: adaptEvidenceRecord(parseDataRecord(response)),
+  };
 }
 
-/**
- * Delete evidence (Admin only)
- */
 export function deleteEvidence(evidenceId: string) {
-  return apiRequest<ApiSuccessResponse<void>>(`evidence/${evidenceId}`, {
-    method: "DELETE",
-    revalidate: false,
-    includeSession: true,
-  });
+  return apiRequest<ApiSuccessResponse<void>>(
+    `evidence/${encodeURIComponent(evidenceId)}`,
+    {
+      method: "DELETE",
+      revalidate: false,
+      includeSession: true,
+    },
+  );
 }

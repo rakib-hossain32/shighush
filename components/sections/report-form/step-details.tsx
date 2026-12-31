@@ -10,7 +10,7 @@
  * tracking number is the single most useful thing a moderator can chase.
  */
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Controller } from "react-hook-form";
 import {
   BanknoteIcon,
@@ -105,10 +105,10 @@ function MoneyTypeChoice({
                 />
                 <span
                   className={cn(
-                    "flex h-11 items-center justify-center rounded-none border-2 px-2 text-center text-xs font-bold transition-all",
+                    "flex h-11 items-center justify-center border-2 px-2 text-center text-xs font-bold transition-all",
                     "peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring",
                     selected
-                      ? "border-foreground bg-primary text-primary-foreground shadow-[2px_2px_0_var(--foreground)]"
+                      ? "border-foreground bg-primary text-primary-foreground shadow-hard-sm"
                       : "border-border bg-background text-foreground hover:border-foreground",
                     invalid && !selected && "border-destructive/50",
                   )}
@@ -239,10 +239,10 @@ function MoneyFields({ required }: { required: boolean }) {
       {overcharge !== null && (
         <div
           aria-live="polite"
-          className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-none border-2 border-foreground bg-primary/10 px-3 py-2"
+          className="flex flex-wrap items-center gap-x-2 gap-y-1 border-2 border-foreground bg-primary/10 px-3 py-2"
         >
           <ReceiptIcon aria-hidden="true" className="size-3.5 shrink-0 text-primary" />
-          <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+          <span className="text-[13px] font-bold uppercase tracking-wider text-muted-foreground">
             সরকারি ফির অতিরিক্ত
           </span>
           <span className="text-sm font-extrabold tabular-nums text-foreground">
@@ -272,7 +272,7 @@ function DisclosureHeader({
   return (
     <CollapsibleTrigger className="flex w-full cursor-pointer items-start justify-between gap-3 p-3.5 text-left transition-colors hover:bg-muted/40">
       <span className="flex min-w-0 items-start gap-2.5">
-        <span className="grid size-7 shrink-0 place-items-center rounded-none border-2 border-border bg-background text-primary">
+        <span className="grid size-7 shrink-0 place-items-center border-2 border-border bg-background text-primary">
           <Icon aria-hidden="true" className="size-3.5" />
         </span>
         <span className="min-w-0">
@@ -280,7 +280,7 @@ function DisclosureHeader({
             {title}
           </span>
           {note && (
-            <span className="mt-0.5 block text-[11px] leading-relaxed text-muted-foreground">
+            <span className="mt-0.5 block text-[13px] leading-relaxed text-muted-foreground">
               {note}
             </span>
           )}
@@ -337,19 +337,15 @@ export function StepDetails() {
    * choosing চাওয়া/দেওয়া trips the schema's `superRefine`, and before this the error had
    * nowhere to appear.
    */
-  useEffect(() => {
-    if (hasMoneyError) setMoneyOpen(true);
-  }, [hasMoneyError]);
-
-  useEffect(() => {
-    if (hasServiceError) setServiceOpen(true);
-  }, [hasServiceError]);
+  // Derived, not synced by effect: an error inside a panel forces it open.
+  const moneyPanelOpen = moneyOpen || hasMoneyError;
+  const servicePanelOpen = serviceOpen || hasServiceError;
 
   return (
     <div className="space-y-6">
       {/* Scenario banner */}
-      <div className="flex items-start gap-3 rounded-none border-2 border-foreground bg-muted/20 p-3.5 shadow-[2px_2px_0_var(--foreground)] sm:p-4">
-        <span className="grid size-8 shrink-0 place-items-center rounded-none border-2 border-foreground bg-background text-primary">
+      <div className="flex items-start gap-3 border-2 border-foreground bg-muted/20 p-3.5 shadow-hard-sm sm:p-4">
+        <span className="grid size-8 shrink-0 place-items-center border-2 border-foreground bg-background text-primary">
           <InfoIcon aria-hidden="true" className="size-4" />
         </span>
         <div className="min-w-0 space-y-1 text-xs">
@@ -358,7 +354,7 @@ export function StepDetails() {
               {scenario ? scenario.title : "অতিরিক্ত তথ্য"}
             </span>
             <Badge
-              className="rounded-none border-foreground bg-background px-1.5 py-0 text-[9px] font-bold"
+              className="border-foreground bg-background px-1.5 py-0 text-xs font-bold"
               variant="outline"
             >
               {needsMoney ? "আর্থিক অভিযোগ" : "প্রশাসনিক / আচরণগত অভিযোগ"}
@@ -381,7 +377,7 @@ export function StepDetails() {
         <FormSection
           badge={
             <Badge
-              className="rounded-none border-primary/40 bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary"
+              className="border-primary/40 bg-primary/10 px-2 py-0.5 text-xs font-bold text-primary"
               variant="outline"
             >
               প্রয়োজনীয় তথ্য
@@ -395,14 +391,14 @@ export function StepDetails() {
         </FormSection>
       ) : (
         <Collapsible
-          className="rounded-none border-2 border-border bg-background"
+          className="border-2 border-border bg-background"
           onOpenChange={setMoneyOpen}
-          open={moneyOpen}
+          open={moneyPanelOpen}
         >
           <DisclosureHeader
             icon={BanknoteIcon}
             note="সাধারণত হয়রানি বা সেবা-বঞ্চনায় অর্থের তথ্য লাগে না — তবে থাকলে যোগ করুন"
-            open={moneyOpen}
+            open={moneyPanelOpen}
             title="এই ঘটনায় কি কোনো অর্থ বা ফির দাবি ছিল?"
           />
           <CollapsibleContent className="border-t-2 border-border p-4">
@@ -416,7 +412,7 @@ export function StepDetails() {
         <FormSection
           badge={
             <Badge
-              className="rounded-none border-foreground bg-background px-2 py-0.5 text-[10px] font-bold"
+              className="border-foreground bg-background px-2 py-0.5 text-xs font-bold"
               variant="outline"
             >
               সেবা-বঞ্চনা ট্র্যাক করতে সহায়ক
@@ -438,14 +434,14 @@ export function StepDetails() {
         </FormSection>
       ) : (
         <Collapsible
-          className="rounded-none border-2 border-border bg-background"
+          className="border-2 border-border bg-background"
           onOpenChange={setServiceOpen}
-          open={serviceOpen}
+          open={servicePanelOpen}
         >
           <DisclosureHeader
             icon={FileTextIcon}
             note="আবেদন বা চালান নম্বর থাকলে যাচাই অনেক দ্রুত হয়"
-            open={serviceOpen}
+            open={servicePanelOpen}
             title="সেবার নাম ও রেফারেন্স নম্বর"
           />
           <CollapsibleContent className="border-t-2 border-border p-4">
@@ -466,7 +462,7 @@ export function StepDetails() {
       <FormSection
         badge={
           <Badge
-            className="rounded-none border-border px-1.5 py-0 text-[9px] font-normal"
+            className="border-border px-1.5 py-0 text-xs font-normal"
             variant="outline"
           >
             পদবি যথেষ্ট (নাম ঐচ্ছিক)

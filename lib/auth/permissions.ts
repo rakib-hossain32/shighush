@@ -95,16 +95,28 @@ const ROUTE_CAPABILITY: Array<{ prefix: string; capability: Capability }> = [
   { prefix: "/admin/settings", capability: "settings:write" },
 ];
 
-/** The capability a path requires, or null when any authenticated staff member may view it. */
-export function capabilityForPath(pathname: string): Capability | null {
+/**
+ * The capability a path requires, "admin-only" for an unlisted /admin/*
+ * path, or null only for the dashboard root, which any authenticated
+ * staff member may view.
+ *
+ * Fail-closed: an unknown admin route must not silently become
+ * Moderator-accessible just because nobody added it to the table yet.
+ */
+export function capabilityForPath(
+  pathname: string,
+): Capability | "admin-only" | null {
+  if (pathname === "/admin" || pathname === "/admin/") return null;
   const match = ROUTE_CAPABILITY.filter(
     (entry) => pathname === entry.prefix || pathname.startsWith(`${entry.prefix}/`),
   ).sort((a, b) => b.prefix.length - a.prefix.length)[0];
 
-  return match?.capability ?? null;
+  return match?.capability ?? "admin-only";
 }
 
 export function canAccessPath(role: UserRole, pathname: string): boolean {
   const capability = capabilityForPath(pathname);
-  return capability === null || can(role, capability);
+  if (capability === null) return true;
+  if (capability === "admin-only") return role === "Admin";
+  return can(role, capability);
 }

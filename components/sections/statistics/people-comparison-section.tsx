@@ -3,7 +3,7 @@ import { ArrowUpRight, Scale, ShieldAlert, Users } from "lucide-react";
 
 export function PeopleComparisonSection() {
   return (
-    <div className="border-2 border-border bg-card shadow-[4px_4px_0_var(--foreground)]">
+    <div className="border-2 border-border bg-card shadow-hard">
       <div className="border-b-2 border-border p-5 sm:p-6 bg-card">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
@@ -11,7 +11,7 @@ export function PeopleComparisonSection() {
               <Users className="size-4" />
             </span>
             <div>
-              <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-primary">
+              <span className="font-mono text-xs font-bold uppercase tracking-wider text-primary">
                 PERSONNEL & INTEGRITY BENCHMARKS
               </span>
               <h3 className="text-xl font-extrabold font-heading text-foreground">
@@ -19,7 +19,7 @@ export function PeopleComparisonSection() {
               </h3>
             </div>
           </div>
-          <span className="border-2 border-amber-500/40 bg-amber-500/10 px-2.5 py-1  text-xs font-bold text-amber-700 dark:text-amber-400">
+          <span className="border-2 border-warning/40 bg-warning/10 px-2.5 py-1  text-xs font-bold text-warning dark:text-warning">
             কঠোর নিরপেক্ষতা নীতি
           </span>
         </div>
@@ -32,13 +32,13 @@ export function PeopleComparisonSection() {
               শিঘুষ কোনো ব্যক্তিশত্রুতা বা চরিত্রহননের মাধ্যম নয়। এখানে কাউকে একতরফাভাবে দোষী সাব্যস্ত করা হয় না।
             </p>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              পর্যাপ্ত প্রামাণ্য প্রমাণ এবং ডাবল-মডারেশন যাচাই ছাড়া কোনো সরকারি কর্মকর্তার নাম বা পদবি পাবলিক ডেটাবেজে তালিকাভুক্ত করা হয় না। অভিযুক্ত ব্যক্তির আত্মপক্ষ সমর্থন ও দাপ্তরিক প্রতিক্রিয়া উপস্থাপনের পূর্ণ সুযোগ নিশ্চিত করা হয়।
+              নাম প্রকাশের নীতিগত শর্ত পূরণ না হলে কোনো ব্যক্তির নাম এই প্ল্যাটফর্মে দেখানো হয় না। ভুল তথ্যের ক্ষেত্রে সংশোধনী ও আপিলের পথ খোলা আছে।
             </p>
 
             <div className="border-2 border-border bg-secondary/40 p-3.5 flex items-start gap-2.5 mt-4">
               <ShieldAlert className="size-4 text-primary shrink-0 mt-0.5" />
               <p className="text-xs text-muted-foreground leading-relaxed">
-                ব্যক্তির নাম প্রকাশের ক্ষেত্রে দুই স্তরের মানব পর্যালোচক এবং আইনি নির্দেশিকা প্রযোজ্য।
+                ব্যক্তির নাম শুধু নীতিগত অনুমোদনের পরই প্রকাশ করা হয়; অনুমোদন না থাকলে নাম গোপন থাকে।
               </p>
             </div>
           </div>
@@ -46,7 +46,7 @@ export function PeopleComparisonSection() {
           <div className="flex flex-col justify-center sm:items-end">
             <Link
               href="/methodology"
-              className="inline-flex items-center gap-1.5 border-2 border-foreground bg-background px-4 py-2 text-xs font-bold text-foreground shadow-[2px_2px_0_var(--foreground)] transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none cursor-pointer"
+              className="inline-flex items-center gap-1.5 border-2 border-foreground bg-background px-4 py-2 text-xs font-bold text-foreground shadow-hard-sm transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none cursor-pointer"
             >
               <Scale className="size-3.5 text-primary" />
               <span>পূর্ণ মেথডোলজি ও আপিল নীতি</span>

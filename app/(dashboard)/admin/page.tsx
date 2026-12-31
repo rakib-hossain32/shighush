@@ -5,7 +5,7 @@ import {
   getAuditLogs,
   getDashboardStats,
   getModerationQueue,
-  getStatistics,
+  getAdminStatistics,
   getUsers,
   type AuditLogEntry,
   type ModerationReport,
@@ -43,7 +43,7 @@ export default async function AdminOverviewPage() {
     auditRes,
   ] = await Promise.allSettled([
     getDashboardStats(),
-    getStatistics({ scope: "all" }),
+    getAdminStatistics(),
     getModerationQueue({
       limit: 6,
       status: ["submitted", "under_review", "needs_info"],

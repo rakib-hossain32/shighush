@@ -5,16 +5,24 @@
  * specification — when you read §6 of WEBSITE_DOCUMENTATION_BN.md, these tests
  * confirm "this is actually what we enforce".
  *
- * To run: add jest or vitest in Phase 2 backend setup.
+ * Run with `pnpm test` (vitest).
  */
 
+import { describe, expect, test } from "vitest";
 import { reportSubmitSchema } from "../schemas";
+
+function omit<T extends object>(obj: T, key: keyof T): Partial<T> {
+  const copy = { ...obj };
+  delete copy[key];
+  return copy;
+}
 
 describe("Report Submit Schema", () => {
   const validBase = {
+    title: "নামজারিতে অতিরিক্ত টাকা দাবি",
     institutionName: "উপজেলা ভূমি অফিস",
     category: "bribery" as const,
-    area: "shibchar",
+    area: "shibchar-municipality",
     incidentDate: "2024-01-15",
     incidentDatePrecision: "exact" as const,
     narrative: "একটি বিস্তারিত বিবরণ যা ন্যূনতম চল্লিশ অক্ষরের বেশি দীর্ঘ।",
@@ -38,15 +46,15 @@ describe("Report Submit Schema", () => {
     });
 
     test("rejects missing category", () => {
-      const data = { ...validBase };
-      delete (data as any).category;
+      const data = omit(validBase, "category");
       const result = reportSubmitSchema.safeParse(data);
       expect(result.success).toBe(false);
     });
 
-    test("rejects missing area", () => {
-      const data = { ...validBase };
-      delete (data as any).area;
+    test("rejects unknown area slug", () => {
+      // area defaults to "unknown" by design, so an unknown slug is the
+      // rejection case instead of a missing field.
+      const data = { ...validBase, area: "not-a-real-area" };
       const result = reportSubmitSchema.safeParse(data);
       expect(result.success).toBe(false);
     });
@@ -62,7 +70,7 @@ describe("Report Submit Schema", () => {
       const result = reportSubmitSchema.safeParse(data);
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.issues[0].message).toContain("৪০ অক্ষর");
+        expect(result.error.issues[0].message).toContain("৪০");
       }
     });
 
@@ -96,8 +104,7 @@ describe("Report Submit Schema", () => {
     });
 
     test("cannot pass with undefined checkboxes", () => {
-      const data = { ...validBase };
-      delete (data as any).truthAcknowledged;
+      const data = omit(validBase, "truthAcknowledged");
       const result = reportSubmitSchema.safeParse(data);
       expect(result.success).toBe(false);
     });
@@ -131,7 +138,7 @@ describe("Report Submit Schema", () => {
     });
 
     test("accepts all date precision values", () => {
-      const precisions = ["exact", "approximate", "month_only", "year_only"] as const;
+      const precisions = ["exact", "month", "year", "unknown"] as const;
       precisions.forEach((precision) => {
         const data = { ...validBase, incidentDatePrecision: precision };
         const result = reportSubmitSchema.safeParse(data);
