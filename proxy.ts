@@ -1,6 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-import { LOGIN_PATH, SESSION_COOKIE } from "@/lib/auth/constants";
+import {
+  isSessionRecoveryReason,
+  LOGIN_PATH,
+  safeReturnTo,
+  SESSION_COOKIE,
+} from "@/lib/auth/constants";
 import { verifyJwt } from "@/lib/auth/jwt";
 
 /**
@@ -32,11 +37,19 @@ export async function proxy(request: NextRequest) {
   const isLoginPage = pathname === LOGIN_PATH;
 
   if (isLoginPage) {
+    // Session recovery: the backend rejected this cookie (revoked /
+    // deactivated / expired) although its signature still verifies, and
+    // the DAL sent the user here to sign in again. Rendering the form
+    // is the only way out — bouncing back to /admin would trap them in
+    // a dashboard where every panel fails. Signing in replaces the
+    // dead cookie.
+    if (isSessionRecoveryReason(request.nextUrl.searchParams.get("reason"))) {
+      return NextResponse.next();
+    }
     // Already signed in: skip the form. `next` is honoured so an expired-session deep
     // link lands where the user was originally going.
     if (signedIn) {
-      const next = request.nextUrl.searchParams.get("next");
-      const destination = next && next.startsWith("/admin") ? next : "/admin";
+      const destination = safeReturnTo(request.nextUrl.searchParams.get("next"));
       return NextResponse.redirect(new URL(destination, request.url));
     }
     return NextResponse.next();

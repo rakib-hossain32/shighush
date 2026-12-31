@@ -1,5 +1,15 @@
 import Link from "next/link";
-import { Sparkles, User, ShieldAlert, Layers, CheckCheck, FolderOpen } from "lucide-react";
+import {
+  CheckCheck,
+  FolderOpen,
+  Hourglass,
+  ShieldAlert,
+  Sparkles,
+  User,
+  UserX,
+} from "lucide-react";
+
+import { Button } from "@/components/ui/button";
 import type { ModerationQueueInput } from "@/lib/domain/schemas";
 import type { UserRole } from "@/lib/domain/enums";
 
@@ -8,82 +18,85 @@ type AdminReportsQuickPresetsProps = {
   role: UserRole;
 };
 
+/**
+ * Quick presets as Button links (one control language, aria-current on
+ * the active one). For a Moderator "সব নথি" must say assignment=all —
+ * the bare URL defaults to mine, which made the label lie.
+ */
 export function AdminReportsQuickPresets({ filters, role }: AdminReportsQuickPresetsProps) {
+  const defaultAssignment = role === "Moderator" ? "mine" : "all";
+  const noStatus = filters.status.length === 0;
   const isDefaultAll =
     !filters.search &&
     !filters.flaggedOnly &&
     (!filters.view || filters.view === "all") &&
-    (!filters.assignment || filters.assignment === (role === "Moderator" ? "mine" : "all")) &&
-    filters.status.length === 0 &&
+    filters.assignment === "all" &&
+    noStatus &&
     filters.category.length === 0 &&
     filters.area.length === 0;
-
-  const isMine = filters.assignment === "mine";
-  const isUnassigned = filters.assignment === "unassigned";
-  const isFlaggedOnly = Boolean(filters.flaggedOnly);
-  const isActiveView = filters.view === "active";
-  const isCompletedView = filters.view === "completed";
 
   const presets = [
     {
       label: "সব নথি",
-      href: "/admin/reports",
+      href: "/admin/reports?assignment=all",
       icon: FolderOpen,
-      isActive: isDefaultAll,
+      isActive: isDefaultAll || (role !== "Moderator" && !filters.assignment && !filters.view && noStatus && !filters.search && !filters.flaggedOnly),
     },
     {
-      label: "আমার দায়িত্ব",
+      label: "আমার দায়িত্ব",
       href: "/admin/reports?assignment=mine",
       icon: User,
-      isActive: isMine,
+      isActive:
+        filters.assignment === "mine" ||
+        (!filters.assignment && defaultAssignment === "mine" && !filters.view && noStatus),
     },
     {
-      label: "দায়িত্বহীন কিউ",
+      label: "দায়িত্বহীন কিউ",
       href: "/admin/reports?assignment=unassigned",
-      icon: Layers,
-      isActive: isUnassigned,
+      icon: UserX,
+      isActive: filters.assignment === "unassigned",
     },
     {
-      label: "গোপনীয়তা সতর্কতা (PII)",
+      label: "গোপনীয়তা সতর্কতা (PII)",
       href: "/admin/reports?flaggedOnly=1",
       icon: ShieldAlert,
-      isActive: isFlaggedOnly,
+      isActive: Boolean(filters.flaggedOnly),
     },
     {
       label: "চলমান নথি",
       href: "/admin/reports?view=active",
-      icon: Layers,
-      isActive: isActiveView,
+      icon: Hourglass,
+      // Explicit status overrides view server-side; don't light the preset.
+      isActive: filters.view === "active" && noStatus,
     },
     {
       label: "সম্পন্ন ও প্রকাশিত",
       href: "/admin/reports?view=completed",
       icon: CheckCheck,
-      isActive: isCompletedView,
+      isActive: filters.view === "completed" && noStatus,
     },
   ];
 
   return (
-    <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
-      <span className="mr-1 flex shrink-0 items-center gap-1 text-xs font-bold text-muted-foreground">
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="flex shrink-0 items-center gap-1 text-xs font-bold text-muted-foreground">
         <Sparkles className="size-3.5 text-primary" />
         কুইক ফিল্টার:
       </span>
       {presets.map((preset) => {
         const Icon = preset.icon;
         return (
-          <Link
+          <Button
+            asChild
             key={preset.label}
-            href={preset.href}
-            className={`inline-flex shrink-0 items-center gap-1.5 border-2 px-3 py-1.5 text-xs font-bold transition-all ${
-              preset.isActive
-                ? "border-foreground bg-primary text-primary-foreground shadow-hard-sm"
-                : "border-border bg-card text-foreground hover:border-foreground hover:shadow-hard-sm hover:-translate-y-0.5"
-            }`}
+            size="sm"
+            variant={preset.isActive ? "default" : "outline"}
           >
-            <Icon className="size-3.5" />
-            <span>{preset.label}</span>
-          </Link>
+            <Link aria-current={preset.isActive ? "page" : undefined} href={preset.href}>
+              <Icon />
+              {preset.label}
+            </Link>
+          </Button>
         );
       })}
     </div>

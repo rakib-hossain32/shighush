@@ -33,10 +33,16 @@ const REASON_LABELS = {
 export function AppealFilters() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const status = (searchParams.get("status") ||
-    "all") as keyof typeof STATUS_LABELS;
-  const reason = (searchParams.get("reason") ||
-    "all") as keyof typeof REASON_LABELS;
+  // Invalid URL values fall back to "all" — never present a filter
+  // the backend did not apply.
+  const rawStatus = searchParams.get("status");
+  const status = (
+    rawStatus && rawStatus in STATUS_LABELS ? rawStatus : "all"
+  ) as keyof typeof STATUS_LABELS;
+  const rawReason = searchParams.get("reason");
+  const reason = (
+    rawReason && rawReason in REASON_LABELS ? rawReason : "all"
+  ) as keyof typeof REASON_LABELS;
   const search = searchParams.get("search") || "";
   const update = (key: "status" | "reason", value: string | null) => {
     const params = new URLSearchParams(searchParams.toString());
@@ -62,6 +68,7 @@ export function AppealFilters() {
           <input type="hidden" name="reason" value={reason} />
         )}
         <FilterSearch
+          key={search}
           className="min-w-0"
           defaultValue={search}
           label="Case ID বা আবেদনের বিবরণ দিয়ে খুঁজুন"
@@ -72,7 +79,7 @@ export function AppealFilters() {
             value={status}
             onValueChange={(value) => update("status", value)}
           >
-            <SelectTrigger className="min-w-40">
+            <SelectTrigger aria-label="আপিলের অবস্থা দিয়ে ফিল্টার" className="min-w-40">
               <Filter className="size-3.5 text-muted-foreground" />
               <SelectValue>
                 {STATUS_LABELS[status] || STATUS_LABELS.all}
@@ -94,7 +101,7 @@ export function AppealFilters() {
             value={reason}
             onValueChange={(value) => update("reason", value)}
           >
-            <SelectTrigger className="min-w-44">
+            <SelectTrigger aria-label="আপিলের কারণ দিয়ে ফিল্টার" className="min-w-44">
               <SelectValue>
                 {REASON_LABELS[reason] || REASON_LABELS.all}
               </SelectValue>

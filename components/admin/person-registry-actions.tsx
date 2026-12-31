@@ -126,19 +126,32 @@ export function PersonVisibilitySelect({
   const [current, setCurrent] = useState<NameVisibility>(value);
   const [pendingNext, setPendingNext] = useState<NameVisibility | null>(null);
   const [attested, setAttested] = useState(false);
+  const [publishError, setPublishError] = useState("");
 
   const apply = (next: NameVisibility) => {
     const previous = current;
     setCurrent(next);
+    setPublishError("");
     startTransition(async () => {
-      const result = await updatePersonVisibilityAction(personId, next);
+      // Public transition carries the dialog attestation to the
+      // backend (publishAttested:true); hiding needs none.
+      const result = await updatePersonVisibilityAction(
+        personId,
+        next,
+        next !== "hidden" ? attested : false,
+      );
       if (result.ok) {
         toast.success("প্রকাশের স্তর হালনাগাদ হয়েছে।");
         setPendingNext(null);
         setAttested(false);
       } else {
         setCurrent(previous);
-        toast.error(result.error ?? "স্তর বদলানো যায়নি।");
+        // Surface the backend reason (attestation / threshold) inline
+        // in the still-open dialog as well as by toast — a toast alone
+        // can hide behind the dialog overlay.
+        const message = result.error ?? "স্তর বদলানো যায়নি।";
+        setPublishError(message);
+        toast.error(message);
       }
     });
   };
@@ -175,6 +188,7 @@ export function PersonVisibilitySelect({
           if (!open) {
             setPendingNext(null);
             setAttested(false);
+            setPublishError("");
           }
         }}
         open={pendingNext !== null}
@@ -192,7 +206,10 @@ export function PersonVisibilitySelect({
             <Checkbox
               checked={attested}
               className="mt-1"
-              onChange={(event) => setAttested(event.target.checked)}
+              onChange={(event) => {
+                setAttested(event.target.checked);
+                setPublishError("");
+              }}
             />
             <span>
               আমি নিশ্চিত করছি: দুইজন মডারেটরের অনুমোদন আছে, প্রাসঙ্গিক প্রমাণ
@@ -200,12 +217,21 @@ export function PersonVisibilitySelect({
               পেয়েছেন।
             </span>
           </Label>
+          {publishError && (
+            <p
+              className="border-2 border-destructive bg-destructive/10 p-3 text-sm font-medium text-destructive"
+              role="alert"
+            >
+              {publishError}
+            </p>
+          )}
           <DialogFooter>
             <Button
               disabled={pending}
               onClick={() => {
                 setPendingNext(null);
                 setAttested(false);
+                setPublishError("");
               }}
               type="button"
               variant="outline"

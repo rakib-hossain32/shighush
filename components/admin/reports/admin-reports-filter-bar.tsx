@@ -42,7 +42,7 @@ import {
   REPORT_CATEGORY_META,
   REPORT_SORTS,
   REPORT_SORT_META,
-  REPORT_STATUSES,
+  QUEUE_REPORT_STATUSES,
   REPORT_STATUS_META,
   type ReportCategory,
   type ReportStatus,
@@ -96,6 +96,7 @@ export function AdminReportsFilterBar({ filters, total, role }: AdminReportsFilt
     setDraftCategory(filters.category);
     setDraftArea(filters.area);
     setDraftFlaggedOnly(Boolean(filters.flaggedOnly));
+    setDraftSort(filters.sort ?? "newest");
   };
 
   // Cancel (X / Escape / backdrop) must not apply: hidden inputs below carry
@@ -137,7 +138,7 @@ export function AdminReportsFilterBar({ filters, total, role }: AdminReportsFilt
   // Active filter items for display badges
   const activeLabels: Array<{ label: string; key: string }> = [];
 
-  if (filters.view && filters.view !== "all") {
+  if (filters.view && filters.view !== "all" && filters.status.length === 0) {
     const vOpt = VIEW_OPTIONS.find((opt) => opt.value === filters.view);
     if (vOpt) activeLabels.push({ label: `ভিউ: ${vOpt.label}`, key: "view" });
   }
@@ -167,7 +168,7 @@ export function AdminReportsFilterBar({ filters, total, role }: AdminReportsFilt
     activeLabels.push({ label: "গোপনীয়তা সতর্কতা (PII)", key: "flaggedOnly" });
   }
 
-  const activeCount = activeLabels.length;
+  const activeCount = activeLabels.length + (filters.search ? 1 : 0);
   const hasFilter = activeCount > 0 || Boolean(filters.search);
 
   return (
@@ -207,7 +208,7 @@ export function AdminReportsFilterBar({ filters, total, role }: AdminReportsFilt
           {/* Filter Modal Trigger Button */}
           <Button
             aria-expanded={open}
-
+            aria-haspopup="dialog"
             onClick={() => setOpen(true)}
             type="button"
             variant="outline"
@@ -215,14 +216,12 @@ export function AdminReportsFilterBar({ filters, total, role }: AdminReportsFilt
             <Filter className="size-3.5 text-primary" />
             <span>ফিল্টার</span>
             {activeCount > 0 ? (
-              <span className="grid size-5 place-items-center border border-foreground bg-primary text-xs font-black text-primary-foreground">
-                {activeCount}
-              </span>
+              <Badge className="tabular-nums">{formatBnNumber(activeCount)}</Badge>
             ) : null}
           </Button>
 
           {/* Results Count */}
-          <div className="hidden items-center gap-1.5 text-xs text-muted-foreground xl:flex">
+          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <FileText className="size-3.5 text-primary" />
             <span>
               মোট <strong className="text-foreground">{formatBnNumber(total)}</strong>টি নথি
@@ -259,10 +258,7 @@ export function AdminReportsFilterBar({ filters, total, role }: AdminReportsFilt
           </Select>
 
           {/* Submit Search Button */}
-          <Button
-            size="sm"
-            type="submit"
-          >
+          <Button type="submit">
             খুঁজুন
           </Button>
         </div>
@@ -368,7 +364,7 @@ export function AdminReportsFilterBar({ filters, total, role }: AdminReportsFilt
             <section className="space-y-2">
               <AdminSectionTitle description="নির্দিষ্ট অবস্থা অনুযায়ী নির্বাচন করুন" title="নথির অবস্থা" />
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                {REPORT_STATUSES.map((st) => (
+                {QUEUE_REPORT_STATUSES.map((st) => (
                   <CheckOption
                     checked={draftStatus.includes(st)}
                     key={st}
@@ -419,6 +415,10 @@ export function AdminReportsFilterBar({ filters, total, role }: AdminReportsFilt
               <RotateCcw className="size-3.5" />
               <span>রিসেট</span>
             </Button>
+            <span className="flex items-center gap-2">
+              <Button onClick={() => handleOpenChange(false)} type="button" variant="outline">
+                বাতিল
+              </Button>
             <Button
               onClick={submitFilters}
               type="button"
@@ -426,6 +426,7 @@ export function AdminReportsFilterBar({ filters, total, role }: AdminReportsFilt
               <Check className="size-4" />
               <span>ফিল্টার প্রয়োগ করুন</span>
             </Button>
+            </span>
           </DialogFooter>
         </DialogContent>
       </Dialog>

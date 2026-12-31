@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
+import { safeReturnTo } from "@/lib/auth/constants";
 import { createSession, destroySession } from "@/lib/auth/session";
 import { loginSchema } from "@/lib/domain/schemas";
 import { isApiError, userFacingError } from "@/services/_shared/api-error";
@@ -28,15 +29,6 @@ export type LoginState = {
   /** Preserved so the email input is not cleared on a failed attempt. */
   values?: { email: string };
 };
-
-/** Only same-site dashboard paths are accepted, so `?next=` cannot become an open redirect. */
-function safeReturnTo(raw: FormDataEntryValue | null): string {
-  const value = typeof raw === "string" ? raw : "";
-  // Reject protocol-relative (`//evil.com`) and non-dashboard targets.
-  if (!/^\/admin(?:[/?#]|$)/.test(value)) return "/admin";
-  if (value.includes("\\") || value.startsWith("/admin/login")) return "/admin";
-  return value;
-}
 
 export async function loginAction(
   _previous: LoginState,

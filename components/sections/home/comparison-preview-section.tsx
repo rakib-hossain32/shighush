@@ -63,6 +63,11 @@ export function ComparisonContent({
                   <span className="text-xl font-extrabold text-foreground">
                     {formatBnCurrency(statistics.totals.reportedAmountBdt)}
                   </span>
+                  {statistics.moneyScope?.label && (
+                    <span className="text-xs leading-relaxed text-muted-foreground">
+                      {statistics.moneyScope.label}
+                    </span>
+                  )}
                 </div>
 
                 <div className="col-span-2 flex flex-col gap-1 sm:col-span-1">

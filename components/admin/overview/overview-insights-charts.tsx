@@ -20,7 +20,10 @@ type OverviewInsightsProps = {
   byInstitution: Statistics["byInstitution"];
   byAccused: Statistics["byAccused"];
   byService: Statistics["byService"];
-  totalReports: number;
+  /** Population these distributions describe; null = unknown, no %. */
+  totalReports: number | null;
+  /** Accused-person aggregates are Admin-only; hide the panel otherwise. */
+  showAccused?: boolean;
 };
 
 export function OverviewInsightsCharts({
@@ -29,13 +32,16 @@ export function OverviewInsightsCharts({
   byAccused,
   byService,
   totalReports,
+  showAccused = true,
 }: OverviewInsightsProps) {
-  const safeTotal = totalReports > 0 ? totalReports : 1;
   const sortedAreas = [...(byArea || [])].sort((a, b) => b.count - a.count);
   const sortedInstitutions = [...(byInstitution || [])].sort((a, b) => b.count - a.count);
   const sortedAccused = [...(byAccused || [])].sort((a, b) => b.count - a.count);
   const sortedServices = [...(byService || [])].sort((a, b) => b.count - a.count);
-  const pct = (count: number) => Math.round((count / safeTotal) * 100);
+  const pct = (count: number) =>
+    totalReports !== null && totalReports > 0
+      ? Math.min(100, Math.round((count / totalReports) * 100))
+      : 0;
 
   return (
     <div className="space-y-6">
@@ -100,7 +106,10 @@ export function OverviewInsightsCharts({
       </div>
 
       {/* Row 2: Accused + Service */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div
+        className={`grid grid-cols-1 gap-6 ${showAccused ? "lg:grid-cols-2" : ""}`}
+      >
+        {showAccused && (
         <AdminPanel
           footnote="* নাগরিকদের প্রদত্ত তথ্যের ভিত্তিতে — চূড়ান্ত যাচাই নয়।"
           icon={UserSearch}
@@ -141,6 +150,7 @@ export function OverviewInsightsCharts({
             )}
           </div>
         </AdminPanel>
+        )}
 
         <AdminPanel
           footnote="* কোন ধরনের সেবা নিতে গিয়ে সবচেয়ে বেশি অনিয়মের শিকার হয়েছেন নাগরিকরা।"

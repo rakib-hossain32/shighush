@@ -1,37 +1,59 @@
+import type { ReactNode } from "react";
 import { AlertTriangleIcon, InboxIcon } from "lucide-react";
 
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { cn } from "@/lib/utils";
+
 /**
- * Honest per-section states for admin pages: one failing backend call
- * (e.g. a missing candidates endpoint) degrades its own section to a
- * Bengali error panel instead of crashing the whole page, and an empty
- * result is visibly different from a failure.
+ * Honest per-section states for admin pages — the one feedback language
+ * (shadcn Alert for errors, dashed panel for empty) instead of each page
+ * hand-building its own banner. A failing backend call degrades its own
+ * section to a Bengali error instead of crashing the page, and an empty
+ * result is visibly different from a failure. `action` carries the retry
+ * affordance so an error is never a dead end.
  */
 export function SectionError({
   title,
   message,
+  action,
 }: {
   title: string;
   message: string;
+  action?: ReactNode;
 }) {
   return (
-    <div
-      className="flex items-start gap-3 border-2 border-destructive/60 bg-destructive/5 p-4"
-      role="alert"
-    >
-      <AlertTriangleIcon className="mt-0.5 size-5 shrink-0 text-destructive" />
-      <div>
-        <p className="text-sm font-bold text-foreground">{title}</p>
-        <p className="mt-1 text-xs leading-6 text-muted-foreground">{message}</p>
-      </div>
-    </div>
+    <Alert variant="destructive">
+      <AlertTriangleIcon />
+      <AlertTitle>{title}</AlertTitle>
+      <AlertDescription>
+        <p>{message}</p>
+        {action && <div className="mt-3">{action}</div>}
+      </AlertDescription>
+    </Alert>
   );
 }
 
-export function SectionEmpty({ message }: { message: string }) {
+export function SectionEmpty({
+  message,
+  action,
+  className,
+}: {
+  message: string;
+  action?: ReactNode;
+  className?: string;
+}) {
   return (
-    <div className="flex items-start gap-3 border border-dashed border-border p-4">
+    <div
+      className={cn(
+        "flex items-start gap-3 border-2 border-dashed border-foreground bg-muted/40 p-4",
+        className,
+      )}
+    >
       <InboxIcon className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
-      <p className="text-xs leading-6 text-muted-foreground">{message}</p>
+      <div>
+        <p className="text-xs leading-6 text-muted-foreground">{message}</p>
+        {action && <div className="mt-3">{action}</div>}
+      </div>
     </div>
   );
 }

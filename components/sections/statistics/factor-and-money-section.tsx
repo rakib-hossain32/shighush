@@ -112,7 +112,8 @@ export function FactorAndMoneySection({
               রিপোর্টে বর্ণিত অর্থের পরিমাণ
             </PanelHeading>
             <MutedText size="small" className="mt-1">
-              অভিযোগকারীর বক্তব্যে উল্লিখিত দাবিকৃত বা অতিরিক্ত খরচের হিসাব।
+              {statistics.moneyScope?.label ??
+                "অভিযোগকারীর বক্তব্যে উল্লিখিত দাবিকৃত বা অতিরিক্ত খরচের হিসাব।"}
             </MutedText>
           </PanelHeader>
 

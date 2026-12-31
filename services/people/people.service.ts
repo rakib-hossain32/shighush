@@ -143,8 +143,9 @@ export type PublicPeopleListParams = {
 
 export async function getPersonCandidates(params: {
   search?: string;
+  page?: number;
   limit?: number;
-} = {}): Promise<{ data: PersonCandidate[] }> {
+} = {}): Promise<ApiListResponse<PersonCandidate>> {
   const payload = await apiRequest<unknown>("people/candidates", {
     query: params,
     includeSession: true,
@@ -152,12 +153,47 @@ export async function getPersonCandidates(params: {
     revalidate: false,
     cache: "no-store",
   });
-  const { items } = parseListEnvelope(payload, ["candidates", "people"]);
+  const { items, meta } = parseListEnvelope(payload, ["candidates", "people"]);
   return {
+    success: true,
     data: items
       .map(adaptPersonCandidate)
       .filter((item): item is PersonCandidate => item !== null),
+    meta,
   };
+}
+
+/** Merge a candidate name variant into an existing person record. */
+export async function linkPersonCandidate(payload: {
+  name: string;
+  designation?: string;
+  personId: string;
+}): Promise<{ linkedReports: number; personName?: string }> {
+  const response = await apiRequest<unknown>("people/candidates/link", {
+    method: "POST",
+    body: payload,
+    revalidate: false,
+    includeSession: true,
+  });
+  const record = parseDataRecord(response) ?? {};
+  return {
+    linkedReports:
+      typeof record.linkedReports === "number" ? record.linkedReports : 0,
+    personName: pickString(record, "personName"),
+  };
+}
+
+/** Dismiss a junk candidate name so it leaves the queue permanently. */
+export async function dismissPersonCandidate(payload: {
+  name: string;
+  designation?: string;
+}): Promise<void> {
+  await apiRequest<unknown>("people/candidates/dismiss", {
+    method: "POST",
+    body: payload,
+    revalidate: false,
+    includeSession: true,
+  });
 }
 
 export async function getPersonBySlug(
@@ -247,12 +283,22 @@ export async function createPerson(
 export async function updatePersonVisibility(
   personId: string,
   nameVisibility: NameVisibility,
+  options: { publishAttested?: boolean } = {},
 ): Promise<ApiSuccessResponse<PublicPerson>> {
   const response = await apiRequest<unknown>(
     `people/${encodeURIComponent(personId)}/visibility`,
     {
       method: "PATCH",
-      body: { nameVisibility, visibility: nameVisibility },
+      // Backend enforces attestation for public transitions
+      // (PERSON_PUBLISH_ATTESTATION_REQUIRED) — the dialog checkbox
+      // must reach the wire, not stop at the UI.
+      body: {
+        nameVisibility,
+        visibility: nameVisibility,
+        ...(nameVisibility !== "hidden"
+          ? { publishAttested: options.publishAttested === true }
+          : {}),
+      },
       revalidate: false,
       includeSession: true,
     },

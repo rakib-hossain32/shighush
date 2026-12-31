@@ -17,9 +17,9 @@ import {
   MAX_PAGE_SIZE,
   MODERATION_STATUSES,
   MONEY_TYPES,
+  QUEUE_REPORT_STATUSES,
   REPORT_CATEGORIES,
   REPORT_SORTS,
-  REPORT_STATUSES,
   VERIFICATION_LEVELS,
 } from "@/lib/domain/enums";
 import { AREAS, normalizeAreaSlug } from "@/lib/domain/geo";
@@ -249,8 +249,14 @@ export const moderationDecisionSchema = z
     expectedUpdatedAt: z.string().datetime().optional(),
     /** What was redacted and why — becomes part of the audit trail. */
     redactionNotes: z.string().trim().max(2000).optional(),
-    /** Internal note, never public. */
+    /** Internal note, never public, never sent to the reporter. */
     moderatorNote: z.string().trim().max(2000).optional(),
+    /**
+     * Reporter-facing message recorded in the secret-token inbox /
+     * tracking page. Required for request_info/reject/remove (backend
+     * enforces the same); distinct from the internal moderatorNote.
+     */
+    reporterMessage: z.string().trim().min(1).max(3000).optional(),
     /** Moderator attests the public text carries no personal data. */
     piiAttested: z.boolean().optional(),
     /** Admin-only PII override justification (backend enforces role). */
@@ -296,6 +302,24 @@ export const moderationDecisionSchema = z
         code: z.ZodIssueCode.custom,
         path: ["moderatorNote"],
         message: "কারণ না লিখে প্রত্যাখ্যান বা অপসারণ করা যাবে না",
+      });
+    }
+    // The reporter must learn what is needed / why: a reporter-facing
+    // message is mandatory for these three decisions, exactly as the
+    // backend requires. The internal note is not a substitute.
+    if (
+      (value.decision === "request_info" ||
+        value.decision === "reject" ||
+        value.decision === "remove") &&
+      !value.reporterMessage
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["reporterMessage"],
+        message:
+          value.decision === "request_info"
+            ? "অভিযোগকারীর কাছে কোন তথ্য চাইছেন তা লিখুন — এই বার্তা তার গোপন ইনবক্সে যাবে"
+            : "সিদ্ধান্তের কারণ অভিযোগকারীকে লিখুন — এই বার্তা তার ট্র্যাকিং পেজে দেখা যাবে",
       });
     }
   });
@@ -384,7 +408,9 @@ export const moderationQueueSchema = z.object({
   view: z.enum(["all", "active", "completed"]).optional().catch(undefined),
   assignment: z.enum(["all", "mine", "unassigned"]).optional().catch(undefined),
   search: z.string().trim().max(120).optional().catch(undefined),
-  status: multi(REPORT_STATUSES as unknown as [string, ...string[]]),
+  // QUEUE_*, not REPORT_*: `draft` must never reach the backend, which
+  // drops unknown statuses and would return the unfiltered queue.
+  status: multi(QUEUE_REPORT_STATUSES as unknown as [string, ...string[]]),
   category: multi(REPORT_CATEGORIES as unknown as [string, ...string[]]),
   area: areaFilter,
   /** Only rows whose narrative tripped the PII detector. */

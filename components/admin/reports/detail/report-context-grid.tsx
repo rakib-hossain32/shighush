@@ -33,7 +33,7 @@ export function ReportContextGrid({ report }: { report: ModerationReport }) {
     <DetailCard description="দপ্তরের তথ্য, ঘটনার সময়কাল, আর্থিক দাবি ও জড়িত ব্যক্তিদের বিবরণ" title="নথির বিশদ তথ্য (Incident & Institutional Context)">
 
       {/* Grid of Context Blocks */}
-      <div className="grid gap-px bg-border sm:grid-cols-2">
+      <div className="grid gap-px bg-border @xl:grid-cols-2">
         {/* Block 1: Institution & Office */}
         <ContextBlock
           icon={<Building2 className="size-4 text-primary" />}
@@ -131,13 +131,13 @@ export function ReportContextGrid({ report }: { report: ModerationReport }) {
         {/* Block 4: Accused Individuals (§7 Privacy Safeguard) */}
         <ContextBlock
           icon={<UserX className="size-4 text-primary" />}
-          title="অভিযুক্ত ব্যক্তি(গণ)"
+          title="অভিযুক্ত ব্যক্তি(গণ) · অভ্যন্তরীণ"
         >
           {report.accused && report.accused.length > 0 ? (
             <ul className="space-y-2.5">
               {report.accused.map((person, index) => (
                 <li
-                  className="border border-border bg-background p-2.5 text-xs"
+                  className="border border-border border-l-4 border-l-destructive bg-background p-2.5 text-xs"
                   key={`accused-${index}`}
                 >
                   <div className="font-bold text-foreground">

@@ -9,6 +9,7 @@ import { moderationDecisionSchema } from "@/lib/domain/schemas";
 import type { Capability } from "@/lib/auth/permissions";
 import {
   updateReportStatus,
+  sendReporterMessage,
   assignReport,
   redactReport,
   getModerationReport,
@@ -60,6 +61,9 @@ export async function submitModerationDecision(
       : undefined,
     moderatorNote: formData.get("moderatorNote")
       ? String(formData.get("moderatorNote"))
+      : undefined,
+    reporterMessage: formData.get("reporterMessage")
+      ? String(formData.get("reporterMessage"))
       : undefined,
     piiAttested: formData.get("piiAttested") === "on",
     piiOverrideReason:
@@ -117,6 +121,7 @@ export async function submitModerationDecision(
       publicSummary: parsed.data.publicSummary,
       redactionNotes: parsed.data.redactionNotes,
       moderatorNote: parsed.data.moderatorNote,
+      reporterMessage: parsed.data.reporterMessage,
       piiAttested: parsed.data.piiAttested === true,
       piiOverrideReason: parsed.data.piiOverrideReason,
       institutionId: parsed.data.institutionId,
@@ -139,6 +144,56 @@ export async function submitModerationDecision(
   revalidateTag("reports", { expire: 0 });
   revalidateTag(`report:${parsed.data.reportId}`, { expire: 0 });
   redirect(`/admin/reports?notice=${parsed.data.decision}`);
+}
+
+const reporterMessageSchema = z.object({
+  reportId: z.string().trim().min(1).max(128),
+  body: z
+    .string()
+    .trim()
+    .min(1, "অভিযোগকারীকে পাঠানোর বার্তা লিখুন")
+    .max(3000, "বার্তাটি ৩০০০ অক্ষরের মধ্যে রাখুন"),
+});
+
+/**
+ * Standalone staff → reporter message. Honours the reporter's inbox
+ * opt-out here as well as in the UI and backend: when the anonymous
+ * inbox is off, general contact is refused — only a decision message
+ * (needs_info/reject/remove) may still be recorded with the decision.
+ */
+export async function sendReporterMessageAction(input: {
+  reportId: string;
+  body: string;
+}): Promise<ModerationState> {
+  const parsed = reporterMessageSchema.safeParse(input);
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "তথ্য যাচাই করে আবার চেষ্টা করুন।" };
+  }
+  try {
+    const session = await assertCapability("report:review");
+    const current = await getModerationReport(parsed.data.reportId);
+    if (!current?.data) return { error: "নথিটি পাওয়া যায়নি।" };
+    if (session.role !== "Admin" && current.data.assignedTo?.id !== session.userId) {
+      return { error: "এই নথির দায়িত্ব আপনার কাছে নেই।" };
+    }
+    if (!current.data.enableAnonymousInbox) {
+      return {
+        error:
+          "অভিযোগকারী গোপন ইনবক্স বন্ধ রেখেছেন, তাই সাধারণ বার্তা পাঠানো যাবে না। তথ্য চাওয়া বা সিদ্ধান্তের বার্তা সিদ্ধান্ত ফর্ম থেকে পাঠান।",
+      };
+    }
+    await sendReporterMessage(parsed.data.reportId, parsed.data.body);
+  } catch (err: unknown) {
+    console.error("sendReporterMessageAction error:", err);
+    return {
+      error:
+        err instanceof Error && err.message.startsWith("FORBIDDEN")
+          ? "বার্তা পাঠানোর অনুমতি আপনার নেই।"
+          : userFacingError(err, "বার্তা পাঠানো যায়নি। আবার চেষ্টা করুন।"),
+    };
+  }
+  revalidatePath(`/admin/reports/${parsed.data.reportId}`);
+  return { ok: true };
 }
 
 /** Only an admin may choose or clear a report's assigned moderator. */
@@ -177,7 +232,7 @@ export async function redactReportAction(
   const parsed = z
     .object({
       reportId: z.string().trim().min(1).max(128),
-      narrative: z.string().trim().min(20, "রিডাক্ট করা বিবরণ অন্তত ২০ অক্ষরে লিখুন").max(10000),
+      narrative: z.string().trim().min(20, "রিডাক্ট করা বিবরণ অন্তত ২০ অক্ষরে লিখুন").max(20000),
       redactionNotes: z.string().trim().max(2000).optional(),
     })
     .safeParse({ reportId, narrative, redactionNotes });
@@ -190,6 +245,15 @@ export async function redactReportAction(
     if (!current?.data) return { error: "নথিটি পাওয়া যায়নি।" };
     if (session.role !== "Admin" && current.data.assignedTo?.id !== session.userId) {
       return { error: "এই নথির দায়িত্ব আপনার কাছে নেই।" };
+    }
+    // The raw submission must never be saved back as its own
+    // "redaction" — that would re-publish unredacted text on a live
+    // report. A real redaction differs from the raw narrative.
+    if (parsed.data.narrative === current.data.rawNarrative.trim()) {
+      return {
+        error:
+          "মূল বিবরণ হুবহু রিডাকশন হিসেবে সংরক্ষণ করা যাবে না। নাম, ফোন, এনআইডি ইত্যাদি সরিয়ে সম্পাদিত সংস্করণ লিখুন।",
+      };
     }
     await redactReport(parsed.data.reportId, {
       narrative: parsed.data.narrative,
@@ -323,23 +387,34 @@ export async function setInstitutionResponseVisibilityAction(input: {
   return { ok: true };
 }
 
+/**
+ * Evidence verification and publication are separate decisions:
+ * `verified` records that staff checked the file; `visibility`
+ * controls whether a metadata-stripped copy may be public. Verifying
+ * never publishes, hiding never un-verifies, and un-verifying forces
+ * the file private again (backend removes the public derivative).
+ */
 export async function verifyEvidenceAction(
   reportId: string,
   evidenceId: string,
-  visibility: "private" | "redacted_public",
+  change: { verified: boolean; visibility: "private" | "redacted_public" },
 ): Promise<ModerationState> {
   const parsed = z
     .object({
       reportId: z.string().trim().min(1).max(128),
       evidenceId: z.string().trim().min(1).max(128),
+      verified: z.boolean(),
       visibility: z.enum(["private", "redacted_public"]),
     })
-    .safeParse({ reportId, evidenceId, visibility });
+    .refine((value) => value.verified || value.visibility === "private", {
+      message: "যাচাই ছাড়া প্রমাণ প্রকাশযোগ্য করা যাবে না।",
+    })
+    .safeParse({ reportId, evidenceId, ...change });
   if (!parsed.success) return { error: "অনুরোধটি সঠিক নয়।" };
   try {
     await assertCapability("report:review");
     await verifyEvidence(parsed.data.evidenceId, {
-      verified: true,
+      verified: parsed.data.verified,
       visibility: parsed.data.visibility,
     });
   } catch (err: unknown) {

@@ -37,6 +37,7 @@ import type {
   PersonCandidate,
   ModerationReport,
   PublicReport,
+  ReporterMessage,
   ReportTimelineEntry,
   StaffUser,
 } from "@/services/_shared/types";
@@ -126,6 +127,7 @@ function adaptEvidenceSummary(value: unknown): EvidenceSummary | null {
     title: pickString(item, "title", "caption") ?? "সংযুক্ত প্রমাণ",
     detail: pickString(item, "detail", "description"),
     visibility: "redacted_public",
+    verified: item.verified === true ? true : undefined,
     // Only same-site or https paths; never a javascript:/data: URL.
     publicPath:
       publicPath && (publicPath.startsWith("/") || publicPath.startsWith("https://"))
@@ -398,21 +400,42 @@ function adaptStaffEvidence(value: unknown): EvidenceSummary | null {
     EVIDENCE_VISIBILITIES,
     "private",
   );
-  const reviewPath = pickString(item, "reviewPath", "url", "fileUrl");
+  const reviewPath = pickString(
+    item,
+    "reviewPath",
+    "downloadPath",
+    "url",
+    "fileUrl",
+  );
   const publicPath = pickString(item, "publicPath");
   const safePath = (path?: string) =>
     path && (path.startsWith("/") || path.startsWith("https://"))
       ? path
       : undefined;
+  const fileSize = toFiniteNumber(item.fileSize ?? item.sizeBytes, Number.NaN);
   return {
     id,
     type: pickEnum<EvidenceType>(item.type, EVIDENCE_TYPES, "document"),
     title:
       pickString(item, "title", "caption", "originalFilename", "originalName") ??
       "সংযুক্ত প্রমাণ",
-    detail: pickString(item, "detail", "description"),
+    detail:
+      pickString(item, "detail", "description") ??
+      (Number.isFinite(fileSize) && fileSize > 0
+        ? `${Math.ceil(fileSize / 1024)} KB`
+        : undefined),
     visibility,
-    publicPath: visibility === "redacted_public" ? safePath(publicPath ?? reviewPath) : undefined,
+    // Verification and visibility are separate facts; keep both.
+    verified: typeof item.verified === "boolean" ? item.verified : undefined,
+    hasRedactedCopy:
+      typeof item.hasRedactedCopy === "boolean"
+        ? item.hasRedactedCopy
+        : undefined,
+    mimeType: pickString(item, "mimeType", "mimetype", "contentType"),
+    // A public path is only real when the backend sent one (it does so
+    // only when a metadata-stripped derivative exists) — never fall
+    // back to the staff review path and call it public.
+    publicPath: visibility === "redacted_public" ? safePath(publicPath) : undefined,
     reviewPath: safePath(reviewPath),
     metadataRemovedAt: toIsoString(item.metadataRemovedAt) || undefined,
   };
@@ -428,21 +451,61 @@ export function adaptEvidenceRecord(value: unknown): EvidenceRecord | null {
     originalName:
       pickString(item, "originalName", "originalFilename", "filename") ?? "",
     mimeType: pickString(item, "mimeType", "mimetype", "contentType") ?? "",
-    sizeBytes: toNonNegativeInt(item.sizeBytes ?? item.size),
+    sizeBytes: toNonNegativeInt(item.sizeBytes ?? item.fileSize ?? item.size),
     sha256: pickString(item, "sha256", "hash") ?? "",
     virusScan: pickEnum(item.virusScan, ["pending", "clean", "infected"] as const, "pending"),
     reviewedAt: toIsoString(item.reviewedAt ?? item.verifiedAt) || undefined,
   };
 }
 
+/** Reporter-facing thread for staff; internal notes never enter here. */
+function adaptReporterMessages(value: unknown): ReporterMessage[] {
+  return asArray(value)
+    .map((entry, index): ReporterMessage | null => {
+      const item = asRecord(entry);
+      if (!item) return null;
+      const body = pickString(item, "body", "message", "text");
+      if (!body?.trim()) return null;
+      return {
+        id: pickString(item, "id", "_id") ?? `msg-${index}`,
+        from: item.from === "reporter" ? "reporter" : "moderator",
+        body,
+        kind: pickString(item, "kind") ?? "moderator_message",
+        at: toIsoString(item.at ?? item.createdAt),
+      };
+    })
+    .filter((item): item is ReporterMessage => item !== null)
+    .sort((a, b) => a.at.localeCompare(b.at));
+}
+
 export function adaptModerationReport(value: unknown): ModerationReport {
   const report: UnknownRecord = asRecord(value) ?? {};
   const base = adaptPublicReport(report);
   const assigned = asRecord(report.assignedTo);
+  const rawNarrative =
+    pickString(report, "rawNarrative", "narrative") ?? "";
+  const currentNarrative = pickString(report, "narrative");
+  // A saved redaction is a current narrative that differs from the raw
+  // submission. When they are identical nothing has been redacted yet,
+  // so editors get undefined (blank) instead of raw text as a prefill.
+  const redactedNarrative =
+    currentNarrative && currentNarrative.trim() !== rawNarrative.trim()
+      ? currentNarrative
+      : undefined;
   return {
     ...base,
     // Staff surface only — this adapter must never feed a public page.
-    rawNarrative: pickString(report, "rawNarrative", "narrative") ?? "",
+    // The decision form's public narrative starts from the saved
+    // redaction when one exists; the public adapter's withholding of
+    // unpublished narrative is overridden only with that redacted text.
+    narrative: redactedNarrative ?? base.narrative,
+    rawNarrative,
+    redactedNarrative,
+    // Fail-closed: absent flag means no general staff contact.
+    enableAnonymousInbox: report.enableAnonymousInbox === true,
+    reporterMessages: adaptReporterMessages(
+      report.reporterMessages ?? report.messages,
+    ),
     piiFindings: asArray(report.piiFindings).filter(
       (item): item is string => typeof item === "string",
     ),
@@ -492,6 +555,9 @@ export function adaptModerationReport(value: unknown): ModerationReport {
       })
       .filter((item): item is NonNullable<typeof item> => item !== null),
     redactionNotes: pickString(report, "redactionNotes"),
+    // The internal block always carries piiFindings (possibly []); the
+    // public block never does. That presence is the visibility signal.
+    internalVisible: Array.isArray(report.piiFindings),
     submittedAt: toIsoString(report.submittedAt ?? report.createdAt),
     assignedTo:
       assigned && pickString(assigned, "id", "_id")
@@ -676,6 +742,21 @@ export function adaptAppeal(value: unknown): Appeal {
     contactEmail: pickString(appeal, "contactEmail", "email"),
     resolution: pickString(appeal, "resolution"),
     reportAction: pickOptionalEnum(appeal.reportAction, ["remove", "redact_review", "none"] as const),
+    // Thread the backend suggestion + current report status through:
+    // dropping them made the form invent a (more destructive) default.
+    suggestedReportAction: pickOptionalEnum(appeal.suggestedReportAction, ["remove", "redact_review", "none"] as const),
+    reportStatus:
+      pickString(appeal, "reportStatus") ?? pickString(reportRecord, "status"),
+    canRemoveReport:
+      typeof appeal.canRemoveReport === "boolean"
+        ? appeal.canRemoveReport
+        : undefined,
+    reportActionOptions: Array.isArray(appeal.reportActionOptions)
+      ? appeal.reportActionOptions.filter(
+          (option): option is "remove" | "redact_review" | "none" =>
+            option === "remove" || option === "redact_review" || option === "none",
+        )
+      : undefined,
   };
 }
 
@@ -708,6 +789,17 @@ export function adaptFlag(value: unknown): Flag {
     raisedAt: toIsoString(flag.raisedAt ?? flag.createdAt),
     reportAction: pickOptionalEnum(flag.reportAction, ["remove", "redact_review", "none"] as const),
     reviewNotes: pickString(flag, "reviewNotes", "resolution"),
+    suggestedReportAction: pickOptionalEnum(flag.suggestedReportAction, ["remove", "redact_review", "none"] as const),
+    reportStatus:
+      pickString(flag, "reportStatus") ?? pickString(reportRecord, "status"),
+    canRemoveReport:
+      typeof flag.canRemoveReport === "boolean" ? flag.canRemoveReport : undefined,
+    reportActionOptions: Array.isArray(flag.reportActionOptions)
+      ? flag.reportActionOptions.filter(
+          (option): option is "remove" | "redact_review" | "none" =>
+            option === "remove" || option === "redact_review" || option === "none",
+        )
+      : undefined,
   };
 }
 
@@ -734,14 +826,30 @@ export function adaptAuditLog(value: unknown): AuditLogEntry {
       name: pickString(actorRecord, "name") ?? "সিস্টেম",
       role: (actorRecord?.role === "Admin" ? "Admin" : "Moderator") as UserRole,
     },
-    action: pickString(log, "action") ?? "",
+    // Canonical colon slug: the backend sends the dotted display slug in
+    // `action` and the stored slug in `rawAction`; labels/filters are
+    // keyed by the stored slug, so prefer it (dotted kept as fallback).
+    action: pickString(log, "rawAction", "action") ?? "",
     target: {
       type: pickEnum(
         log.targetType ?? targetRecord?.type,
-        ["report", "institution", "person", "user", "appeal", "flag"] as const,
+        [
+          "report",
+          "institution",
+          "person",
+          "user",
+          "appeal",
+          "flag",
+          "evidence",
+          "institution_response",
+        ] as const,
         "report",
       ),
       id: pickString(log, "targetId") ?? pickString(targetRecord, "id") ?? "",
+      label: pickString(targetRecord, "label"),
+      caseId: pickString(targetRecord, "caseId"),
+      reportId: pickString(targetRecord, "reportId"),
+      slug: pickString(targetRecord, "slug"),
     },
     summary: pickString(log, "summary", "details") ?? "",
     at: toIsoString(log.at ?? log.createdAt ?? log.timestamp),

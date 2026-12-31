@@ -145,6 +145,23 @@ export const REPORT_STATUS_META = {
   archived: { label: "সংরক্ষিত", short: "সংরক্ষিত", tone: "neutral" },
 } satisfies Meta<ReportStatus>;
 
+/**
+ * Statuses the moderation queue may filter by. `draft` is deliberately
+ * absent: no backend lifecycle state produces it, and the backend drops
+ * unknown status values — offering it returned the whole queue labelled
+ * as drafts. Never add a value here the backend does not honour.
+ */
+export const QUEUE_REPORT_STATUSES = [
+  "submitted",
+  "needs_info",
+  "under_review",
+  "published",
+  "resolved",
+  "rejected",
+  "removed",
+  "archived",
+] as const satisfies readonly ReportStatus[];
+
 /** Statuses a visitor may ever see. Anything else is staff-only. */
 export const PUBLIC_REPORT_STATUSES = [
   "published",
@@ -396,7 +413,7 @@ export const APPEAL_STATUSES = [
 export type AppealStatus = (typeof APPEAL_STATUSES)[number];
 
 export const APPEAL_STATUS_META = {
-  received: { label: "গৃহীত", short: "গৃহীত", tone: "info" },
+  received: { label: "নতুন আবেদন", short: "নতুন", tone: "info" },
   in_review: { label: "রিভিউ চলছে", short: "রিভিউ", tone: "warning" },
   upheld: { label: "আপিল গৃহীত হয়েছে", short: "গৃহীত", tone: "success" },
   rejected: { label: "আপিল খারিজ", short: "খারিজ", tone: "danger" },

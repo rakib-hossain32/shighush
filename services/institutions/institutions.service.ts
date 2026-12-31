@@ -218,20 +218,56 @@ export async function getInstitutionBySlug(
  */
 export async function getInstitutionCandidates(params: {
   search?: string;
+  page?: number;
   limit?: number;
-} = {}): Promise<{ data: InstitutionCandidate[] }> {
+} = {}): Promise<ApiListResponse<InstitutionCandidate>> {
   const payload = await apiRequest<unknown>("institutions/candidates", {
     query: params,
     includeSession: true,
     revalidate: false,
     cache: "no-store",
   });
-  const { items } = parseListEnvelope(payload, ["candidates", "institutions"]);
+  const { items, meta } = parseListEnvelope(payload, ["candidates", "institutions"]);
   return {
+    success: true,
     data: items
       .map(adaptInstitutionCandidate)
       .filter((item): item is InstitutionCandidate => item !== null),
+    meta,
   };
+}
+
+/** Merge a candidate name into an existing institution (links its reports). */
+export async function linkInstitutionCandidate(payload: {
+  name: string;
+  area?: string;
+  institutionId: string;
+}): Promise<{ linkedReports: number; institutionName?: string }> {
+  const response = await apiRequest<unknown>("institutions/candidates/link", {
+    method: "POST",
+    body: payload,
+    revalidate: false,
+    includeSession: true,
+  });
+  const record = parseDataRecord(response) ?? {};
+  return {
+    linkedReports:
+      typeof record.linkedReports === "number" ? record.linkedReports : 0,
+    institutionName: pickString(record, "institutionName"),
+  };
+}
+
+/** Dismiss a junk candidate name so it leaves the queue permanently. */
+export async function dismissInstitutionCandidate(payload: {
+  name: string;
+  area?: string;
+}): Promise<void> {
+  await apiRequest<unknown>("institutions/candidates/dismiss", {
+    method: "POST",
+    body: payload,
+    revalidate: false,
+    includeSession: true,
+  });
 }
 
 /**
@@ -266,18 +302,42 @@ export type InstitutionWritePayload = {
   address?: string;
   website?: string;
   description?: string;
+  /** Create-from-candidate: original candidate identity, so reports
+   * naming it link even when the Admin edits nameBn while creating. */
+  candidateName?: string;
+  candidateArea?: string;
+  candidateCaseIds?: string[];
+};
+
+export type CreatedInstitution = ApiSuccessResponse<Institution> & {
+  /** Reports the backend linked to the new institution on create. */
+  linkedReportCount?: number;
+  linkedCaseIds?: string[];
 };
 
 export async function createInstitution(
   payload: InstitutionWritePayload,
-): Promise<ApiSuccessResponse<Institution>> {
+): Promise<CreatedInstitution> {
   const response = await apiRequest<unknown>("institutions", {
     method: "POST",
     body: payload,
     revalidate: false,
     includeSession: true,
   });
-  return { success: true, data: adaptInstitutionWithMetrics(parseDataRecord(response)) };
+  const record = parseDataRecord(response);
+  return {
+    success: true,
+    data: adaptInstitutionWithMetrics(record),
+    linkedReportCount:
+      typeof record?.linkedReportCount === "number"
+        ? record.linkedReportCount
+        : undefined,
+    linkedCaseIds: Array.isArray(record?.linkedCaseIds)
+      ? record.linkedCaseIds.filter(
+          (caseId): caseId is string => typeof caseId === "string",
+        )
+      : undefined,
+  };
 }
 
 export async function updateInstitution(

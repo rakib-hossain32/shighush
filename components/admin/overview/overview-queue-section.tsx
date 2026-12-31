@@ -13,6 +13,7 @@ import {
   UserCheck,
 } from "lucide-react";
 
+import { PII_HREF, QUEUE_HREF } from "@/components/admin/nav";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MetaBadge} from "@/components/ui/status-badge";
@@ -21,61 +22,76 @@ import { areaName } from "@/lib/domain/geo";
 import { formatBnCurrency, formatBnNumber, formatBnRelative, formatCaseId } from "@/lib/format";
 import type { ModerationReport } from "@/services";
 
+export type OverviewQueueTotals = {
+  mine: number | null;
+  queue: number | null;
+  pii: number | null;
+  published: number | null;
+};
+
 export function OverviewQueueSection({
   myAssignedReports,
   awaitingReviewReports,
   piiAlertReports,
   recentlyPublishedReports,
   currentUserId,
+  totals,
 }: {
   myAssignedReports: ModerationReport[];
   awaitingReviewReports: ModerationReport[];
   piiAlertReports: ModerationReport[];
   recentlyPublishedReports: ModerationReport[];
   currentUserId: string;
+  /** True totals; the report arrays are a small sample of each. */
+  totals: OverviewQueueTotals;
 }) {
+  // Urgency first: PII, then the shared queue, then my own work.
   const [activeTab, setActiveTab] = useState<"mine" | "queue" | "pii" | "published">(
-    myAssignedReports.length > 0 ? "mine" : "queue"
+    (totals.pii ?? piiAlertReports.length) > 0
+      ? "pii"
+      : (totals.queue ?? awaitingReviewReports.length) > 0
+        ? "queue"
+        : "mine"
   );
 
   const tabs = [
     {
       id: "mine",
       label: "আমার দায়িত্বে",
-      count: myAssignedReports.length,
+      count: totals.mine,
       icon: UserCheck,
       reports: myAssignedReports,
-      viewAllHref: "/admin/reports?assignment=mine",
+      viewAllHref: "/admin/reports?assignment=mine&status=submitted,under_review,needs_info",
       emptyTitle: "আপনার কিউ সম্পূর্ণ খালি",
       emptyDesc: "আপাতত আপনার দায়িত্বে কোনো নথি অমীমাংসিত নেই।",
     },
     {
       id: "queue",
       label: "রিভিউ অপেক্ষমাণ কিউ",
-      count: awaitingReviewReports.length,
+      count: totals.queue,
       icon: Clock,
       reports: awaitingReviewReports,
-      viewAllHref: "/admin/reports?status=submitted,under_review,needs_info",
+      viewAllHref: QUEUE_HREF,
       emptyTitle: "রিভিউ কিউ খালি",
       emptyDesc: "এই মুহূর্তে কোনো নতুন অভিযোগ পর্যালোচনার অপেক্ষায় নেই।",
     },
     {
       id: "pii",
       label: "গোপনীয়তা সতর্কতা (PII)",
-      count: piiAlertReports.length,
+      count: totals.pii,
       icon: ShieldAlert,
       reports: piiAlertReports,
-      viewAllHref: "/admin/reports?flaggedOnly=true",
+      viewAllHref: PII_HREF,
       emptyTitle: "কোনো গোপনীয়তা ঝুঁকি নেই",
       emptyDesc: "বর্তমানে রিডাকশন আবশ্যক এমন কোনো নথি জমা নেই।",
     },
     {
       id: "published",
       label: "সম্প্রতি প্রকাশিত",
-      count: recentlyPublishedReports.length,
+      count: totals.published,
       icon: CheckCircle2,
       reports: recentlyPublishedReports,
-      viewAllHref: "/admin/reports?status=published",
+      viewAllHref: "/admin/reports?status=published&assignment=all",
       emptyTitle: "কোনো প্রকাশিত নথি নেই",
       emptyDesc: "সাম্প্রতিক প্রকাশিত নথির তালিকা এখানে প্রদর্শিত হবে।",
     },
@@ -93,7 +109,9 @@ export function OverviewQueueSection({
               {tab.emptyTitle}
             </h3>
             <p className="mt-1 max-w-sm text-xs text-muted-foreground">
-              {tab.emptyDesc}
+              {tab.count === null
+                ? "এই তালিকা লোড হয়নি — খালি দেখালেও কাজ বাকি থাকতে পারে। সম্পূর্ণ তালিকায় দেখুন।"
+                : tab.emptyDesc}
             </p>
           </div>
         ) : (
@@ -196,7 +214,11 @@ export function OverviewQueueSection({
 
       <div className="flex items-center justify-between border-t-2 border-foreground bg-muted/20 px-5 py-3 text-xs">
         <span className="text-muted-foreground">
-          সর্বমোট {formatBnNumber(tab.count)}টি নথি তালিকাভুক্ত রয়েছে
+          {tab.count === null
+            ? `এখানে ${formatBnNumber(tab.reports.length)}টি দেখানো হচ্ছে — মোট সংখ্যা লোড হয়নি`
+            : tab.reports.length < tab.count
+              ? `সর্বমোট ${formatBnNumber(tab.count)}টির মধ্যে প্রথম ${formatBnNumber(tab.reports.length)}টি দেখানো হচ্ছে`
+              : `সর্বমোট ${formatBnNumber(tab.count)}টি নথি তালিকাভুক্ত রয়েছে`}
         </span>
         <Link
           href={tab.viewAllHref}
@@ -233,7 +255,7 @@ export function OverviewQueueSection({
                   <Icon />
                   <span>{tab.label}</span>
                   <span className="border border-current px-1.5 text-xs">
-                    {formatBnNumber(tab.count)}
+                    {tab.count === null ? "—" : formatBnNumber(tab.count)}
                   </span>
                 </TabsTrigger>
               );

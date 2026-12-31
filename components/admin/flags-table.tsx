@@ -2,32 +2,53 @@
 
 import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
-import { ExternalLinkIcon, Loader2Icon } from "lucide-react";
+import { ArrowRight, Loader2Icon } from "lucide-react";
 import { toast } from "sonner";
 
 import { bulkUpdateFlagStatusAction } from "@/app/(dashboard)/admin/flags/actions";
+import { AgeChip, BulkActionBar } from "@/components/admin/admin-primitives";
 import { ConfirmActionDialog } from "@/components/admin/confirm-action-dialog";
-import { CellStack, DataTable, type Column } from "@/components/admin/data-table";
+import {
+  AdminMobileCard,
+  CellStack,
+  DataTable,
+  StretchedLink,
+  raiseInteractiveClass,
+  type Column,
+} from "@/components/admin/data-table";
 import { FlagStatusActions } from "@/components/admin/flag-status-actions";
+import { reportActionLabel } from "@/components/admin/report-action";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { MetaBadge } from "@/components/ui/status-badge";
-import { FLAG_REASON_META } from "@/lib/domain/enums";
+import { FLAG_REASON_META, FLAG_STATUS_META } from "@/lib/domain/enums";
 import { formatBnNumber, formatBnRelative } from "@/lib/format";
 import type { Flag } from "@/services";
-import { reportActionLabel } from "@/components/admin/report-action";
 
-const STATUS_META = {
-  open: { label: "অমীমাংসিত", short: "খোলা", tone: "warning" as const },
-  reviewed: { label: "পর্যালোচিত", short: "পর্যালোচিত", tone: "info" as const },
-  actioned: { label: "ব্যবস্থা নেওয়া হয়েছে", short: "ব্যবস্থা", tone: "success" as const },
-  dismissed: { label: "খারিজ", short: "খারিজ", tone: "muted" as const },
-};
+function flagHref(flag: Flag) {
+  return flag.reportId
+    ? `/admin/reports/${encodeURIComponent(flag.reportId)}`
+    : flag.reportSlug
+      ? `/reports/${encodeURIComponent(flag.reportSlug)}`
+      : undefined;
+}
+
+function isOpen(flag: Flag) {
+  return flag.status === "open" || flag.status === "reviewed";
+}
+
+/** Privacy/threat flags carry the 24–48h target; others escalate slower. */
+function sla(flag: Flag) {
+  return flag.reason === "privacy_leak" || flag.reason === "threat"
+    ? { warnAfterHours: 24, dangerAfterHours: 48 }
+    : { warnAfterHours: 48, dangerAfterHours: 24 * 7 };
+}
 
 /**
- * Flags table with row selection and bulk decisions. Bulk work loops the
- * existing per-flag server action sequentially (no bulk endpoint), and the
- * toast reports partial failure honestly instead of claiming success.
+ * Flags list: fully clickable rows, and below `md` cards carrying the
+ * same decision actions — a privacy leak must be actioned from a phone,
+ * not only from a ≥lg desktop. Bulk decisions report partial failure
+ * honestly and keep the selection for retry.
  */
 export function FlagsTable({
   flags,
@@ -41,18 +62,12 @@ export function FlagsTable({
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [pending, startTransition] = useTransition();
 
-  const selectable = useMemo(
-    () =>
-      flags.filter(
-        (flag) => flag.status === "open" || flag.status === "reviewed",
-      ),
-    [flags],
-  );
+  const selectable = useMemo(() => flags.filter(isOpen), [flags]);
   const selectedIds = selectable
     .filter((flag) => selected.has(flag.id))
     .map((flag) => flag.id);
-  const allSelected =
-    selectable.length > 0 && selectedIds.length === selectable.length;
+  const allSelected = selectable.length > 0 && selectedIds.length === selectable.length;
+  const someSelected = selectedIds.length > 0 && !allSelected;
 
   const toggle = (flagId: string, checked: boolean) =>
     setSelected((current) => {
@@ -73,7 +88,7 @@ export function FlagsTable({
       const failed = result.failed ?? 0;
       if (failed > 0) {
         toast.warning(
-          `${formatBnNumber(succeeded)}টি ফ্ল্যাগ হালনাগাদ হয়েছে, ${formatBnNumber(failed)}টি হয়নি। ব্যর্থগুলো আবার চেষ্টা করুন।`,
+          `${formatBnNumber(succeeded)}টি ফ্ল্যাগ হালনাগাদ হয়েছে, ${formatBnNumber(failed)}টি হয়নি। নির্বাচন রাখা হয়েছে — আবার চেষ্টা করুন।`,
         );
       } else {
         toast.success(
@@ -81,8 +96,8 @@ export function FlagsTable({
             ? `${formatBnNumber(succeeded)}টি ফ্ল্যাগ খারিজ করা হয়েছে।`
             : `${formatBnNumber(succeeded)}টি ফ্ল্যাগ পর্যালোচিত হিসেবে চিহ্নিত হয়েছে।`,
         );
+        setSelected(new Set());
       }
-      setSelected(new Set());
     });
 
   const columns: Array<Column<Flag>> = [
@@ -95,17 +110,19 @@ export function FlagsTable({
           disabled={pending || selectable.length === 0}
           onChange={(event) =>
             setSelected(
-              event.target.checked
-                ? new Set(selectable.map((flag) => flag.id))
-                : new Set(),
+              event.target.checked ? new Set(selectable.map((flag) => flag.id)) : new Set(),
             )
           }
+          ref={(el) => {
+            if (el) el.indeterminate = someSelected;
+          }}
         />
       ),
+      interactive: true,
       cell: (flag) =>
-        flag.status === "open" || flag.status === "reviewed" ? (
+        isOpen(flag) ? (
           <Checkbox
-            aria-label={`ফ্ল্যাগ নির্বাচন করুন: ${flag.reportTitle}`}
+            aria-label={`ফ্ল্যাগ নির্বাচন করুন: ${flag.reportTitle || "শিরোনামহীন নথি"}`}
             checked={selected.has(flag.id)}
             disabled={pending}
             onChange={(event) => toggle(flag.id, event.target.checked)}
@@ -130,7 +147,7 @@ export function FlagsTable({
               .filter(Boolean)
               .join(" · ") || undefined
           }
-          title={flag.reportTitle}
+          title={flag.reportTitle || "শিরোনাম পাওয়া যায়নি"}
         />
       ),
     },
@@ -143,41 +160,30 @@ export function FlagsTable({
     },
     {
       key: "raised",
-      header: "জানানো হয়েছে",
+      header: "জানানো ও বয়স",
       align: "end",
       hideBelow: "sm",
       cell: (flag) => (
-        <span className="text-xs text-muted-foreground">{formatBnRelative(flag.raisedAt)}</span>
+        <span className="flex flex-col items-end gap-1">
+          <span className="text-xs text-muted-foreground">
+            {formatBnRelative(flag.raisedAt)}
+          </span>
+          <AgeChip active={isOpen(flag)} since={flag.raisedAt} {...sla(flag)} />
+        </span>
       ),
     },
     {
       key: "status",
       header: "অবস্থা",
       align: "end",
-      cell: (flag) => <MetaBadge meta={STATUS_META[flag.status]} size="sm" />,
+      cell: (flag) => <MetaBadge meta={FLAG_STATUS_META[flag.status]} size="sm" />,
     },
     {
       key: "actions",
       header: "সিদ্ধান্ত",
-      hideBelow: "lg",
-      cell: (flag) => <FlagStatusActions flagId={flag.id} reason={flag.reason} status={flag.status} />,
-    },
-    {
-      key: "public",
-      header: "",
-      align: "end",
-      hideBelow: "md",
+      interactive: true,
       cell: (flag) => (
-        <Link
-          className="inline-flex items-center gap-1 text-xs font-bold underline"
-          href={
-            flag.reportId
-              ? `/admin/reports/${encodeURIComponent(flag.reportId)}`
-              : `/reports/${encodeURIComponent(flag.reportSlug)}`
-          }
-        >
-          নথি দেখুন <ExternalLinkIcon className="size-3" />
-        </Link>
+        <FlagStatusActions canRemoveReport={flag.canRemoveReport} flagId={flag.id} reason={flag.reason} reportTitle={flag.reportTitle} status={flag.status} suggestedReportAction={flag.suggestedReportAction} />
       ),
     },
   ];
@@ -185,13 +191,7 @@ export function FlagsTable({
   return (
     <div className="space-y-3">
       {selectedIds.length > 0 && (
-        <div
-          className="flex flex-wrap items-center gap-3 border-2 border-foreground bg-card p-3 shadow-hard-sm"
-          role="status"
-        >
-          <span className="text-sm font-bold">
-            {formatBnNumber(selectedIds.length)}টি ফ্ল্যাগ নির্বাচিত
-          </span>
+        <BulkActionBar count={selectedIds.length} unitLabel="ফ্ল্যাগ">
           <Button
             disabled={pending}
             onClick={() => runBulk("reviewed")}
@@ -204,7 +204,7 @@ export function FlagsTable({
           </Button>
           <ConfirmActionDialog
             confirmLabel="খারিজ করুন"
-            description={`নির্বাচিত ${formatBnNumber(selectedIds.length)}টি ফ্ল্যাগ খারিজ করা হবে। কোনোটি ব্যর্থ হলে তা আলাদা করে জানানো হবে।`}
+            description={`নির্বাচিত ${formatBnNumber(selectedIds.length)}টি ফ্ল্যাগ খারিজ করা হবে — এই সিদ্ধান্ত চূড়ান্ত, পরে বদলানো যাবে না। কোনোটি ব্যর্থ হলে তা আলাদা করে জানানো হবে এবং নির্বাচন রাখা হবে।`}
             onConfirm={() => runBulk("dismissed")}
             pending={pending}
             title="নির্বাচিত ফ্ল্যাগগুলো খারিজ করবেন?"
@@ -220,19 +220,79 @@ export function FlagsTable({
           >
             নির্বাচন মুছুন
           </Button>
-        </div>
+        </BulkActionBar>
       )}
 
       <DataTable
         columns={columns}
         empty={{ title: emptyTitle, description: emptyDescription }}
-        rowHref={(flag) =>
-          flag.reportId
-            ? `/admin/reports/${encodeURIComponent(flag.reportId)}`
-            : flag.reportSlug
-              ? `/reports/${encodeURIComponent(flag.reportSlug)}`
-              : undefined
-        }
+        mobileCard={(flag) => {
+          const href = flagHref(flag);
+          return (
+            <AdminMobileCard>
+              <div className="flex items-center justify-between gap-2 border-b border-border pb-2">
+                <span className="flex items-center gap-2">
+                  {isOpen(flag) && (
+                    <span className={raiseInteractiveClass}>
+                      <Checkbox
+                        aria-label={`ফ্ল্যাগ নির্বাচন করুন: ${flag.reportTitle || "শিরোনামহীন নথি"}`}
+                        checked={selected.has(flag.id)}
+                        disabled={pending}
+                        onChange={(event) => toggle(flag.id, event.target.checked)}
+                      />
+                    </span>
+                  )}
+                  <MetaBadge
+                    meta={FLAG_REASON_META[flag.reason] ?? FLAG_REASON_META.other}
+                    size="sm"
+                  />
+                </span>
+                <MetaBadge meta={FLAG_STATUS_META[flag.status]} size="sm" />
+              </div>
+
+              <h3 className="mt-2.5 font-heading text-sm font-bold">
+                {href ? (
+                  <StretchedLink href={href}>
+                    {flag.reportTitle || "শিরোনাম পাওয়া যায়নি"}
+                  </StretchedLink>
+                ) : (
+                  flag.reportTitle || "শিরোনাম পাওয়া যায়নি"
+                )}
+              </h3>
+              {flag.detail && (
+                <p className="mt-1 line-clamp-2 text-xs leading-5 text-muted-foreground">
+                  {flag.detail}
+                </p>
+              )}
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <AgeChip active={isOpen(flag)} since={flag.raisedAt} {...sla(flag)} />
+                <span className="text-xs text-muted-foreground">
+                  {formatBnRelative(flag.raisedAt)}
+                </span>
+                {flag.contactEmail && (
+                  <span className="text-xs text-muted-foreground">
+                    যোগাযোগ: {flag.contactEmail}
+                  </span>
+                )}
+              </div>
+
+              <div
+                className={`mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-3 ${raiseInteractiveClass}`}
+              >
+                <FlagStatusActions canRemoveReport={flag.canRemoveReport} flagId={flag.id} reason={flag.reason} reportTitle={flag.reportTitle} status={flag.status} suggestedReportAction={flag.suggestedReportAction} />
+                {href && (
+                  <Button asChild size="sm" variant="ghost">
+                    <Link href={href}>
+                      নথি দেখুন
+                      <ArrowRight />
+                    </Link>
+                  </Button>
+                )}
+              </div>
+            </AdminMobileCard>
+          );
+        }}
+        rowHref={flagHref}
         rowKey={(flag) => flag.id}
         rows={flags}
       />

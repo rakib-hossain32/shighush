@@ -1,9 +1,10 @@
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { AdminHeader } from "@/components/admin/admin-header";
+import { AdminLiveProvider } from "@/components/admin/admin-live-provider";
 import { AdminSidebar } from "@/components/admin/admin-sidebar";
 import type { NavBadges } from "@/components/admin/nav";
 import { getCurrentUser, requireSession } from "@/lib/auth/dal";
-import { getDashboardStats, getAppeals, getFlags } from "@/services";
+import { getDashboardStats } from "@/services";
 
 /**
  * The authorization boundary for the whole dashboard.
@@ -21,51 +22,50 @@ import { getDashboardStats, getAppeals, getFlags } from "@/services";
  */
 export default async function DashboardLayout({ children }: LayoutProps<"/admin">) {
   const session = await requireSession();
+  // Database role (and revoked-session redirect) — a promotion/demotion
+  // reaches the shell now, not at token expiry.
   const user = await getCurrentUser();
+  const role = user?.role ?? session.role;
 
-  // Badge counts are resolved here, once, and passed down — the sidebar stays a pure
-  // presentation component and cannot start fetching on the client.
+  // Badge counts are seeded here, server-side, then kept live by
+  // AdminLiveProvider's 30s poll of /api/admin/live-badges (same counts,
+  // session re-checked per poll) — a new report updates the badges and
+  // toasts without a manual refresh. The sidebar only renders.
+  // One stats call carries every badge as a true count (`counts.*`,
+  // same scoping as the destination lists); the PII badge is the exact
+  // `piiCount`, never the capped alert-list length.
   // A failing badge call must never take the whole dashboard down, but it
   // must not read as "queue clear" either: failures degrade to `null`
-  // (sidebar renders "—"), never to a fabricated 0.
-  const [statsResult, appealsResult, flagsResult] = await Promise.allSettled([
-    getDashboardStats(),
-    getAppeals({ status: ["received", "in_review"], limit: 1 }),
-    getFlags({ status: "open", limit: 1 }),
-  ]);
-
+  // (sidebar renders "—"), never to a fabricated 0. The scoped `total`
+  // seeds new-report detection; null means the first successful poll
+  // sets the baseline silently instead of toasting old work.
+  const counts = await getDashboardStats()
+    .then((result) => result.data.counts)
+    .catch(() => null);
   const badges: NavBadges = {
-    queue:
-      statsResult.status === "fulfilled"
-        ? (statsResult.value.data.metrics.find((metric) => metric.key === "queue")
-            ?.value ?? null)
-        : null,
-    // Backend caps the PII alert list (limit 10), so this is a floor, not
-    // a total — the overview card labels it "অন্তত" when the cap is hit.
-    pii:
-      statsResult.status === "fulfilled"
-        ? statsResult.value.data.piiAlerts.length
-        : null,
-    flags:
-      flagsResult.status === "fulfilled"
-        ? (flagsResult.value.meta?.total ?? flagsResult.value.data.length)
-        : null,
-    appeals:
-      appealsResult.status === "fulfilled"
-        ? (appealsResult.value.meta?.total ?? appealsResult.value.data.length)
-        : null,
+    queue: counts ? counts.queue : null,
+    pii: counts ? counts.piiCount : null,
+    // Open flags only — the nav destination is ?status=open, so the
+    // badge and the list it opens count the same set.
+    flags: counts ? counts.flagsOpen : null,
+    appeals: counts ? counts.appealsPending : null,
   };
 
   return (
-    <SidebarProvider className="relative h-svh">
-      <AdminSidebar badges={badges} role={session.role} />
-      {/* SidebarInset renders the `<main>` landmark, so pages must not add another. */}
-      <SidebarInset className="md:peer-data-[variant=inset]:ml-0">
-        {user && <AdminHeader user={user} />}
-        <div className="flex flex-1 flex-col gap-6 overflow-y-auto p-4 md:p-6">
-          {children}
-        </div>
-      </SidebarInset>
-    </SidebarProvider>
+    <AdminLiveProvider
+      initialBadges={badges}
+      initialTotal={counts ? counts.total : null}
+    >
+      <SidebarProvider className="relative h-svh">
+        <AdminSidebar role={role} />
+        {/* SidebarInset renders the `<main>` landmark, so pages must not add another. */}
+        <SidebarInset className="md:peer-data-[variant=inset]:ml-0">
+          {user && <AdminHeader user={user} />}
+          <div className="flex flex-1 flex-col gap-6 overflow-y-auto p-4 md:p-6">
+            {children}
+          </div>
+        </SidebarInset>
+      </SidebarProvider>
+    </AdminLiveProvider>
   );
 }

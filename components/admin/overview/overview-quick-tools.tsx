@@ -1,4 +1,6 @@
 import Link from "next/link";
+
+import { PII_HREF, QUEUE_HREF } from "@/components/admin/nav";
 import {
   Building2,
   FileSearch,
@@ -21,14 +23,14 @@ export function OverviewQuickTools({ canManageUsers, canViewAudit }: { canManage
       title: "যাচাইয়ের অপেক্ষমাণ কিউ",
       desc: "নতুন ও পর্যালোচনার প্রতীক্ষায় থাকা রিপোর্ট",
       icon: FileSearch,
-      href: "/admin/reports?status=submitted,under_review,needs_info",
-      badge: "জরুরি",
+      href: QUEUE_HREF,
+      badge: "রিভিউ কিউ",
     },
     {
       title: "গোপনীয়তা ও রিডাকশন",
       desc: "NID, মোবাইল ইত্যাদি তথ্য সতর্কতাপ্রাপ্ত নথি",
       icon: ShieldAlert,
-      href: "/admin/reports?flaggedOnly=true",
+      href: PII_HREF,
       badge: "PII সুরক্ষা",
     },
     {

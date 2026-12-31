@@ -22,6 +22,7 @@ export function OverviewTeamAndAudit({
   canManageUsers: boolean;
   canViewAudit: boolean;
 }) {
+  const activeModerators = moderators.filter((mod) => mod.isActive !== false);
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
       {/* Moderator Team Roster */}
@@ -47,16 +48,22 @@ export function OverviewTeamAndAudit({
             <span className="font-bold text-foreground">স্বয়ংক্রিয় বণ্টন পদ্ধতি:</span>
             <span className="text-muted-foreground">রাউন্ড-রবিন (১→২→৩) চক্র</span>
           </div>
-          <CountChip>{formatBnNumber(moderators.length)} জন সক্রিয়</CountChip>
+          <CountChip>{canManageUsers ? `${formatBnNumber(activeModerators.length)} জন সক্রিয়` : "শুধু অ্যাডমিন"}</CountChip>
         </div>
 
         <div className="space-y-2.5">
-          {moderators.length === 0 ? (
+          {!canManageUsers ? (
+            <AdminEmpty>
+              নিরাপত্তা নীতিমালার কারণে মডারেটর তালিকা শুধুমাত্র প্রধান
+              প্রশাসক (Admin) দেখতে পারেন।
+            </AdminEmpty>
+          ) : moderators.length === 0 ? (
             <AdminEmpty>
               কোনো মডারেটর যুক্ত করা হয়নি। ইউজার ব্যবস্থাপনা থেকে মডারেটর যোগ করুন।
             </AdminEmpty>
           ) : (
-            moderators.slice(0, 5).map((mod, idx) => (
+            <>
+            {moderators.slice(0, 5).map((mod, idx) => (
               <AdminListRow
                 key={mod.id || idx}
                 marker={mod.name.slice(0, 1).toUpperCase()}
@@ -64,9 +71,22 @@ export function OverviewTeamAndAudit({
                 subtitle={mod.email}
                 title={mod.name}
               >
-                <MetaChip>{mod.role === "Admin" ? "অ্যাডমিন" : "মডারেটর"}</MetaChip>
+                <MetaChip>
+                  {mod.isActive === false
+                    ? "নিষ্ক্রিয়"
+                    : mod.role === "Admin"
+                      ? "অ্যাডমিন"
+                      : "মডারেটর"}
+                </MetaChip>
               </AdminListRow>
-            ))
+            ))}
+            {moderators.length > 5 && (
+              <p className="text-xs text-muted-foreground">
+                আরও {formatBnNumber(moderators.length - 5)} জন মডারেটর
+                তালিকায় আছেন।
+              </p>
+            )}
+            </>
           )}
         </div>
       </AdminPanel>

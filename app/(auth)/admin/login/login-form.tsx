@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import Link from "next/link";
 import { Eye, EyeOff, Loader2, Lock, Mail } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -19,7 +20,14 @@ import { loginAction, type LoginState } from "@/lib/auth/actions";
  * Side benefit: `<form action={…}>` is a real form submission, so login works before
  * hydration and without JavaScript.
  */
-export function LoginForm({ returnTo }: { returnTo?: string }) {
+export function LoginForm({
+  returnTo,
+  notice,
+}: {
+  returnTo?: string;
+  /** Session-recovery / configuration notice from the login page. */
+  notice?: string;
+}) {
   const [state, formAction, isPending] = useActionState<LoginState, FormData>(
     loginAction,
     {},
@@ -36,6 +44,15 @@ export function LoginForm({ returnTo }: { returnTo?: string }) {
           আপনার ড্যাশবোর্ডে প্রবেশ করতে লগইন করুন
         </p>
       </div>
+
+      {notice && !state.error && (
+        <div
+          className="mb-6 border border-primary/40 bg-primary/10 p-3 text-center text-sm text-foreground"
+          role="status"
+        >
+          {notice}
+        </div>
+      )}
 
       {state.error && (
         <div
@@ -64,7 +81,7 @@ export function LoginForm({ returnTo }: { returnTo?: string }) {
               id="email"
               key={state.values?.email}
               name="email"
-              placeholder="admin@example.com"
+              placeholder="staff@example.com"
               required
               type="email"
             />
@@ -97,6 +114,7 @@ export function LoginForm({ returnTo }: { returnTo?: string }) {
             />
             <Button
               aria-label={showPassword ? "পাসওয়ার্ড লুকান" : "পাসওয়ার্ড দেখুন"}
+              aria-pressed={showPassword}
               className="absolute top-1/2 right-1 -translate-y-1/2"
               onClick={() => setShowPassword((visible) => !visible)}
               size="icon-sm"
@@ -126,7 +144,16 @@ export function LoginForm({ returnTo }: { returnTo?: string }) {
       </form>
 
       <p className="mt-6 text-center text-xs leading-5 text-muted-foreground">
-        এটি শুধু মডারেটর ও অ্যাডমিনের জন্য। অভিযোগ জমা দিতে অ্যাকাউন্টের প্রয়োজন নেই।
+        এটি শুধু মডারেটর ও অ্যাডমিনের জন্য। অভিযোগ জমা দিতে অ্যাকাউন্টের প্রয়োজন নেই —{" "}
+        <Link className="font-bold text-foreground underline" href="/">
+          পাবলিক সাইটে যান
+        </Link>
+        ।
+      </p>
+      <p className="mt-3 border-t border-border pt-3 text-center text-xs leading-5 text-muted-foreground">
+        পাসওয়ার্ড ভুলে গেছেন? নিজে থেকে রিসেট করার ব্যবস্থা এখনো নেই —
+        প্রধান অ্যাডমিনের সঙ্গে যোগাযোগ করুন; তিনি নতুন অ্যাক্সেসের ব্যবস্থা
+        করবেন। শেয়ার করা কম্পিউটারে কাজ শেষে অবশ্যই লগআউট করুন।
       </p>
     </div>
   );

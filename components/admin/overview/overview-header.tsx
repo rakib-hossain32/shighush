@@ -7,10 +7,17 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { QUEUE_HREF } from "@/components/admin/nav";
 import { formatBnDate } from "@/lib/format";
-import type { Session } from "@/lib/auth/dal";
+import type { UserRole } from "@/lib/domain/enums";
 
-export function OverviewHeader({ session }: { session: Session }) {
+export function OverviewHeader({
+  name,
+  role,
+}: {
+  name?: string;
+  role: UserRole;
+}) {
   const isBanglaDate = formatBnDate(new Date());
 
   return (
@@ -23,14 +30,14 @@ export function OverviewHeader({ session }: { session: Session }) {
           <div className="flex flex-wrap items-center gap-2.5">
             <span className="inline-flex items-center gap-1.5 border border-foreground bg-primary px-2.5 py-0.5 text-xs font-bold text-primary-foreground shadow-hard-sm">
               <ShieldCheck className="size-3.5" />
-              {session.role === "Admin" ? "প্রধান প্রশাসক (Admin)" : "মডারেটর (Moderator)"}
+              {role === "Admin" ? "প্রধান প্রশাসক (Admin)" : "মডারেটর (Moderator)"}
             </span>
 
 
           </div>
 
           <h1 className="font-heading text-2xl font-black tracking-tight text-foreground sm:text-3xl">
-            স্বাগতম, {session.role === "Admin" ? "অ্যাডমিনিস্ট্রেটর" : "মডারেটর"}
+            স্বাগতম{name ? `, ${name}` : role === "Admin" ? ", অ্যাডমিনিস্ট্রেটর" : ", মডারেটর"}
           </h1>
           <p className="text-sm text-muted-foreground">
             আজ {isBanglaDate}। প্ল্যাটফর্মের সর্বশেষ অভিযোগ, কিউ অবস্থা, গোপনীয়তা সতর্কতা এবং সার্বিক
@@ -43,7 +50,7 @@ export function OverviewHeader({ session }: { session: Session }) {
             asChild
 
           >
-            <Link href="/admin/reports?status=submitted,under_review,needs_info">
+            <Link href={QUEUE_HREF}>
               <Inbox className="size-4" />
               রিভিউ কিউ
             </Link>

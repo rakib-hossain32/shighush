@@ -162,7 +162,9 @@ export function AreaMapBoard({ statistics, initialAreaSlug }: AreaMapBoardProps)
       ? {
           label: "উল্লিখিত অর্থ",
           value: formatBnCurrency(analytics.totalMoney),
-          hint: "রিপোর্টে বর্ণিত অঙ্ক, প্রমাণিত নয়",
+          hint:
+            statistics.moneyScope?.label ??
+            "রিপোর্টে বর্ণিত অঙ্ক, প্রমাণিত নয়",
         }
       : {
           label: "এলাকা উল্লেখ নেই",

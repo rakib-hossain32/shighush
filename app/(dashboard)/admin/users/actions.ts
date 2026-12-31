@@ -26,6 +26,10 @@ export type UserActionState = {
   ok?: boolean;
   error?: string;
   fieldErrors?: Record<string, string>;
+  /** Preserved on error so a duplicate-email failure keeps the form. */
+  values?: { name: string; email: string; role: string };
+  /** Who was created, for an unambiguous success toast. */
+  created?: { name: string; email: string; role: "Admin" | "Moderator" };
 };
 
 export async function createStaffUserAction(
@@ -52,7 +56,11 @@ export async function createStaffUserAction(
       const key = issue.path.join(".") || "form";
       fieldErrors[key] ??= issue.message;
     }
-    return { error: "ফর্ম পূরণ সঠিকভাবে সম্পন্ন হয়নি", fieldErrors };
+    return {
+      error: "ফর্ম পূরণ সঠিকভাবে সম্পন্ন হয়নি",
+      fieldErrors,
+      values: { name: raw.name, email: raw.email, role: raw.role },
+    };
   }
 
   try {
@@ -64,12 +72,20 @@ export async function createStaffUserAction(
         err,
         "স্টাফ অ্যাকাউন্ট তৈরি করা যায়নি। আবার চেষ্টা করুন।",
       ),
+      values: { name: raw.name, email: raw.email, role: raw.role },
     };
   }
 
   revalidatePath("/admin/users");
   revalidatePath("/admin/audit-logs");
-  return { ok: true };
+  return {
+    ok: true,
+    created: {
+      name: parsed.data.name,
+      email: parsed.data.email,
+      role: parsed.data.role,
+    },
+  };
 }
 
 export async function changeUserRoleAction(

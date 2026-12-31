@@ -57,9 +57,40 @@ export type DashboardMetric = {
   value: number;
 };
 
+/**
+ * True counts from `GET admin/stats` (`counts.*`). These are
+ * countDocuments totals in the caller's scope — never sample lengths.
+ * `piiCount` in particular is the real PII total; `piiAlerts` is a
+ * list capped at 10 and must never be rendered as the total.
+ */
+export type DashboardCounts = {
+  total: number;
+  queue: number;
+  published: number;
+  resolved: number;
+  publishedOrResolved: number;
+  needsInfo: number;
+  piiCount: number;
+  today: number;
+  appealsPending: number;
+  appealsUrgent: number;
+  flagsOpen: number;
+  queueByStatus: Record<string, number>;
+  oldestQueueAt: string | null;
+};
+
 export type DashboardStats = {
   metrics: DashboardMetric[];
   piiAlerts: ModerationReport[];
+  counts: DashboardCounts;
+  /** Exact PII total (same value as `counts.piiCount`). */
+  piiCount: number;
+  /** True when the capped `piiAlerts` list hides further PII reports. */
+  piiAlertsTruncated: boolean;
+  /** Whose numbers these are: "all" (Admin) or "moderator" scope. */
+  scope: string;
+  scopeLabel?: string;
+  generatedAt?: string;
 };
 
 const METRIC_LABELS: Record<string, string> = {
@@ -67,7 +98,13 @@ const METRIC_LABELS: Record<string, string> = {
   queue: "পর্যালোচনার অপেক্ষায়",
   pending: "অপেক্ষমাণ",
   published: "প্রকাশিত",
+  resolved: "নিষ্পত্তি",
+  needs_info: "তথ্য অপেক্ষমাণ",
+  pii: "PII সতর্কতা",
   today: "আজ জমা",
+  appeals_pending: "অমীমাংসিত আপিল",
+  appeals_urgent: "জরুরি (গোপনীয়তা) আপিল",
+  flags_open: "খোলা ফ্ল্যাগ",
 };
 
 export async function getDashboardStats(): Promise<
@@ -123,7 +160,72 @@ export async function getDashboardStats(): Promise<
     .map(adaptModerationReport)
     .filter((report) => report.id !== "");
 
-  return { success: true, data: { metrics, piiAlerts } };
+  // Exact counts: prefer the backend `counts` block; fall back to the
+  // metric list / top-level fields for older payloads so a legacy
+  // backend still yields true totals instead of sample lengths.
+  const countsRecord = asRecord(record.counts);
+  const metricValue = (key: string) =>
+    metrics.find((metric) => metric.key === key)?.value;
+  const count = (
+    countsKey: string,
+    metricKey: string,
+    fallback = 0,
+  ): number => {
+    if (countsRecord && countsRecord[countsKey] !== undefined) {
+      return toNonNegativeInt(countsRecord[countsKey]);
+    }
+    if (record[countsKey] !== undefined) {
+      return toNonNegativeInt(record[countsKey]);
+    }
+    return metricValue(metricKey) ?? fallback;
+  };
+  const queueByStatus: Record<string, number> = {};
+  const rawQueueByStatus = asRecord(countsRecord?.queueByStatus);
+  if (rawQueueByStatus) {
+    for (const [status, value] of Object.entries(rawQueueByStatus)) {
+      queueByStatus[status] = toNonNegativeInt(value);
+    }
+  }
+  const published = count("published", "published");
+  const resolved = count("resolved", "resolved");
+  const counts: DashboardCounts = {
+    total: count("total", "total"),
+    queue: count("queue", "queue"),
+    published,
+    resolved,
+    publishedOrResolved:
+      countsRecord?.publishedOrResolved !== undefined
+        ? toNonNegativeInt(countsRecord.publishedOrResolved)
+        : published + resolved,
+    needsInfo: count("needsInfo", "needs_info"),
+    piiCount: count("piiCount", "pii", piiAlerts.length),
+    today: count("today", "today"),
+    appealsPending: count("appealsPending", "appeals_pending"),
+    appealsUrgent: count("appealsUrgent", "appeals_urgent"),
+    flagsOpen: count("flagsOpen", "flags_open"),
+    queueByStatus,
+    oldestQueueAt:
+      pickString(countsRecord, "oldestQueueAt") ??
+      pickString(record, "oldestQueueAt") ??
+      null,
+  };
+
+  return {
+    success: true,
+    data: {
+      metrics,
+      piiAlerts,
+      counts,
+      piiCount: counts.piiCount,
+      piiAlertsTruncated:
+        typeof record.piiAlertsTruncated === "boolean"
+          ? record.piiAlertsTruncated
+          : counts.piiCount > piiAlerts.length,
+      scope: pickString(record, "scope") ?? "all",
+      scopeLabel: pickString(record, "scopeLabel"),
+      generatedAt: pickString(record, "generatedAt"),
+    },
+  };
 }
 
 /** Current staff user from `GET auth/me` (session JWT). */
@@ -362,6 +464,23 @@ export function updateReportStatus<TPayload>(
     {
       method: "PATCH",
       body: payload,
+      revalidate: false,
+      includeSession: true,
+    },
+  );
+}
+
+/**
+ * Standalone staff → reporter inbox message (no status change).
+ * Backend blocks this when the reporter opted out of the anonymous
+ * inbox; decision messages travel with the status change instead.
+ */
+export function sendReporterMessage(reportId: string, body: string) {
+  return apiRequest<ApiSuccessResponse<ModerationReport>>(
+    `reports/${encodeURIComponent(reportId)}/messages`,
+    {
+      method: "POST",
+      body: { body },
       revalidate: false,
       includeSession: true,
     },

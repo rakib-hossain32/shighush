@@ -74,7 +74,7 @@ export function ComparisonSummary({ statistics }: { statistics: Statistics }) {
             : totals.reportedAmountBdt !== undefined
               ? "চাওয়া/দেওয়া বিভাজন পাওয়া যায়নি"
               : "অঙ্ক পাওয়া যায়নি",
-      subtext:
+      subtext: [
         money?.requested !== undefined || money?.paid !== undefined
           ? [
               money.requested !== undefined
@@ -85,8 +85,13 @@ export function ComparisonSummary({ statistics }: { statistics: Statistics }) {
                 : null,
             ]
               .filter(Boolean)
-              .join(" · ") + " — প্রমাণিত লেনদেন নয়"
-          : "নাগরিকের বক্তব্যে উল্লিখিত পরিমাণ, প্রমাণিত লেনদেন নয়",
+              .join(" · ")
+          : null,
+        statistics.moneyScope?.label ??
+          "নাগরিকের বক্তব্যে উল্লিখিত পরিমাণ, প্রমাণিত লেনদেন নয়",
+      ]
+        .filter(Boolean)
+        .join(" — "),
     },
     {
       icon: ShieldCheck,

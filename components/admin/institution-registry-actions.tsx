@@ -42,6 +42,7 @@ import {
   selectOptions,
 } from "@/lib/domain/enums";
 import { AREAS } from "@/lib/domain/geo";
+import { formatBnNumber } from "@/lib/format";
 import type { Institution } from "@/services/_shared/types";
 
 const CATEGORY_OPTIONS = selectOptions(
@@ -173,13 +174,24 @@ function InstitutionFields({
   );
 }
 
-export function CreateInstitutionForm({ initialName = "" }: { initialName?: string }) {
+export function CreateInstitutionForm({
+  initialName = "",
+  candidate,
+}: {
+  initialName?: string;
+  /** Candidate-queue origin: original name/area/case IDs to link on create. */
+  candidate?: { name: string; area?: string; caseIds?: string[] };
+}) {
   const formRef = useRef<HTMLFormElement>(null);
   // Controlled selects so a successful create can reset them (Base UI
   // selects do not follow a native form reset).
   const [values, setValues] = useState<InstitutionFormValues>({
     ...EMPTY_VALUES,
     nameBn: initialName,
+    area:
+      candidate?.area && AREA_OPTIONS.some((option) => option.value === candidate.area)
+        ? candidate.area
+        : "",
   });
   const [state, formAction, pending] = useActionState<
     InstitutionActionState,
@@ -194,8 +206,17 @@ export function CreateInstitutionForm({ initialName = "" }: { initialName?: stri
   }, {});
 
   useEffect(() => {
-    if (state.ok) toast.success("প্রতিষ্ঠান রেজিস্ট্রিতে যোগ হয়েছে।");
-    else if (state.error) toast.error(state.error);
+    if (state.ok) {
+      toast.success(
+        state.linkedReportCount !== undefined && state.linkedReportCount > 0
+          ? `প্রতিষ্ঠান রেজিস্ট্রিতে যোগ হয়েছে এবং ${formatBnNumber(state.linkedReportCount)}টি রিপোর্ট যুক্ত হয়েছে।`
+          : candidate
+            ? "প্রতিষ্ঠান রেজিস্ট্রিতে যোগ হয়েছে। এই candidate নামে যুক্ত করার মতো অসংযুক্ত রিপোর্ট পাওয়া যায়নি।"
+            : "প্রতিষ্ঠান রেজিস্ট্রিতে যোগ হয়েছে।",
+      );
+    } else if (state.error) toast.error(state.error);
+    // candidate is the form's origin prop, stable for its lifetime.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
 
   return (
@@ -204,6 +225,29 @@ export function CreateInstitutionForm({ initialName = "" }: { initialName?: stri
       className="grid gap-3 border-2 border-foreground bg-card p-4 shadow-hard-sm sm:grid-cols-2 lg:grid-cols-3"
       ref={formRef}
     >
+      {candidate && (
+        <>
+          <input name="candidateName" type="hidden" value={candidate.name} />
+          {candidate.area && (
+            <input name="candidateArea" type="hidden" value={candidate.area} />
+          )}
+          {candidate.caseIds && candidate.caseIds.length > 0 && (
+            <input
+              name="candidateCaseIds"
+              type="hidden"
+              value={candidate.caseIds.join(",")}
+            />
+          )}
+          <p className="border-2 border-warning/60 bg-warning/10 p-3 text-[13px] leading-5 sm:col-span-2 lg:col-span-3">
+            candidate queue থেকে তৈরি হচ্ছে: মূল নাম “{candidate.name}”
+            {candidate.caseIds && candidate.caseIds.length > 0
+              ? ` · ${formatBnNumber(candidate.caseIds.length)}টি case ID`
+              : ""}
+            । নাম সম্পাদনা করলেও ওই নামের অসংযুক্ত রিপোর্টগুলো নতুন
+            প্রতিষ্ঠানের সঙ্গে যুক্ত হয়ে যাবে।
+          </p>
+        </>
+      )}
       <InstitutionFields
         idPrefix="institution"
         onSelect={(field, value) => setValues((current) => ({ ...current, [field]: value }))}

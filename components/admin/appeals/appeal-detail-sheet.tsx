@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { FileText, ExternalLink, ShieldAlert } from "lucide-react";
+import { FileText, ExternalLink, ShieldAlert, TriangleAlert } from "lucide-react";
 import {
   Sheet,
   SheetContent,
@@ -12,7 +12,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { MetaBadge } from "@/components/ui/status-badge";
-import { APPEAL_REASON_META, APPEAL_STATUS_META } from "@/lib/domain/enums";
+import {
+  APPEAL_REASON_META,
+  APPEAL_STATUS_META,
+  REPORT_STATUS_META,
+  type ReportStatus,
+} from "@/lib/domain/enums";
+import { reportActionLabel } from "@/components/admin/report-action";
 import { formatBnDateTime } from "@/lib/format";
 import type { Appeal } from "@/services";
 import { AppealContactPanel } from "./appeal-contact-panel";
@@ -29,11 +35,14 @@ export function AppealDetailSheet({
   open,
   onOpenChange,
   onStatusUpdate,
+  detailStale = false,
 }: {
   appeal: Appeal | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onStatusUpdate: AppealStatusUpdater;
+  /** Fresh detail fetch failed; list-row data is shown instead. */
+  detailStale?: boolean;
 }) {
   if (!appeal) return null;
   const reportHref = appealReportHref(appeal);
@@ -43,14 +52,30 @@ export function AppealDetailSheet({
         <SheetHeader className="border-b-2 border-border bg-muted/40 px-5 py-5 pr-14">
           <SheetTitle className="text-lg font-bold">আপিল পর্যালোচনা</SheetTitle>
           <SheetDescription className="break-all font-mono text-xs">
-            Appeal #{appeal.id}
+            {appeal.caseId || "Case ID উল্লেখ নেই"}
           </SheetDescription>
         </SheetHeader>
         <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-5 sm:px-6">
           <div className="flex flex-wrap gap-2">
             <MetaBadge meta={APPEAL_STATUS_META[appeal.status]} />
             <MetaBadge meta={APPEAL_REASON_META[appeal.reason]} />
+            {appeal.reportStatus &&
+              REPORT_STATUS_META[appeal.reportStatus as ReportStatus] && (
+                <MetaBadge
+                  meta={REPORT_STATUS_META[appeal.reportStatus as ReportStatus]}
+                />
+              )}
           </div>
+          {detailStale && (
+            <Alert className="border-2" role="alert">
+              <TriangleAlert />
+              <AlertTitle>সর্বশেষ বিবরণ লোড হয়নি</AlertTitle>
+              <AlertDescription>
+                তালিকার তথ্য দেখানো হচ্ছে — অবস্থা এর মধ্যে বদলে থাকতে পারে।
+                সিদ্ধান্তের আগে পাতা নতুন করে লোড করে যাচাই করুন।
+              </AlertDescription>
+            </Alert>
+          )}
           {appeal.reason === "privacy_risk" && isAppealPending(appeal) && (
             <Alert className="border-2" variant="destructive">
               <ShieldAlert />
@@ -121,6 +146,11 @@ export function AppealDetailSheet({
               <p className="break-words whitespace-pre-wrap bg-muted/40 p-3 text-sm leading-7">
                 {appeal.resolution}
               </p>
+              {appeal.reportAction && (
+                <p className="text-xs text-muted-foreground">
+                  নথির ওপর ব্যবস্থা: {reportActionLabel(appeal.reportAction)}
+                </p>
+              )}
               {appeal.resolvedAt && (
                 <p className="text-xs text-muted-foreground">
                   সিদ্ধান্ত: {formatBnDateTime(appeal.resolvedAt)}
@@ -129,7 +159,7 @@ export function AppealDetailSheet({
             </section>
           )}
           <AppealDecisionForm
-            key={appeal.id}
+            key={`${appeal.id}:${appeal.status}`}
             appeal={appeal}
             onStatusUpdate={onStatusUpdate}
             onDone={() => onOpenChange(false)}

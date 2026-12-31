@@ -80,9 +80,13 @@ export function ReportEvidenceSection({
         <div className="mt-5 flex items-start gap-2.5 border border-border bg-muted/40 p-3.5 text-xs leading-relaxed text-muted-foreground">
           <EyeOff className="mt-0.5 size-4 shrink-0 text-primary" />
           <div>
-            <strong className="text-foreground">গোপনীয়তা সুরক্ষা নীতি:</strong>{" "}
-            “গোপন” চিহ্নিত কোনো প্রমাণ পাবলিক পেজে প্রদর্শিত বা ডাউনলোডযোগ্য হবে না। জনস্বার্থে
-            প্রকাশ করতে চাইলে ব্যক্তিগত অংশ আড়াল (redact) করে আলাদা কপি তৈরি করতে হবে।
+            <strong className="text-foreground">যাচাই আর প্রকাশ আলাদা সিদ্ধান্ত:</strong>{" "}
+            “যাচাই করুন (গোপন থাকবে)” শুধু যাচাইয়ের রেকর্ড রাখে, কিছুই প্রকাশ
+            করে না। “প্রকাশযোগ্য করুন” ছবির মেটাডেটা-মুক্ত আলাদা কপি তৈরি করে —
+            মূল ফাইল কখনো পাবলিক হয় না, তবে ছবির দৃশ্যমান অংশ বদলায় না।
+            গোপন প্রমাণ পাবলিক পেজে দেখা বা ডাউনলোড করা যায় না। নিচের ফাইল
+            লিংক স্টাফের জন্য মূল ফাইল খোলে; পাবলিক দর্শক শুধু মেটাডেটা-মুক্ত
+            কপিটিই পান।
           </div>
         </div>
       </div>
@@ -114,7 +118,15 @@ function EvidenceCard({
             </span>
           </div>
 
-          <MetaBadge meta={visibilityMeta} size="sm" />
+          <span className="flex flex-wrap justify-end gap-1.5">
+            <Badge variant={item.verified ? "default" : "outline"}>
+              {item.verified ? "যাচাইকৃত" : "অযাচাইকৃত"}
+            </Badge>
+            <MetaBadge meta={visibilityMeta} size="sm" />
+            {item.hasRedactedCopy && (
+              <Badge variant="secondary">মেটাডেটা-মুক্ত কপি আছে</Badge>
+            )}
+          </span>
         </div>
 
         {/* Title & Detail */}
@@ -131,18 +143,8 @@ function EvidenceCard({
       </div>
 
       {/* Review Actions if paths available */}
-      <div className="mt-4 flex items-center justify-between border-t border-border/60 pt-3 text-xs">
-        {item.visibility === "redacted_public" && item.publicPath ? (
-          <a
-            className="inline-flex items-center gap-1 font-bold text-primary hover:underline"
-            href={item.publicPath}
-            rel="noreferrer"
-            target="_blank"
-          >
-            <Eye className="size-3.5" />
-            <span>পাবলিক ফাইল দেখুন</span>
-          </a>
-        ) : item.reviewPath ? (
+      <div className="mt-4 space-y-3 border-t border-border/60 pt-3 text-xs">
+        {item.reviewPath ? (
           <a
             className="inline-flex items-center gap-1 font-bold text-foreground hover:underline"
             href={item.reviewPath}
@@ -150,17 +152,25 @@ function EvidenceCard({
             target="_blank"
           >
             <Download className="size-3.5" />
-            <span>রিভিউ ফাইল দেখুন</span>
+            <span>মূল ফাইল দেখুন (শুধু স্টাফ)</span>
           </a>
         ) : (
           <span className="text-[13px] text-muted-foreground">
             ফাইল প্রিভিউ অভ্যন্তরীণ
           </span>
         )}
+        {item.visibility === "redacted_public" && (
+          <p className="flex items-center gap-1 text-muted-foreground">
+            <Eye className="size-3.5 shrink-0" />
+            পাবলিক দর্শক মেটাডেটা-মুক্ত কপিটি পাবেন, এই মূল ফাইলটি নয়।
+          </p>
+        )}
         <EvidenceActions
           canDelete={canDelete}
           evidenceId={item.id}
           reportId={reportId}
+          type={item.type}
+          verified={item.verified}
           visibility={item.visibility}
         />
       </div>

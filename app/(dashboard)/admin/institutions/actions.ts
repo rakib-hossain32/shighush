@@ -13,11 +13,17 @@ import { AREAS } from "@/lib/domain/geo";
 import {
   createInstitution,
   deleteInstitution,
+  dismissInstitutionCandidate,
+  linkInstitutionCandidate,
   updateInstitution,
 } from "@/services";
 import { userFacingError } from "@/services/_shared/api-error";
 
-export type InstitutionActionState = { ok?: boolean; error?: string };
+export type InstitutionActionState = {
+  ok?: boolean;
+  error?: string;
+  linkedReportCount?: number;
+};
 
 const institutionSchema = z.object({
   nameBn: z.string().trim().min(3, "প্রতিষ্ঠানের নাম অন্তত ৩ অক্ষরে লিখুন").max(200),
@@ -80,16 +86,42 @@ export async function createInstitutionAction(
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "তথ্য যাচাই করে আবার চেষ্টা করুন।" };
   }
+  // Create-from-candidate identity (hidden fields set by the queue's
+  // "create" link): forward verbatim so the backend links the reports
+  // that named the candidate, even if nameBn was edited above.
+  const candidateName =
+    String(formData.get("candidateName") ?? "").trim().slice(0, 200) || undefined;
+  const candidateAreaRaw =
+    String(formData.get("candidateArea") ?? "").trim() || undefined;
+  const candidateArea =
+    candidateAreaRaw && AREAS.some((area) => area.slug === candidateAreaRaw)
+      ? candidateAreaRaw
+      : undefined;
+  const candidateCaseIds = String(formData.get("candidateCaseIds") ?? "")
+    .split(",")
+    .map((caseId) => caseId.trim())
+    .filter((caseId) => caseId.length > 0 && caseId.length <= 40)
+    .slice(0, 100);
   try {
-    await createInstitution(parsed.data);
+    const created = await createInstitution({
+      ...parsed.data,
+      ...(candidateName
+        ? {
+            candidateName,
+            candidateArea,
+            candidateCaseIds:
+              candidateCaseIds.length > 0 ? candidateCaseIds : undefined,
+          }
+        : {}),
+    });
+    revalidateInstitutions();
+    return { ok: true, linkedReportCount: created.linkedReportCount };
   } catch (error) {
     console.error("createInstitutionAction error:", error);
     return {
       error: userFacingError(error, "প্রতিষ্ঠান যোগ করা যায়নি। আবার চেষ্টা করুন।"),
     };
   }
-  revalidateInstitutions();
-  return { ok: true };
 }
 
 /** Edit an existing registry institution (backend PATCH institutions/:id). */
@@ -169,4 +201,56 @@ export async function deleteInstitutionAction(
   }
   revalidateInstitutions();
   return { ok: true };
+}
+
+export type CandidateActionState = {
+  ok?: boolean;
+  error?: string;
+  message?: string;
+};
+
+/** Merge a candidate name into an existing institution (links its reports). */
+export async function linkInstitutionCandidateAction(
+  candidate: { name: string; area?: string },
+  institutionId: string,
+): Promise<CandidateActionState> {
+  try {
+    await assertCapability("institution:write");
+    const result = await linkInstitutionCandidate({
+      name: candidate.name,
+      area: candidate.area,
+      institutionId,
+    });
+    revalidateInstitutions();
+    return {
+      ok: true,
+      message:
+        result.linkedReports > 0
+          ? `${result.linkedReports}টি রিপোর্ট ${result.institutionName ?? "প্রতিষ্ঠানটির"} সঙ্গে যুক্ত হয়েছে।`
+          : "এই নামে যুক্ত করার মতো অসংযুক্ত রিপোর্ট পাওয়া যায়নি।",
+    };
+  } catch (error) {
+    console.error("linkInstitutionCandidateAction error:", error);
+    return {
+      error: userFacingError(error, "candidate নামটি যুক্ত করা যায়নি। আবার চেষ্টা করুন।"),
+    };
+  }
+}
+
+/** Dismiss a junk candidate name; underlying reports are untouched. */
+export async function dismissInstitutionCandidateAction(candidate: {
+  name: string;
+  area?: string;
+}): Promise<CandidateActionState> {
+  try {
+    await assertCapability("institution:write");
+    await dismissInstitutionCandidate(candidate);
+    revalidateInstitutions();
+    return { ok: true, message: "candidate নামটি বাতিল করা হয়েছে।" };
+  } catch (error) {
+    console.error("dismissInstitutionCandidateAction error:", error);
+    return {
+      error: userFacingError(error, "candidate নামটি বাতিল করা যায়নি। আবার চেষ্টা করুন।"),
+    };
+  }
 }

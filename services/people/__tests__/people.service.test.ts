@@ -6,7 +6,7 @@ vi.mock("@/services/_shared/server-api-client", () => ({
 }));
 
 import { apiRequest } from "@/services/_shared/server-api-client";
-import { getAdminPeople, getPeople } from "../people.service";
+import { getAdminPeople, getPeople, updatePersonVisibility } from "../people.service";
 
 const mockApi = vi.mocked(apiRequest);
 
@@ -121,5 +121,22 @@ describe("people institution + metrics", () => {
     });
     // No aggregate sent for the second person beyond the count.
     expect(result.data[1].metrics?.evidenceRate).toBeUndefined();
+  });
+});
+
+describe("updatePersonVisibility attestation", () => {
+  test("public transition sends publishAttested:true; hiding omits it", async () => {
+    mockApi.mockResolvedValue({
+      success: true,
+      data: { id: "p1", slug: "p1", nameVisibility: "published" },
+    });
+    await updatePersonVisibility("p1", "approved", { publishAttested: true });
+    expect(mockApi.mock.calls[0][0]).toBe("people/p1/visibility");
+    expect(mockApi.mock.calls[0][1]?.body).toMatchObject({
+      nameVisibility: "approved",
+      publishAttested: true,
+    });
+    await updatePersonVisibility("p1", "hidden");
+    expect(mockApi.mock.calls[1][1]?.body).not.toHaveProperty("publishAttested");
   });
 });

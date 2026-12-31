@@ -22,7 +22,34 @@ import {
   type ReportStatus,
   type VerificationLevel,
 } from "@/lib/domain/enums";
-import type { ApiSuccessResponse, Statistics } from "@/services/_shared/types";
+import type {
+  ApiSuccessResponse,
+  MoneyScope,
+  Statistics,
+} from "@/services/_shared/types";
+
+function parseMoneyScope(value: unknown): MoneyScope | undefined {
+  const record = asRecord(value);
+  const label = pickString(record, "label");
+  if (!record || !label) return undefined;
+  return {
+    scope:
+      record.scope === "all" || record.scope === "published"
+        ? record.scope
+        : undefined,
+    label,
+    includesUnpublished:
+      typeof record.includesUnpublished === "boolean"
+        ? record.includesUnpublished
+        : undefined,
+    includesRejectedOrRemoved:
+      typeof record.includesRejectedOrRemoved === "boolean"
+        ? record.includesRejectedOrRemoved
+        : undefined,
+    verifiedOnly:
+      typeof record.verifiedOnly === "boolean" ? record.verifiedOnly : undefined,
+  };
+}
 
 // Backend vocabulary: today|7d|30d|90d|1y|year. "year" is the rolling
 // last 12 months (labelled "গত ১ বছর" in the UI, not "চলতি বছর").
@@ -132,7 +159,13 @@ function parseStatistics(payload: unknown, scope: "public" | "admin"): Statistic
     .filter((item): item is NonNullable<typeof item> => item !== null)
     .sort((a, b) => b.count - a.count);
 
+  const moneyScope =
+    parseMoneyScope(root.moneyScope) ??
+    (pickString(totals, "moneyScopeLabel")
+      ? { label: pickString(totals, "moneyScopeLabel") as string }
+      : undefined);
   return {
+    moneyScope,
     totals: {
       reports: toNonNegativeInt(totals.reports),
       // Backend contract: totals.institutions = mentioned in period;
@@ -151,6 +184,7 @@ function parseStatistics(payload: unknown, scope: "public" | "admin"): Statistic
         totals.reportedAmountBdt === undefined
           ? undefined
           : toFiniteNumber(totals.reportedAmountBdt),
+      moneyScopeLabel: moneyScope?.label,
       money: parseMoneyBreakdown(root) ?? parseMoneyBreakdown(totals),
       people: optCount(totals, "people", "publishedPeople", "peopleRecords"),
       responses: optCount(
@@ -256,6 +290,8 @@ export type AreaStatistics = {
   /** Grand total across all areas (backend value, else the sum of rows). */
   total: number;
   generatedAt?: string;
+  /** Scope label for every money figure on the map (backend `moneyScope`). */
+  moneyScope?: MoneyScope;
 };
 
 export type AreaStatisticsParams = {
@@ -401,6 +437,7 @@ function parseAreaStatistics(payload: unknown): AreaStatistics {
         : toNonNegativeInt(grandTotalRaw),
     generatedAt:
       pickString(dataRecord, "generatedAt") ?? pickString(root, "generatedAt"),
+    moneyScope: parseMoneyScope(dataRecord?.moneyScope ?? root?.moneyScope),
   };
 }
 
@@ -422,15 +459,25 @@ export async function getAreaStatistics(
 }
 
 /**
- * Staff statistics (`scope=all`, includes unpublished). Authenticated with
- * the staff session and never cached in the shared data cache.
+ * Staff statistics. `scope=all` (includes unpublished, accused-person
+ * aggregates) is Admin-only on the backend — a Moderator asking for it
+ * gets a 403, so Moderator callers must pass `"published"` and receive
+ * published/resolved aggregates instead. Authenticated with the staff
+ * session and never cached in the shared data cache.
  */
-export async function getAdminStatistics(): Promise<ApiSuccessResponse<Statistics>> {
+export async function getAdminStatistics(
+  scope: "all" | "published" = "all",
+): Promise<ApiSuccessResponse<Statistics>> {
   const payload = await apiRequest<unknown>("statistics", {
-    query: { scope: "all" },
+    query: { scope },
     includeSession: true,
     revalidate: false,
     cache: "no-store",
   });
-  return { success: true, data: parseStatistics(payload, "admin") };
+  // Accused-person aggregates only exist in the Admin all-scope view;
+  // strip them for the published scope even if a payload carried them.
+  return {
+    success: true,
+    data: parseStatistics(payload, scope === "all" ? "admin" : "public"),
+  };
 }

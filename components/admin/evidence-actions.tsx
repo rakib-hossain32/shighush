@@ -1,7 +1,14 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { EyeOffIcon, Loader2Icon, ShieldCheckIcon, Trash2Icon } from "lucide-react";
+import {
+  EyeIcon,
+  EyeOffIcon,
+  Loader2Icon,
+  ShieldCheckIcon,
+  ShieldOffIcon,
+  Trash2Icon,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import {
@@ -20,37 +27,51 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
+import type { EvidenceType } from "@/lib/domain/enums";
 
 /**
- * Evidence visibility. Honest mechanics: there is no redacted copy and
- * no EXIF stripping — "redacted_public" publishes the ORIGINAL file.
- * The publish action therefore requires an explicit attestation that
- * face/signature/EXIF were checked, mirroring the publish PII gate.
+ * Evidence verification and publication are separate decisions:
+ *
+ *  - "যাচাই করুন (গোপন থাকবে)" records that staff checked the file;
+ *    it stays private. This is what `official_record` needs, and it
+ *    works for PDF/document/audio/video too.
+ *  - "প্রকাশযোগ্য করুন" additionally makes a metadata-stripped copy
+ *    public (images only — the backend refuses other types and never
+ *    serves the original publicly). Visible content is unchanged, so
+ *    faces/signatures/numbers in the image remain the moderator's
+ *    responsibility, hence the attestation.
+ *  - Hiding keeps the verification; un-verifying forces the file
+ *    private and removes the public copy.
  */
 export function EvidenceActions({
   reportId,
   evidenceId,
   visibility,
+  verified,
+  type,
   canDelete,
 }: {
   reportId: string;
   evidenceId: string;
   visibility: "private" | "redacted_public";
+  verified?: boolean;
+  type: EvidenceType;
   canDelete: boolean;
 }) {
   const [pending, startTransition] = useTransition();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [attested, setAttested] = useState(false);
+  const isPublic = visibility === "redacted_public";
+  const publishable = type === "image";
 
-  const setVisibility = (next: "private" | "redacted_public") =>
+  const apply = (
+    change: { verified: boolean; visibility: "private" | "redacted_public" },
+    successMessage: string,
+  ) =>
     startTransition(async () => {
-      const result = await verifyEvidenceAction(reportId, evidenceId, next);
+      const result = await verifyEvidenceAction(reportId, evidenceId, change);
       if (result.ok) {
-        toast.success(
-          next === "redacted_public"
-            ? "মূল ফাইলটি প্রকাশযোগ্য করা হয়েছে।"
-            : "প্রমাণটি আবার গোপন করা হয়েছে।",
-        );
+        toast.success(successMessage);
         setDialogOpen(false);
         setAttested(false);
       } else {
@@ -60,26 +81,76 @@ export function EvidenceActions({
 
   return (
     <span className="inline-flex flex-wrap items-center gap-2">
-      {visibility === "private" ? (
+      {!verified && (
         <Button
           disabled={pending}
-          onClick={() => setDialogOpen(true)}
+          onClick={() =>
+            apply(
+              { verified: true, visibility: "private" },
+              "প্রমাণ যাচাইকৃত হিসেবে চিহ্নিত হয়েছে — গোপনই থাকবে, প্রকাশিত হয়নি।",
+            )
+          }
           size="sm"
           type="button"
           variant="outline"
         >
-          <ShieldCheckIcon /> মূল ফাইল প্রকাশযোগ্য করুন…
+          {pending ? <Loader2Icon className="animate-spin" /> : <ShieldCheckIcon />}
+          যাচাই করুন (গোপন থাকবে)
         </Button>
-      ) : (
+      )}
+      {!isPublic &&
+        (publishable ? (
+          <Button
+            disabled={pending}
+            onClick={() => setDialogOpen(true)}
+            size="sm"
+            type="button"
+            variant="outline"
+          >
+            <EyeIcon /> প্রকাশযোগ্য করুন…
+          </Button>
+        ) : (
+          <span className="text-xs leading-5 text-muted-foreground">
+            PDF/নথি/অডিও/ভিডিওর মেটাডেটা-মুক্ত প্রকাশযোগ্য কপি তৈরি হয় না —
+            যাচাই করে গোপন রাখুন।
+          </span>
+        ))}
+      {isPublic && (
         <Button
           disabled={pending}
-          onClick={() => setVisibility("private")}
+          onClick={() =>
+            apply(
+              { verified: true, visibility: "private" },
+              "প্রমাণ আবার গোপন করা হয়েছে — যাচাইকৃত অবস্থা বহাল আছে।",
+            )
+          }
           size="sm"
           type="button"
           variant="outline"
         >
-          <EyeOffIcon /> গোপন করুন
+          <EyeOffIcon /> গোপন করুন (যাচাই থাকবে)
         </Button>
+      )}
+      {verified && (
+        <ConfirmActionDialog
+          confirmLabel="যাচাই বাতিল করুন"
+          description={
+            isPublic
+              ? "যাচাই বাতিল করলে প্রমাণটি গোপন হয়ে যাবে এবং প্রকাশযোগ্য কপিটি সরিয়ে ফেলা হবে।"
+              : "যাচাই বাতিল করলে প্রমাণটি আবার অযাচাইকৃত হিসেবে চিহ্নিত হবে।"
+          }
+          onConfirm={() =>
+            apply(
+              { verified: false, visibility: "private" },
+              "যাচাই বাতিল হয়েছে — প্রমাণটি গোপন ও অযাচাইকৃত।",
+            )
+          }
+          pending={pending}
+          title="প্রমাণের যাচাই বাতিল করবেন?"
+          triggerIcon={<ShieldOffIcon />}
+          triggerLabel="যাচাই বাতিল"
+          triggerVariant="outline"
+        />
       )}
       {canDelete && (
         <ConfirmActionDialog
@@ -109,11 +180,13 @@ export function EvidenceActions({
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>মূল ফাইলটি প্রকাশযোগ্য করবেন?</DialogTitle>
+            <DialogTitle>প্রমাণটি প্রকাশযোগ্য করবেন?</DialogTitle>
             <DialogDescription>
-              সতর্কতা: কোনো রিডাক্টেড কপি তৈরি হয় না এবং EXIF/GPS মোছা হয় না —
-              প্রকাশযোগ্য করলে মূল ফাইলটিই (মেটাডাটাসহ) পাবলিক ডাউনলোডের জন্য
-              উন্মুক্ত হবে, নথি প্রকাশিত থাকলে।
+              মূল ফাইল প্রকাশিত হবে না — EXIF/GPSসহ মেটাডেটা সরানো একটি আলাদা
+              কপি তৈরি হবে এবং নথি প্রকাশিত থাকলে পাবলিক ডাউনলোডে শুধু সেই
+              কপিটিই যাবে। কিন্তু ছবির দৃশ্যমান অংশ বদলাবে না: মুখ, স্বাক্ষর,
+              ফোন/NID বা অন্য ব্যক্তিগত তথ্য ছবিতে থাকলে তা প্রকাশ্যেই থেকে
+              যাবে। প্রকাশযোগ্য করলে প্রমাণটি যাচাইকৃতও চিহ্নিত হবে।
             </DialogDescription>
           </DialogHeader>
           <Label className="items-start gap-2 text-sm leading-6 font-normal">
@@ -123,8 +196,8 @@ export function EvidenceActions({
               onChange={(event) => setAttested(event.target.checked)}
             />
             <span>
-              আমি ফাইলটি খুলে দেখেছি: মুখ, স্বাক্ষর, ফোন/NID বা অন্য ব্যক্তিগত
-              তথ্য নেই, এবং EXIF/GPS থাকলেও তা প্রকাশে ঝুঁকি তৈরি করবে না।
+              আমি ফাইলটি খুলে দেখেছি: দৃশ্যমান অংশে মুখ, স্বাক্ষর, ফোন/NID বা
+              অন্য ব্যক্তিগত তথ্য নেই যা প্রকাশে ঝুঁকি তৈরি করবে।
             </span>
           </Label>
           <DialogFooter>
@@ -138,12 +211,17 @@ export function EvidenceActions({
             </Button>
             <Button
               disabled={pending || !attested}
-              onClick={() => setVisibility("redacted_public")}
+              onClick={() =>
+                apply(
+                  { verified: true, visibility: "redacted_public" },
+                  "মেটাডেটা-মুক্ত কপি প্রকাশযোগ্য করা হয়েছে।",
+                )
+              }
               type="button"
               variant="destructive"
             >
               {pending && <Loader2Icon className="animate-spin" />}
-              নিশ্চিত — মূল ফাইল প্রকাশযোগ্য করুন
+              নিশ্চিত — প্রকাশযোগ্য করুন
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -28,11 +28,14 @@ export function Pagination({
   basePath,
   params = {},
   showSinglePage = false,
+  pageParam = "page",
 }: {
   meta: PaginationMeta;
   basePath: string;
   params?: Record<string, string | string[] | undefined>;
   showSinglePage?: boolean;
+  /** Query key for the page number; lets a second list (e.g. candidates) paginate independently. */
+  pageParam?: string;
 }) {
   // Safety: handle undefined or invalid meta
   const safeMeta = meta || { page: 1, limit: 20, total: 0, totalPages: 1 };
@@ -43,12 +46,12 @@ export function Pagination({
   const href = (page: number) => {
     const query = new URLSearchParams();
     for (const [key, value] of Object.entries(params)) {
-      if (key === "page" || value === undefined) continue;
+      if (key === pageParam || value === undefined) continue;
       for (const item of Array.isArray(value) ? value : [value]) {
         if (item !== "") query.append(key, item);
       }
     }
-    if (page > 1) query.set("page", String(page));
+    if (page > 1) query.set(pageParam, String(page));
     const qs = query.toString();
     return qs ? `${basePath}?${qs}` : basePath;
   };

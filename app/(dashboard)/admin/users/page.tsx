@@ -98,9 +98,15 @@ export default async function AdminUsersPage({
     {
       key: "role",
       header: "ভূমিকা",
+      interactive: true,
       cell: (user) =>
         mayWrite && user.id !== access.session.userId ? (
-          <UserRoleSelect userId={user.id} value={user.role} />
+          <UserRoleSelect
+            isActive={user.isActive !== false}
+            userId={user.id}
+            userName={user.name}
+            value={user.role}
+          />
         ) : (
           <MetaBadge meta={USER_ROLE_META[user.role]} size="sm" />
         ),
@@ -164,14 +170,18 @@ export default async function AdminUsersPage({
             key: "actions",
             header: "কার্যক্রম",
             align: "end" as const,
+            interactive: true,
             cell: (user: StaffUser) =>
               user.id === access.session.userId ? (
-                <span className="text-xs text-muted-foreground">আপনি</span>
+                <span className="text-xs text-muted-foreground">
+                  আপনি — নিজের ভূমিকা/অবস্থা নিজে বদলানো যায় না
+                </span>
               ) : (
                 <UserActiveToggle
                   isActive={user.isActive !== false}
                   userId={user.id}
                   userName={user.name}
+                  userRole={user.role}
                 />
               ),
           },
@@ -208,8 +218,9 @@ export default async function AdminUsersPage({
         <FilterActions resetHref={hasFilter ? "/admin/users" : undefined} />
       </FilterBar>
 
-      {loadError && <SectionError message={loadError} title="স্টাফ তালিকা লোড হয়নি" />}
-
+      {loadError ? (
+        <SectionError message={loadError} title="স্টাফ তালিকা লোড হয়নি" />
+      ) : (
       <DataTable
         columns={columns}
         empty={{
@@ -225,8 +236,11 @@ export default async function AdminUsersPage({
         rowKey={(user) => user.id}
         rows={users}
       />
+      )}
 
-      <Pagination basePath="/admin/users" meta={meta} params={raw} />
+      {!loadError && (
+        <Pagination basePath="/admin/users" meta={meta} params={raw} />
+      )}
 
       <p className="text-xs leading-6 text-muted-foreground">
         মনে রাখুন: অভিযোগ জমা দিতে কোনো অ্যাকাউন্ট লাগে না। এখানে শুধু

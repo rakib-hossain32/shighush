@@ -1,11 +1,9 @@
-import { requireSession } from "@/lib/auth/dal";
+import { getCurrentUser, requireSession } from "@/lib/auth/dal";
 import { can } from "@/lib/auth/permissions";
 import { createPageMetadata } from "@/lib/seo";
 import {
-  getAppeals,
   getAuditLogs,
   getDashboardStats,
-  getFlags,
   getModerationQueue,
   getAdminStatistics,
   getUsers,
@@ -34,9 +32,15 @@ export const metadata = createPageMetadata({
 
 export default async function AdminOverviewPage() {
   const session = await requireSession("/admin");
+  // Database role, not the token claim: a demoted Admin must not keep
+  // requesting Admin-only statistics, a promoted Moderator must not be
+  // held to the Moderator view until token expiry.
+  const currentUser = await getCurrentUser();
+  const role = currentUser?.role ?? session.role;
+  const isAdmin = role === "Admin";
 
-  const canManageUsers = can(session.role, "user:read");
-  const canViewAudit = can(session.role, "audit:read");
+  const canManageUsers = can(role, "user:read");
+  const canViewAudit = can(role, "audit:read");
 
   // Fetch all dashboard data concurrently with safe fallbacks
   const [
@@ -47,27 +51,32 @@ export default async function AdminOverviewPage() {
     publishedRes,
     usersRes,
     auditRes,
-    appealsRes,
-    flagsRes,
   ] = await Promise.allSettled([
     getDashboardStats(),
-    getAdminStatistics(),
+    // scope=all is Admin-only (403 for Moderators); Moderators get the
+    // published/resolved aggregates their stats:read capability covers.
+    getAdminStatistics(isAdmin ? "all" : "published"),
     getModerationQueue({
       limit: 6,
       status: ["submitted", "under_review", "needs_info"],
+      assignment: "all",
     }),
     getModerationQueue({
       limit: 6,
       assignment: "mine",
+      // Active work only — completed assignments are not "আমার দায়িত্বে"
+      // queue items (backend expands to the five queue statuses).
+      status: ["submitted", "under_review", "needs_info"],
     }),
     getModerationQueue({
       limit: 4,
       status: ["published"],
+      assignment: "all",
     }),
-    canManageUsers ? getUsers({ role: "Moderator" }) : Promise.resolve(null),
+    canManageUsers
+      ? getUsers({ role: "Moderator", limit: 100 })
+      : Promise.resolve(null),
     canViewAudit ? getAuditLogs({ limit: 6 }) : Promise.resolve(null),
-    getAppeals({ status: ["received", "in_review"], limit: 1 }),
-    getFlags({ status: "open", limit: 1 }),
   ]);
 
   // Safe data unpackers
@@ -75,15 +84,12 @@ export default async function AdminOverviewPage() {
   const platformStats = platformStatsRes.status === "fulfilled" && platformStatsRes.value?.data ? platformStatsRes.value.data : null;
 
   // Honest counts: a failed stats fetch is "unknown" (null → "—"), never 0.
-  const rawMetrics = statsData?.metrics || [];
-  const metric = (key: string) =>
-    statsData ? (rawMetrics.find((m) => m.key === key)?.value ?? null) : null;
-  const totalCount = metric("total");
-  const queueCount = statsData
-    ? (rawMetrics.find((m) => m.key === "queue" || m.key === "pending")?.value ?? null)
-    : null;
-  const publishedCount = metric("published");
-  const todayCount = metric("today");
+  // True totals come from `counts.*`, not capped sample lengths.
+  const counts = statsData?.counts ?? null;
+  const totalCount = counts?.total ?? null;
+  const queueCount = counts?.queue ?? null;
+  const publishedCount = counts?.published ?? null;
+  const todayCount = counts?.today ?? null;
   const statsError =
     statsRes.status === "rejected"
       ? userFacingError(statsRes.reason, "ড্যাশবোর্ড পরিসংখ্যান এখন লোড করা যাচ্ছে না।")
@@ -101,14 +107,9 @@ export default async function AdminOverviewPage() {
     (canViewAudit && auditRes.status === "rejected")
       ? "টিম/অডিট অংশের কোনো তথ্য লোড হয়নি।"
       : undefined;
-  const openAppeals =
-    appealsRes.status === "fulfilled"
-      ? (appealsRes.value.meta?.total ?? appealsRes.value.data.length)
-      : null;
-  const openFlags =
-    flagsRes.status === "fulfilled"
-      ? (flagsRes.value.meta?.total ?? flagsRes.value.data.length)
-      : null;
+  const openAppeals = counts?.appealsPending ?? null;
+  const urgentAppeals = counts?.appealsUrgent ?? null;
+  const openFlags = counts?.flagsOpen ?? null;
 
   // PII alerts
   const piiAlertsArray: ModerationReport[] =
@@ -143,16 +144,36 @@ export default async function AdminOverviewPage() {
       ? auditRes.value.data
       : [];
 
+  // True tab totals (meta.total / exact PII count) — the rows below are
+  // a 4–10 item sample and must never be presented as the total.
+  const tabTotals = {
+    mine:
+      myQueueRes.status === "fulfilled"
+        ? (myQueueRes.value.meta?.total ?? null)
+        : null,
+    queue:
+      queueRes.status === "fulfilled"
+        ? (queueRes.value.meta?.total ?? queueCount)
+        : queueCount,
+    pii: counts?.piiCount ?? null,
+    published:
+      publishedRes.status === "fulfilled"
+        ? (publishedRes.value.meta?.total ?? null)
+        : null,
+  };
+
   // Prepared stat cards data
   const statCardsData: DashboardStatsData = {
     totalReports: totalCount,
     awaitingReview: queueCount,
     publishedReports: publishedCount,
+    resolvedReports: counts?.resolved ?? null,
     todayReports: todayCount,
-    piiAlertsCount: statsData ? piiAlertsArray.length : null,
-    // Backend returns at most 10 PII alerts; hitting the cap means "at least".
-    piiCapped: piiAlertsArray.length >= 10,
+    piiAlertsCount: counts?.piiCount ?? null,
+    oldestQueueAt: counts?.oldestQueueAt ?? null,
     reportedAmountBdt: platformStats?.totals?.reportedAmountBdt,
+    moneyScope: isAdmin ? "all" : "published",
+    moneyScopeLabel: platformStats?.moneyScope?.label,
     trend: platformStats?.trend,
   };
 
@@ -166,23 +187,29 @@ export default async function AdminOverviewPage() {
   return (
     <div className="space-y-8">
       {/* 1. Hero & Welcome Header */}
-      <OverviewHeader session={session} />
+      <OverviewHeader name={currentUser?.name} role={role} />
 
       {/* 2. KPI Metrics Grid */}
       {statsError && <SectionError message={statsError} title="পরিসংখ্যান লোড হয়নি — সংখ্যাগুলো অজানা, শূন্য নয়" />}
       <OverviewStatCards stats={statCardsData} />
+
+      {statsData?.scopeLabel && (
+        <p className="-mt-4 text-xs text-muted-foreground">
+          KPI ও ব্যাজের পরিধি: {statsData.scopeLabel}
+        </p>
+      )}
 
       {/* Citizen signals: appeals + flags needing staff (counts are true totals) */}
       <section aria-label="নাগরিক সংকেত" className="grid gap-4 sm:grid-cols-2">
         <Link className="border-2 border-foreground bg-card p-4 shadow-hard-sm transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none" href="/admin/appeals">
           <p className="text-xs font-bold tracking-wider text-muted-foreground uppercase">অপেক্ষমাণ আপিল</p>
           <p className="mt-1 font-heading text-3xl font-black">{openAppeals === null ? "—" : formatBnNumber(openAppeals)}</p>
-          <p className="mt-1 text-xs text-muted-foreground">{openAppeals === null ? "সংখ্যা লোড হয়নি — আপিল পেজে দেখুন" : "সংশোধনী / গোপনীয়তা / জবাবের আবেদন"}</p>
+          <p className="mt-1 text-xs text-muted-foreground">{openAppeals === null ? "সংখ্যা লোড হয়নি — আপিল পেজে দেখুন" : urgentAppeals !== null && urgentAppeals > 0 ? `এর মধ্যে ${formatBnNumber(urgentAppeals)}টি জরুরি গোপনীয়তা আপিল` : "সংশোধনী / গোপনীয়তা / জবাবের আবেদন (গৃহীত + রিভিউ চলছে)"}</p>
         </Link>
         <Link className="border-2 border-foreground bg-card p-4 shadow-hard-sm transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none" href="/admin/flags?status=open">
-          <p className="text-xs font-bold tracking-wider text-muted-foreground uppercase">অমীমাংসিত ফ্ল্যাগ</p>
+          <p className="text-xs font-bold tracking-wider text-muted-foreground uppercase">খোলা ফ্ল্যাগ</p>
           <p className="mt-1 font-heading text-3xl font-black">{openFlags === null ? "—" : formatBnNumber(openFlags)}</p>
-          <p className="mt-1 text-xs text-muted-foreground">{openFlags === null ? "সংখ্যা লোড হয়নি — ফ্ল্যাগ পেজে দেখুন" : "নাগরিকদের জানানো গোপনীয়তা/অপব্যবহার আপত্তি"}</p>
+          <p className="mt-1 text-xs text-muted-foreground">{openFlags === null ? "সংখ্যা লোড হয়নি — ফ্ল্যাগ পেজে দেখুন" : "নাগরিকদের জানানো গোপনীয়তা/অপব্যবহার আপত্তি (খোলা অবস্থায়)"}</p>
         </Link>
       </section>
 
@@ -196,19 +223,24 @@ export default async function AdminOverviewPage() {
       {queueError && <SectionError message={queueError} title="কিউ আংশিক লোড হয়নি" />}
       <OverviewQueueSection
         currentUserId={session.userId}
+        totals={tabTotals}
         myAssignedReports={myAssigned}
         awaitingReviewReports={awaitingReview}
         piiAlertReports={piiAlertsArray}
         recentlyPublishedReports={recentlyPublished}
       />
 
-      {/* 5. Distribution & Integrity Breakdown (platform-wide scope) */}
+      {/* 5. Distribution & Integrity Breakdown */}
       {platformError && <SectionError message={platformError} title="প্ল্যাটফর্ম বণ্টন লোড হয়নি" />}
-      <p className="text-xs text-muted-foreground">নিচের বণ্টন ও ইনসাইট সারা প্ল্যাটফর্মের (উপরের KPI কার্ড আপনার দায়িত্বের পরিধির) — তাই দুই জায়গার যোগফল নাও মিলতে পারে।</p>
+      <p className="text-xs text-muted-foreground">
+        {isAdmin
+          ? "নিচের বণ্টন ও ইনসাইট সারা প্ল্যাটফর্মের সব নথির (অপ্রকাশিতসহ); উপরের KPI কার্ড আপনার দায়িত্বের পরিধির — তাই দুই জায়গার যোগফল নাও মিলতে পারে।"
+          : "নিচের বণ্টন ও ইনসাইট শুধু প্রকাশিত/নিষ্পত্তি নথির; উপরের KPI কার্ড আপনার দায়িত্বের পরিধির — তাই দুই জায়গার যোগফল নাও মিলতে পারে।"}
+      </p>
       <OverviewCategoryDistribution
         byCategory={byCategory}
         byVerification={byVerification}
-        totalReports={totalCount ?? 0}
+        totalReports={platformStats ? platformStats.totals.reports : null}
       />
 
       {/* 6. Deep Insights — Area / Institution / Accused / Service */}
@@ -217,7 +249,8 @@ export default async function AdminOverviewPage() {
         byInstitution={byInstitution}
         byAccused={byAccused}
         byService={byService}
-        totalReports={totalCount ?? 0}
+        showAccused={isAdmin}
+        totalReports={platformStats ? platformStats.totals.reports : null}
       />
 
       {/* 7. Moderator Team Roster & Audit Stream */}

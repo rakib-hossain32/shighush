@@ -53,6 +53,7 @@ export function ModerationDecisionForm({
     | "updatedAt"
     | "institution"
     | "institutionName"
+    | "enableAnonymousInbox"
   >;
   canRemove: boolean;
   institutionOptions?: Array<{ id: string; nameBn: string }>;
@@ -73,6 +74,7 @@ export function ModerationDecisionForm({
   const [title, setTitle] = useState(report.title ?? "");
   const [summary, setSummary] = useState(report.summary ?? "");
   const [narrative, setNarrative] = useState(report.narrative ?? "");
+  const [reporterMessage, setReporterMessage] = useState("");
   if (!reviewable && !removable) return null;
   const publishing = decision === "publish" && reviewable;
   const error = (name: string) =>
@@ -81,14 +83,16 @@ export function ModerationDecisionForm({
     ) : null;
   const choices = [
     ["publish", "প্রকাশ করুন"],
-    ["request_info", "পর্যালোচনায় রাখুন"],
+    ["request_info", "অতিরিক্ত তথ্য চান"],
     ["reject", "প্রত্যাখ্যান করুন"],
   ] as const;
+  const needsReporterMessage =
+    decision === "request_info" || decision === "reject" || decision === "remove";
 
   return (
     <form
       action={action}
-      className="border-2 border-foreground bg-card"
+      className="scroll-mt-16 border-2 border-foreground bg-card shadow-hard"
       id="decision"
       onSubmit={(event) => {
         // Reject/remove are destructive: confirm first, submit after.
@@ -108,7 +112,7 @@ export function ModerationDecisionForm({
           value={report.updatedAt}
         />
       )}
-      <div className="border-b border-border bg-secondary/50 p-5">
+      <div className="border-b-2 border-foreground bg-secondary/40 p-5">
         <p className="mb-2 text-xs font-bold text-muted-foreground">
           শেষ ধাপ · সিদ্ধান্ত
         </p>
@@ -122,7 +126,7 @@ export function ModerationDecisionForm({
             : "প্রকাশিত নথি সরানোর কারণ অডিট লগে সংরক্ষিত হবে।"}
         </p>
       </div>
-      <fieldset className="grid min-w-0 gap-5 p-5 sm:p-6" disabled={pending}>
+      <fieldset className="flex min-w-0 flex-col gap-5 px-5 pt-5 sm:px-6 sm:pt-6" disabled={pending}>
         {state.error && (
           <div
             className="border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
@@ -134,7 +138,7 @@ export function ModerationDecisionForm({
         {reviewable ? (
           <>
             <input name="decision" type="hidden" value={decision} />
-            <div className="grid gap-2 sm:grid-cols-3">
+            <div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-1">
               {choices.map(([value, label]) => (
                 <Button
                   aria-pressed={decision === value}
@@ -155,7 +159,7 @@ export function ModerationDecisionForm({
         ) : (
           <>
             <input name="decision" type="hidden" value={decision} />
-            <div className="grid gap-2 sm:grid-cols-3">
+            <div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-1">
               {(
                 [
                   ["resolve", "সমাধানকৃত চিহ্নিত করুন"],
@@ -358,16 +362,60 @@ export function ModerationDecisionForm({
           </>
         )}
         {decision === "request_info" && (
-          <p className="text-sm leading-7 text-muted-foreground border-l-2 border-primary pl-3">
-            নথিটি রিভিউ কিউতে থাকবে। পরবর্তী করণীয় অভ্যন্তরীণ নোটে লিখুন।
+          <p className="border-l-2 border-primary pl-3 text-sm leading-7 text-muted-foreground">
+            নথিটি “অতিরিক্ত তথ্য প্রয়োজন” অবস্থায় যাবে। নিচের বার্তাটি
+            অভিযোগকারীর কাছে যাবে; উত্তর এলে নথি আবার পর্যালোচনায় ফিরবে।
           </p>
+        )}
+        {needsReporterMessage && (
+          <div className="grid gap-2 border-2 border-foreground bg-secondary/30 p-4">
+            <FieldLabel
+              htmlFor="reporterMessage"
+              label={
+                decision === "request_info"
+                  ? "অভিযোগকারীকে বার্তা — কোন তথ্য চাইছেন (আবশ্যক)"
+                  : "অভিযোগকারীকে সিদ্ধান্তের কারণ (আবশ্যক)"
+              }
+            >
+              <Textarea
+                aria-describedby="reporterMessage-help"
+                aria-invalid={Boolean(state.fieldErrors?.reporterMessage)}
+                className="leading-relaxed"
+                id="reporterMessage"
+                maxLength={3000}
+                name="reporterMessage"
+                onChange={(event) => setReporterMessage(event.target.value)}
+                placeholder={
+                  decision === "request_info"
+                    ? "যেমন: অনুগ্রহ করে ঘটনার সঠিক তারিখ ও রসিদের ছবি পাঠান।"
+                    : "সিদ্ধান্তের কারণ সহজ ভাষায় লিখুন, যাতে অভিযোগকারী বুঝতে পারেন।"
+                }
+                required
+                rows={3}
+                value={reporterMessage}
+              />
+              {error("reporterMessage")}
+            </FieldLabel>
+            <p
+              className="text-xs leading-6 text-muted-foreground"
+              id="reporterMessage-help"
+            >
+              {report.enableAnonymousInbox
+                ? "এই বার্তা অভিযোগকারীর গোপন ইনবক্সে (ট্র্যাকিং পেজে) যাবে।"
+                : decision === "request_info"
+                  ? "অভিযোগকারী গোপন ইনবক্স বন্ধ রেখেছেন — সাধারণ বার্তা পাঠানো যায় না, তবে তথ্য চাওয়ার এই বার্তা ট্র্যাকিং পেজে দেখা যাবে এবং তিনি সেখান থেকে উত্তর দিতে পারবেন।"
+                  : "অভিযোগকারী গোপন ইনবক্স বন্ধ রেখেছেন — সাধারণ বার্তা পাঠানো যায় না, তবে সিদ্ধান্তের এই কারণ ট্র্যাকিং পেজে দেখা যাবে।"}{" "}
+              এটি অভ্যন্তরীণ নোট থেকে আলাদা; অভ্যন্তরীণ নোট অভিযোগকারী
+              কখনো দেখতে পান না।
+            </p>
+          </div>
         )}
         <FieldLabel
           htmlFor="moderatorNote"
           label={
             decision === "reject" || decision === "remove" || decision === "archive"
-              ? "সিদ্ধান্তের কারণ (আবশ্যক)"
-              : "অভ্যন্তরীণ নোট"
+              ? "অভ্যন্তরীণ কারণ (আবশ্যক, শুধু স্টাফ দেখবেন)"
+              : "অভ্যন্তরীণ নোট (শুধু স্টাফ দেখবেন)"
           }
         >
           <Textarea
@@ -381,24 +429,25 @@ export function ModerationDecisionForm({
           />
           {error("moderatorNote")}
         </FieldLabel>
-        <Button
-          className="w-full"
-          size="lg"
-          type="submit"
-          variant={
-            decision === "reject" || decision === "remove" || decision === "archive"
-              ? "destructive"
-              : "default"
-          }
-        >
-          {pending ? (
-            <Loader2 className="animate-spin size-4" />
-          ) : publishing ? (
-            <BadgeCheck className="size-4" />
-          ) : (
-            <Send className="size-4" />
-          )}
-          <span>
+        <div className="sticky bottom-0 -mx-5 border-t-2 border-foreground bg-card px-5 py-3 sm:-mx-6 sm:px-6">
+          <Button
+            className="w-full"
+            size="lg"
+            type="submit"
+            variant={
+              decision === "reject" || decision === "remove" || decision === "archive"
+                ? "destructive"
+                : "default"
+            }
+          >
+            {pending ? (
+              <Loader2 className="animate-spin size-4" />
+            ) : publishing ? (
+              <BadgeCheck className="size-4" />
+            ) : (
+              <Send className="size-4" />
+            )}
+            <span>
             {pending
               ? "সংরক্ষণ হচ্ছে…"
               : publishing
@@ -410,8 +459,9 @@ export function ModerationDecisionForm({
                     : decision === "archive"
                       ? "আর্কাইভ করুন"
                       : "সিদ্ধান্ত সংরক্ষণ করুন"}
-          </span>
-        </Button>
+            </span>
+          </Button>
+        </div>
       </fieldset>
       <Dialog onOpenChange={setConfirming} open={confirming}>
         <DialogContent>
@@ -424,7 +474,13 @@ export function ModerationDecisionForm({
                   : "অভিযোগটি প্রত্যাখ্যান করবেন?"}
             </DialogTitle>
             <DialogDescription>
-              এই সিদ্ধান্ত অডিট লগে সংরক্ষিত হবে এবং অভিযোগকারী আপিল করতে পারবেন।
+              এই সিদ্ধান্ত অডিট লগে সংরক্ষিত হবে।
+              {decision === "reject" || decision === "remove"
+                ? " অভিযোগকারীকে লেখা কারণটি তার ট্র্যাকিং পেজে দেখা যাবে।"
+                : ""}
+              {decision === "remove" || decision === "archive"
+                ? " অভিযোগকারী আপিল করতে পারবেন।"
+                : ""}{" "}
               নিশ্চিত হলেই এগিয়ে যান।
             </DialogDescription>
           </DialogHeader>

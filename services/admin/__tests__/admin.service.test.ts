@@ -7,7 +7,7 @@ vi.mock("@/services/_shared/server-api-client", () => ({
 
 import { apiRequest } from "@/services/_shared/server-api-client";
 import { ApiError } from "@/services/_shared/api-error";
-import { getAuditLogs, getModerationReport, getUsers, updateUserActive } from "../admin.service";
+import { getAuditLogs, getDashboardStats, getModerationReport, getUsers, updateUserActive } from "../admin.service";
 
 const mockApi = vi.mocked(apiRequest);
 
@@ -175,5 +175,74 @@ describe("getModerationReport institution-response status", () => {
       ["r1", "hidden", true],
       ["r2", "published", false],
     ]);
+  });
+});
+
+describe("getDashboardStats counts parser", () => {
+  test("exact counts/piiCount survive; capped list is not the total", async () => {
+    mockApi.mockResolvedValue({
+      success: true,
+      data: {
+        scope: "moderator",
+        scopeLabel: "আপনার দায়িত্বের মধ্যে",
+        generatedAt: "2026-12-31T00:00:00.000Z",
+        counts: {
+          total: 300,
+          queue: 42,
+          published: 100,
+          resolved: 20,
+          publishedOrResolved: 120,
+          needsInfo: 5,
+          piiCount: 37,
+          today: 3,
+          appealsPending: 9,
+          appealsUrgent: 2,
+          flagsOpen: 4,
+          queueByStatus: { submitted: 40, needs_info: 2 },
+          oldestQueueAt: "2026-12-20T00:00:00.000Z",
+        },
+        piiCount: 37,
+        piiAlertsTruncated: true,
+        metrics: [{ key: "pii", label: "PII", value: 37 }],
+        piiAlerts: Array.from({ length: 10 }, (_, i) => ({
+          id: `p${i}`,
+          title: "t",
+          category: "other",
+          status: "submitted",
+        })),
+      },
+    });
+    const result = await getDashboardStats();
+    expect(result.data.piiCount).toBe(37);
+    expect(result.data.piiAlerts).toHaveLength(10);
+    expect(result.data.piiAlertsTruncated).toBe(true);
+    expect(result.data.counts).toMatchObject({
+      total: 300,
+      queue: 42,
+      appealsUrgent: 2,
+      flagsOpen: 4,
+      oldestQueueAt: "2026-12-20T00:00:00.000Z",
+    });
+    expect(result.data.scope).toBe("moderator");
+    expect(result.data.scopeLabel).toContain("দায়িত্বের");
+  });
+
+  test("legacy payload without counts falls back to metrics", async () => {
+    mockApi.mockResolvedValue({
+      success: true,
+      data: {
+        metrics: [
+          { key: "total", label: "মোট", value: 10 },
+          { key: "queue", label: "কিউ", value: 4 },
+          { key: "pii", label: "PII", value: 12 },
+        ],
+        piiAlerts: [],
+      },
+    });
+    const result = await getDashboardStats();
+    expect(result.data.counts.total).toBe(10);
+    expect(result.data.counts.queue).toBe(4);
+    expect(result.data.piiCount).toBe(12);
+    expect(result.data.piiAlertsTruncated).toBe(true);
   });
 });

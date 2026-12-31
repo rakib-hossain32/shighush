@@ -18,6 +18,8 @@ import { redirect } from "next/navigation";
 import { verifyJwt, type SessionClaims } from "@/lib/auth/jwt";
 import { readSessionToken } from "@/lib/auth/session";
 import { can, type Capability } from "@/lib/auth/permissions";
+import type { SessionRecoveryReason } from "@/lib/auth/constants";
+import { isApiError } from "@/services/_shared/api-error";
 import { getCurrentStaffUser, type StaffUser } from "@/services";
 
 export type Session = {
@@ -82,15 +84,35 @@ export type Guard =
   | { allowed: true; session: Session }
   | { allowed: false; session: Session; capability: Capability };
 
-/** Check a capability without redirecting. Pages render `<AccessDenied />` on refusal. */
+/**
+ * Check a capability without redirecting. Pages render `<AccessDenied />` on refusal.
+ *
+ * The role checked is the **database** role from `auth/me`
+ * (`getCurrentUser`, cached per render and shared with the layout),
+ * not the JWT claim: a demoted Admin must lose the users/audit pages
+ * immediately, and a promoted Moderator must gain them without
+ * re-login. When the backend is unreachable `getCurrentUser` falls
+ * back to the token role, so this degrades to the old behaviour
+ * instead of locking staff out mid-outage. A revoked session redirects
+ * to login inside `getCurrentUser`.
+ *
+ * Server Actions keep the JWT check in `assertCapability` — the
+ * backend re-reads the DB role on every request and is the authority
+ * there, and a redirect thrown inside an action would be swallowed by
+ * the actions' error handling.
+ */
 export async function guard(
   capability: Capability,
   returnTo?: string,
 ): Promise<Guard> {
   const session = await requireSession(returnTo);
-  return can(session.role, capability)
-    ? { allowed: true, session }
-    : { allowed: false, session, capability };
+  const user = await getCurrentUser();
+  const freshSession: Session = user
+    ? { ...session, role: user.role }
+    : session;
+  return can(freshSession.role, capability)
+    ? { allowed: true, session: freshSession }
+    : { allowed: false, session: freshSession, capability };
 }
 
 /**
@@ -109,12 +131,32 @@ export async function assertCapability(
   return session;
 }
 
+/** Backend auth-death codes: the JWT still verifies, the account does not. */
+const SESSION_DEATH_REASONS: Record<string, SessionRecoveryReason> = {
+  TOKEN_REVOKED: "revoked",
+  ACCOUNT_INACTIVE: "inactive",
+  TOKEN_EXPIRED: "expired",
+  INVALID_TOKEN: "revoked",
+};
+
 /**
  * The staff record for the current session, from `GET auth/me`.
  * Works for Moderators too (the old implementation listed all users,
  * which Moderators cannot read, and fabricated a placeholder identity).
- * If the backend is unreachable the role proven by the token is shown
- * rather than logging the user out mid-task.
+ *
+ * The returned role is the **database** role, so a promotion/demotion
+ * reaches the shell immediately instead of at token expiry.
+ *
+ * A revoked/deactivated/expired session (backend 401 with an auth-death
+ * code) redirects to the login form with `?reason=…`: rendering the
+ * dashboard chrome with a fabricated identity while every panel fails
+ * — and bouncing `/admin/login` back here — left staff trapped. The
+ * cookie cannot be cleared during Server Component rendering, so the
+ * login form itself is the recovery path: signing in again replaces
+ * the dead cookie. `proxy.ts` lets the form render for these reasons.
+ *
+ * If the backend is merely unreachable (network/5xx) the role proven
+ * by the token is shown rather than logging the user out mid-task.
  */
 export const getCurrentUser = cache(async (): Promise<StaffUser | null> => {
   const session = await getSession();
@@ -124,6 +166,11 @@ export const getCurrentUser = cache(async (): Promise<StaffUser | null> => {
     const user = await getCurrentStaffUser();
     if (user.id) return user;
   } catch (error) {
+    if (isApiError(error) && error.status === 401) {
+      const reason =
+        (error.code && SESSION_DEATH_REASONS[error.code]) || "revoked";
+      redirect(`${LOGIN_PATH}?reason=${reason}`);
+    }
     if (process.env.NODE_ENV === "development") {
       console.warn("Failed to load current user from auth/me:", error);
     }

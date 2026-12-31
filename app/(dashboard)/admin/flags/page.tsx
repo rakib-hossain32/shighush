@@ -15,10 +15,12 @@ import {
   FLAG_REASONS,
   FLAG_REASON_META,
   FLAG_STATUSES,
+  FLAG_STATUS_META,
   isOneOf,
   type FlagReason,
   type FlagStatus,
 } from "@/lib/domain/enums";
+import { formatBnNumber } from "@/lib/format";
 import { createPageMetadata } from "@/lib/seo";
 import { getFlags, type Flag } from "@/services";
 import { userFacingError } from "@/services/_shared/api-error";
@@ -31,10 +33,10 @@ export const metadata = createPageMetadata({
 
 const STATUS_OPTIONS = [
   { value: "", label: "সব অবস্থা" },
-  { value: "open", label: "অমীমাংসিত" },
-  { value: "reviewed", label: "পর্যালোচিত" },
-  { value: "actioned", label: "ব্যবস্থা নেওয়া হয়েছে" },
-  { value: "dismissed", label: "খারিজ" },
+  ...FLAG_STATUSES.map((status) => ({
+    value: status,
+    label: FLAG_STATUS_META[status].label,
+  })),
 ];
 
 const REASON_OPTIONS = [
@@ -83,14 +85,22 @@ export default async function AdminFlagsPage({
     );
   }
 
-  // True open total (limit:1 meta), not a count over this page.
-  let openCount: number | null = status === "open" && !loadError ? meta.total : null;
-  if (openCount === null && !loadError) {
+  // True awaiting-decision total (open + reviewed, limit:1 meta) — a
+  // reviewed flag still needs a decision, so counting only open would
+  // be false calm. null = unknown, never a fake 0.
+  let pendingCount: number | null = null;
+  if (!loadError) {
     try {
-      const openRes = await getFlags({ status: "open", page: 1, limit: 1 });
-      openCount = openRes.meta?.total ?? openRes.data.length;
+      const [openRes, reviewedRes] = await Promise.all([
+        getFlags({ status: "open", page: 1, limit: 1 }),
+        getFlags({ status: "reviewed", page: 1, limit: 1 }),
+      ]);
+      pendingCount =
+        openRes.meta && reviewedRes.meta
+          ? openRes.meta.total + reviewedRes.meta.total
+          : null;
     } catch {
-      openCount = null;
+      pendingCount = null;
     }
   }
 
@@ -98,11 +108,13 @@ export default async function AdminFlagsPage({
     <>
       <AdminPageHeader
         actions={
-          openCount === null ? (
-            <StatusBadge tone="danger">অমীমাংসিত সংখ্যা লোড হয়নি</StatusBadge>
+          pendingCount === null ? (
+            <StatusBadge tone="danger">অপেক্ষমাণ সংখ্যা লোড হয়নি</StatusBadge>
           ) : (
-            openCount > 0 && (
-              <StatusBadge tone="warning">{openCount}টি অমীমাংসিত</StatusBadge>
+            pendingCount > 0 && (
+              <StatusBadge tone="warning">
+                {formatBnNumber(pendingCount)}টি সিদ্ধান্তের অপেক্ষায়
+              </StatusBadge>
             )
           )
         }
@@ -114,7 +126,7 @@ export default async function AdminFlagsPage({
         <FilterSearch
           defaultValue={search}
           label="ফ্ল্যাগ খুঁজুন"
-          placeholder="নথির শিরোনাম বা ফ্ল্যাগের বিবরণ দিয়ে খুঁজুন..."
+          placeholder="নথি নম্বর বা ফ্ল্যাগের বিবরণ দিয়ে খুঁজুন..."
         />
         <FilterSelect
           defaultValue={status ?? ""}
@@ -131,21 +143,22 @@ export default async function AdminFlagsPage({
         <FilterActions resetHref={hasFilter ? "/admin/flags" : undefined} />
       </FilterBar>
 
-      {loadError && <SectionError message={loadError} title="ফ্ল্যাগ তালিকা লোড হয়নি" />}
-
-      <FlagsTable
-        emptyDescription={
-          loadError
-            ? "সার্ভার থেকে উত্তর পাওয়া যায়নি। আবার চেষ্টা করুন।"
-            : hasFilter
-              ? "এই শর্তে কোনো ফ্ল্যাগ মেলেনি। ফিল্টার বদলে বা রিসেট করে দেখুন।"
-              : "প্রকাশিত নথি নিয়ে এখনো কেউ আপত্তি জানাননি।"
-        }
-        emptyTitle={loadError ? "তালিকা পাওয়া যায়নি" : "কোনো ফ্ল্যাগ নেই"}
-        flags={flags}
-      />
-
-      <Pagination basePath="/admin/flags" meta={meta} params={raw} />
+      {loadError ? (
+        <SectionError message={loadError} title="ফ্ল্যাগ তালিকা লোড হয়নি" />
+      ) : (
+        <>
+          <FlagsTable
+            emptyDescription={
+              hasFilter
+                ? "এই শর্তে কোনো ফ্ল্যাগ মেলেনি। ফিল্টার বদলে বা রিসেট করে দেখুন।"
+                : "প্রকাশিত নথি নিয়ে এখনো কেউ আপত্তি জানাননি।"
+            }
+            emptyTitle="কোনো ফ্ল্যাগ নেই"
+            flags={flags}
+          />
+          <Pagination basePath="/admin/flags" meta={meta} params={raw} />
+        </>
+      )}
     </>
   );
 }

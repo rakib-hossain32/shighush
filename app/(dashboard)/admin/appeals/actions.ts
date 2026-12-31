@@ -5,6 +5,7 @@ import { z } from "zod";
 import { getAppealById, updateAppealStatus, type Appeal } from "@/services";
 import { userFacingError } from "@/services/_shared/api-error";
 import { assertCapability } from "@/lib/auth/dal";
+import { REPORT_STATUS_META, type ReportStatus } from "@/lib/domain/enums";
 
 export type AppealDecisionStatus = "in_review" | "upheld" | "rejected";
 
@@ -22,6 +23,12 @@ export async function updateAppealStatusAction(
   reportAction?: "remove" | "redact_review" | "none"
 ) {
   const parsed = appealDecisionSchema.safeParse({ appealId, status, resolution, reportAction });
+  if (parsed.success && parsed.data.status === "upheld" && !parsed.data.reportAction) {
+    return {
+      success: false,
+      error: "আপিল গ্রহণে নথির কী হবে তা বেছে নিন।",
+    };
+  }
   if (!parsed.success) {
     return { success: false, error: "সিদ্ধান্তটি সঠিক নয়। তথ্য যাচাই করে আবার চেষ্টা করুন।" };
   }
@@ -39,9 +46,12 @@ export async function updateAppealStatusAction(
     revalidateTag("appeals", { expire: 0 });
 
     const effect = result.data.reportEffect;
+    const effectLabel = effect
+      ? REPORT_STATUS_META[effect.to as ReportStatus]?.label
+      : undefined;
     const effectNote =
       parsed.data.status === "upheld" && effect && effect.from !== effect.to
-        ? ` নথিটি এখন “${effect.to}” অবস্থায়।`
+        ? ` নথিটি এখন “${effectLabel ?? "নতুন"}” অবস্থায়।`
         : "";
     const mailNote =
       result.data.notification === "sent"

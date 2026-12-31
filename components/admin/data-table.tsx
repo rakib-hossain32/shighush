@@ -12,13 +12,25 @@ import {
 import { cn } from "@/lib/utils";
 
 /**
- * One table for every staff list: reports, flags, appeals, institutions, people, users,
- * audit log. Each of those pages becomes a column definition plus a query call instead of
- * its own bespoke markup — the single biggest reason the dashboard is a day's work rather
- * than a week's.
+ * One table for every staff list: reports, flags, appeals, institutions,
+ * people, users, audit log. Each page is a column definition plus a query
+ * call instead of bespoke markup, and every list shares the same row
+ * behaviour:
  *
- * Server Component: no client JavaScript. Sorting and filtering happen through the URL
- * (see `parseFilters`), and row navigation is a real `<Link>`.
+ * - Fully clickable rows via ONE stretched-link pattern: the `primary`
+ *   column's link stretches over the whole row (`after:absolute
+ *   after:inset-0`), so there is exactly one real anchor per row.
+ * - Only cells marked `interactive` (checkbox, button, select, another
+ *   link) are raised above that overlay. Plain cells must NOT be raised —
+ *   a raised plain cell silently swallows the row click, which is how
+ *   "hover promises click, only the title works" happened.
+ * - Optional `mobileCard`: below `md` the table is replaced by cards
+ *   (same rows, same actions) instead of hiding action columns, so core
+ *   duties stay possible on a phone. Cards use `AdminMobileCard` +
+ *   `StretchedLink` from this module — the same overlay, one system.
+ *
+ * Server Component: no client JavaScript of its own. Sorting/filtering go
+ * through the URL; client callers may pass interactive cell content.
  */
 
 export type Column<T> = {
@@ -28,15 +40,20 @@ export type Column<T> = {
   cell: (row: T) => ReactNode;
   /** Right-align numerics and status columns. */
   align?: "start" | "end";
-  /** Hide on narrow screens. A phone gets the first two or three columns only. */
+  /** Hide on narrow screens (desktop table only; see `mobileCard`). */
   hideBelow?: "sm" | "md" | "lg" | "xl";
   /** Extra classes on both the `<th>` and `<td>`. */
   className?: string;
   /**
-   * Marks the column that carries the row link. Exactly one column should set this when
-   * `rowHref` is provided; its content becomes the clickable target.
+   * Marks the column that carries the row link. Exactly one column should
+   * set this when `rowHref` is provided.
    */
   primary?: boolean;
+  /**
+   * Cell contains its own control (checkbox/button/select/link) that must
+   * stay usable above the stretched row link.
+   */
+  interactive?: boolean;
 };
 
 const HIDE_CLASS = {
@@ -46,23 +63,83 @@ const HIDE_CLASS = {
   xl: "hidden xl:table-cell",
 } as const;
 
+/** The stretched-link overlay classes — the one definition, reused by
+ *  bespoke rows/cards that cannot use DataTable columns. The ancestor row
+ *  or card must be `relative`. */
+export const stretchedLinkClass =
+  "after:absolute after:inset-0 after:content-[''] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+
+/** Raise an interactive element above a stretched row/card link. */
+export const raiseInteractiveClass = "relative z-10";
+
+/** Title link that makes its whole `relative` row/card clickable. */
+export function StretchedLink({
+  href,
+  className,
+  children,
+}: {
+  href: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <Link
+      className={cn(
+        "font-medium hover:text-primary hover:underline",
+        stretchedLinkClass,
+        className,
+      )}
+      href={href}
+    >
+      {children}
+    </Link>
+  );
+}
+
+/**
+ * Mobile list card shell: same surface as the desktop table
+ * (border-2 border-foreground, shadow-hard-sm), `relative` so a
+ * StretchedLink title covers the card; wrap controls in
+ * `raiseInteractiveClass`.
+ */
+export function AdminMobileCard({
+  className,
+  children,
+}: {
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <article
+      className={cn(
+        "relative border-2 border-foreground bg-card p-4 shadow-hard-sm transition-colors hover:bg-primary/5",
+        className,
+      )}
+    >
+      {children}
+    </article>
+  );
+}
+
 export function DataTable<T>({
   columns,
   rows,
   rowKey,
   rowHref,
+  mobileCard,
   empty,
   className,
 }: {
   columns: Array<Column<T>>;
   rows: T[];
   rowKey: (row: T) => string;
-  /** When given, the `primary` column becomes a link that covers the whole row. */
+  /** When given, the `primary` column becomes a link covering the whole row. */
   rowHref?: (row: T) => string | undefined;
+  /** Card rendering below `md`; actions must not be hidden instead. */
+  mobileCard?: (row: T) => ReactNode;
   empty: { title: string; description?: string; action?: ReactNode };
   className?: string;
 }) {
-  // Safety: ensure rows is always an array
   const safeRows = Array.isArray(rows) ? rows : [];
 
   if (safeRows.length === 0) {
@@ -79,14 +156,21 @@ export function DataTable<T>({
     );
   }
 
-  return (
-    <div className={cn("overflow-hidden border-2 border-foreground bg-card shadow-hard-sm", className)}>
+  const table = (
+    <div
+      className={cn(
+        "overflow-x-auto border-2 border-foreground bg-card shadow-hard-sm",
+        mobileCard && "hidden md:block",
+        className,
+      )}
+    >
       <Table>
         <TableHeader>
-          <TableRow className="hover:bg-transparent">
+          <TableRow className="border-b-2 border-foreground bg-muted/40 hover:bg-muted/40">
             {columns.map((column, index) => (
               <TableHead
                 className={cn(
+                  "py-3 font-bold text-foreground",
                   index === 0 && "pl-4",
                   index === columns.length - 1 && "pr-4",
                   column.align === "end" && "text-right",
@@ -106,17 +190,20 @@ export function DataTable<T>({
             const href = rowHref?.(row);
 
             return (
-              // `relative` so the primary cell's link can stretch across the row via
-              // `after:absolute after:inset-0`. That gives a full-row click target while
-              // keeping exactly one real anchor per row — no nested links, and a screen
-              // reader announces one meaningful destination instead of five.
-              <TableRow className="relative h-14" key={rowKey(row)}>
+              <TableRow
+                className={cn(
+                  "relative h-14 transition-colors",
+                  href && "hover:bg-primary/5 focus-within:bg-primary/5",
+                )}
+                key={rowKey(row)}
+              >
                 {columns.map((column, index) => {
                   const content = column.cell(row);
 
                   return (
                     <TableCell
                       className={cn(
+                        "py-3 align-top",
                         index === 0 && "pl-4",
                         index === columns.length - 1 && "pr-4",
                         column.align === "end" && "text-right",
@@ -126,15 +213,11 @@ export function DataTable<T>({
                       key={column.key}
                     >
                       {href && column.primary ? (
-                        <Link
-                          className="font-medium after:absolute after:inset-0 after:content-[''] hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                          href={href}
-                        >
-                          {content}
-                        </Link>
+                        <StretchedLink href={href}>{content}</StretchedLink>
+                      ) : column.interactive ? (
+                        <span className={raiseInteractiveClass}>{content}</span>
                       ) : (
-                        // Above the stretched overlay, so buttons in a cell stay usable.
-                        <span className="relative z-10">{content}</span>
+                        content
                       )}
                     </TableCell>
                   );
@@ -145,6 +228,19 @@ export function DataTable<T>({
         </TableBody>
       </Table>
     </div>
+  );
+
+  if (!mobileCard) return table;
+
+  return (
+    <>
+      <div className="flex flex-col gap-3 md:hidden">
+        {safeRows.map((row) => (
+          <div key={rowKey(row)}>{mobileCard(row)}</div>
+        ))}
+      </div>
+      {table}
+    </>
   );
 }
 

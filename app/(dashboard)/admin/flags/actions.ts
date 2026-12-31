@@ -6,13 +6,14 @@ import { z } from "zod";
 import { assertCapability } from "@/lib/auth/dal";
 import { updateFlagStatus } from "@/services";
 import { userFacingError } from "@/services/_shared/api-error";
+import { REPORT_STATUS_META, type ReportStatus } from "@/lib/domain/enums";
 
 export type FlagActionState = { ok?: boolean; error?: string; message?: string };
 
 const flagDecisionSchema = z.object({
   flagId: z.string().trim().min(1).max(128),
   status: z.enum(["reviewed", "actioned", "dismissed"]),
-  resolution: z.string().trim().max(1000).optional(),
+  resolution: z.string().trim().max(2000).optional(),
   reportAction: z.enum(["remove", "redact_review", "none"]).optional(),
 });
 
@@ -24,6 +25,9 @@ export async function updateFlagStatusAction(
 ): Promise<FlagActionState> {
   const parsed = flagDecisionSchema.safeParse({ flagId, status, resolution, reportAction });
   if (!parsed.success) return { error: "সিদ্ধান্তটি সঠিক নয়।" };
+  if (parsed.data.status === "actioned" && !parsed.data.reportAction) {
+    return { error: "ফ্ল্যাগ কার্যকর করলে নথির কী হবে তা বেছে নিন।" };
+  }
   let message: string | undefined;
   try {
     await assertCapability("flag:handle");
@@ -35,10 +39,17 @@ export async function updateFlagStatusAction(
         parsed.data.status === "actioned" ? parsed.data.reportAction : undefined,
     });
     const effect = result.data.reportEffect;
+    const effectLabel = effect
+      ? REPORT_STATUS_META[effect.to as ReportStatus]?.label
+      : undefined;
     message =
       parsed.data.status === "actioned" && effect && effect.from !== effect.to
-        ? `ফ্ল্যাগ কার্যকর হয়েছে — নথিটি এখন “${effect.to}” অবস্থায়।`
-        : "ফ্ল্যাগের অবস্থা হালনাগাদ হয়েছে।";
+        ? `ফ্ল্যাগ কার্যকর হয়েছে — নথিটি এখন “${effectLabel ?? "নতুন"}” অবস্থায়।`
+        : parsed.data.status === "dismissed"
+          ? "ফ্ল্যাগ খারিজ করা হয়েছে।"
+          : parsed.data.status === "reviewed"
+            ? "ফ্ল্যাগ পর্যালোচিত হিসেবে চিহ্নিত হয়েছে।"
+            : "ফ্ল্যাগের অবস্থা হালনাগাদ হয়েছে।";
   } catch (error) {
     console.error("updateFlagStatusAction error:", error);
     return {

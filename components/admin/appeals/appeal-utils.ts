@@ -22,4 +22,16 @@ export function appealReportHref(appeal: Appeal) {
   return id ? `/admin/reports/${encodeURIComponent(id)}` : null;
 }
 
-export type AppealStatusUpdater = (id: string, status: "in_review" | "upheld" | "rejected", resolution?: string, reportAction?: ReportAction) => Promise<boolean>;
+/**
+ * Outcome of a decision attempt. Feedback rule for this surface:
+ * success is reported once by toast (the sheet closes); failure stays
+ * inline in the form (`error`), never both.
+ */
+export type AppealUpdateResult = { ok: boolean; error?: string };
+
+export type AppealStatusUpdater = (
+  id: string,
+  status: "in_review" | "upheld" | "rejected",
+  resolution?: string,
+  reportAction?: ReportAction,
+) => Promise<AppealUpdateResult>;

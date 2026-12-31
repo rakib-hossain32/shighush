@@ -26,6 +26,18 @@ const BN_MONTHS = [
   "ডিসেম্বর",
 ] as const;
 
+/**
+ * Asia/Dhaka wall-clock parts. Bangladesh is fixed UTC+06:00 (no DST),
+ * so shifting the instant and reading UTC fields is exact — and, unlike
+ * `getHours()` on the server (Vercel = UTC), it renders the same clock
+ * the admin in Shibchar sees, on server and browser alike.
+ */
+const DHAKA_OFFSET_MS = 6 * 3_600_000;
+
+function dhakaDate(date: Date): Date {
+  return new Date(date.getTime() + DHAKA_OFFSET_MS);
+}
+
 /** Replace every ASCII digit with its Bengali counterpart. Leaves other chars alone. */
 export function toBnDigits(input: string | number): string {
   return String(input).replace(/\d/g, (d) => BN_DIGITS[Number(d)]);
@@ -76,18 +88,24 @@ export function formatBnPercent(ratio: number | null | undefined, digits = 0): s
 export function formatBnDate(iso: string | Date | null | undefined): string {
   const date = toDate(iso);
   if (!date) return "—";
-  return `${toBnDigits(date.getDate())} ${BN_MONTHS[date.getMonth()]} ${toBnDigits(date.getFullYear())}`;
+  const dhaka = dhakaDate(date);
+  return `${toBnDigits(dhaka.getUTCDate())} ${BN_MONTHS[dhaka.getUTCMonth()]} ${toBnDigits(dhaka.getUTCFullYear())}`;
 }
 
-/** "২৮ আগস্ট ২০২৬, ৪:৩০ PM" — staff screens only; public pages omit the clock. */
+/**
+ * "২৮ আগস্ট ২০২৬, বিকেল ৪:৩০" in Asia/Dhaka time — staff screens only;
+ * public pages omit the clock. Bengali day-part instead of AM/PM.
+ */
 export function formatBnDateTime(iso: string | Date | null | undefined): string {
   const date = toDate(iso);
   if (!date) return "—";
-  const hours24 = date.getHours();
-  const suffix = hours24 < 12 ? "AM" : "PM";
+  const dhaka = dhakaDate(date);
+  const hours24 = dhaka.getUTCHours();
+  const dayPart =
+    hours24 < 5 ? "রাত" : hours24 < 12 ? "সকাল" : hours24 < 17 ? "দুপুর" : hours24 < 20 ? "বিকেল" : "রাত";
   const hours12 = hours24 % 12 === 0 ? 12 : hours24 % 12;
-  const minutes = date.getMinutes().toString().padStart(2, "0");
-  return `${formatBnDate(date)}, ${toBnDigits(hours12)}:${toBnDigits(minutes)} ${suffix}`;
+  const minutes = dhaka.getUTCMinutes().toString().padStart(2, "0");
+  return `${formatBnDate(date)}, ${dayPart} ${toBnDigits(hours12)}:${toBnDigits(minutes)} (ঢাকা)`;
 }
 
 /**
@@ -108,7 +126,8 @@ export function formatBnDateWithPrecision(
 
   if (precision === "year") return toBnDigits(date.getFullYear());
   if (precision === "month") {
-    return `${BN_MONTHS[date.getMonth()]} ${toBnDigits(date.getFullYear())}`;
+    const dhaka = dhakaDate(date);
+    return `${BN_MONTHS[dhaka.getUTCMonth()]} ${toBnDigits(dhaka.getUTCFullYear())}`;
   }
   return formatBnDate(date);
 }
@@ -127,7 +146,11 @@ export function formatBnRelative(
   const date = toDate(iso);
   if (!date) return "—";
 
-  const startOf = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  // Calendar days in Asia/Dhaka, not server-local days.
+  const startOf = (d: Date) => {
+    const dhaka = dhakaDate(d);
+    return Date.UTC(dhaka.getUTCFullYear(), dhaka.getUTCMonth(), dhaka.getUTCDate());
+  };
   const days = Math.round((startOf(now) - startOf(date)) / 86_400_000);
 
   if (days < 0) return formatBnDate(date);
@@ -179,6 +202,35 @@ export function formatCaseId(publicId: number | string | null | undefined): stri
   const digits = fromBnDigits(publicId).replace(/\D/g, "");
   if (!digits) return String(publicId);
   return `শি-${toBnDigits(digits.padStart(4, "0"))}`;
+}
+
+/** Whole hours since `iso`; null when the timestamp is unusable. */
+export function ageHours(
+  iso: string | Date | null | undefined,
+  now: Date = new Date(),
+): number | null {
+  const date = toDate(iso);
+  if (!date) return null;
+  return Math.max(0, Math.floor((now.getTime() - date.getTime()) / 3_600_000));
+}
+
+/**
+ * Compact queue age for SLA chips: "৩ ঘণ্টা", "২ দিন ৪ ঘণ্টা", "৯ দিন".
+ * Deliberately not "আজ/গতকাল" — a moderator triaging by age needs the
+ * elapsed time, and "আজ" hides a 23-hour-old privacy item.
+ */
+export function formatBnAge(
+  iso: string | Date | null | undefined,
+  now: Date = new Date(),
+): string {
+  const hours = ageHours(iso, now);
+  if (hours === null) return "—";
+  if (hours < 1) return "১ ঘণ্টার কম";
+  if (hours < 24) return `${toBnDigits(hours)} ঘণ্টা`;
+  const days = Math.floor(hours / 24);
+  const rest = hours % 24;
+  if (days < 7 && rest > 0) return `${toBnDigits(days)} দিন ${toBnDigits(rest)} ঘণ্টা`;
+  return `${toBnDigits(days)} দিন`;
 }
 
 /** "৩টি" — Bengali has no plural inflection here, so the counter word is enough. */

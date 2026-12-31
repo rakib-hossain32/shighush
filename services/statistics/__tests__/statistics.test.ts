@@ -6,7 +6,7 @@ vi.mock("@/services/_shared/server-api-client", () => ({
 }));
 
 import { apiRequest } from "@/services/_shared/server-api-client";
-import { getPublicStatistics } from "../statistics.service";
+import { getAdminStatistics, getPublicStatistics } from "../statistics.service";
 
 const mockApi = vi.mocked(apiRequest);
 
@@ -52,6 +52,12 @@ describe("getPublicStatistics headline fixes", () => {
         byInstitution: [{ name: "উপজেলা পরিষদ", slug: "upazila", count: 9 }],
         byService: [{ service: "ট্রেড লাইসেন্স", count: 4 }],
         trend: [{ period: "2026-12", count: 12 }],
+        moneyScope: {
+          scope: "published",
+          label: "প্রকাশিত/নিষ্পত্তি নথিতে উল্লিখিত অর্থ — যাচাইকৃত নয়",
+          includesUnpublished: false,
+          verifiedOnly: false,
+        },
         trendGranularity: "month",
         generatedAt: "2026-12-31T00:00:00.000Z",
         period: "year",
@@ -72,6 +78,10 @@ describe("getPublicStatistics headline fixes", () => {
     expect(result.data.byStatus).toEqual([{ status: "published", count: 12 }]);
     expect(result.data.byInstitution?.[0].slug).toBe("upazila");
     expect(result.data.trendGranularity).toBe("month");
+    expect(result.data.moneyScope?.label).toContain("যাচাইকৃত নয়");
+    expect(result.data.totals.moneyScopeLabel).toBe(
+      result.data.moneyScope?.label,
+    );
   });
 
   test("absent headline fields stay undefined; byAccused stripped publicly", async () => {
@@ -97,5 +107,39 @@ describe("getPublicStatistics headline fixes", () => {
     expect(result.data.totals.people).toBeUndefined();
     expect(result.data.byAccused).toBeUndefined();
     expect(result.data.byStatus).toBeUndefined();
+  });
+});
+
+describe("getAdminStatistics scope", () => {
+  test("moderator published scope never asks for scope=all and strips accused", async () => {
+    mockApi.mockResolvedValue({
+      success: true,
+      data: {
+        totals: { reports: 5 },
+        byAccused: [{ name: "x", designation: "y", count: 1 }],
+      },
+    });
+    const result = await getAdminStatistics("published");
+    expect(mockApi).toHaveBeenCalledWith(
+      "statistics",
+      expect.objectContaining({ query: { scope: "published" } }),
+    );
+    expect(result.data.byAccused).toBeUndefined();
+  });
+
+  test("admin all scope keeps accused aggregates", async () => {
+    mockApi.mockResolvedValue({
+      success: true,
+      data: {
+        totals: { reports: 5 },
+        byAccused: [{ name: "x", designation: "y", count: 1 }],
+      },
+    });
+    const result = await getAdminStatistics("all");
+    expect(mockApi).toHaveBeenCalledWith(
+      "statistics",
+      expect.objectContaining({ query: { scope: "all" } }),
+    );
+    expect(result.data.byAccused).toHaveLength(1);
   });
 });

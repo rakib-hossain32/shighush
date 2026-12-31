@@ -18,7 +18,7 @@ import {
 import { MetaBadge, StatusBadge } from "@/components/ui/status-badge";
 import { guard } from "@/lib/auth/dal";
 import { USER_ROLE_META } from "@/lib/domain/enums";
-import { formatBnDateTime } from "@/lib/format";
+import { formatBnDateTime, formatBnNumber } from "@/lib/format";
 import { getAuditLogs, getUsers, type AuditLogEntry } from "@/services";
 import { createPageMetadata } from "@/lib/seo";
 import Link from "next/link";
@@ -48,6 +48,8 @@ const ACTION_LABEL: Record<
   "report:moderate:archive": { label: "নথি আর্কাইভ", tone: "warning" },
   "report:moderate:resolve": { label: "নথি সমাধানকৃত", tone: "success" },
   "report:assign": { label: "দায়িত্ব বণ্টন", tone: "info" },
+  "report:message": { label: "অভিযোগকারীকে বার্তা", tone: "info" },
+  "report:status_change": { label: "নথির অবস্থা পরিবর্তন", tone: "warning" },
   "report:redact": { label: "তথ্য রিডাকশন", tone: "warning" },
   "appeal:status_change": { label: "আপিলের সিদ্ধান্ত", tone: "warning" },
   "flag:status_change": { label: "ফ্ল্যাগের সিদ্ধান্ত", tone: "warning" },
@@ -66,7 +68,49 @@ const ACTION_LABEL: Record<
   "user:activate": { label: "স্টাফ সক্রিয়", tone: "success" },
   "user:deactivate": { label: "স্টাফ নিষ্ক্রিয়", tone: "danger" },
   "user:password_change": { label: "পাসওয়ার্ড পরিবর্তন", tone: "warning" },
+  "auth:login": { label: "লগইন", tone: "info" },
+  "auth:login_failed": { label: "ব্যর্থ লগইন চেষ্টা", tone: "danger" },
+  "auth:logout": { label: "লগআউট", tone: "info" },
+  "institution:candidate_link": { label: "candidate প্রতিষ্ঠানে যুক্ত", tone: "success" },
+  "institution:candidate_dismiss": { label: "candidate প্রতিষ্ঠান-নাম বাতিল", tone: "warning" },
+  "person:candidate_link": { label: "candidate ব্যক্তি-রেকর্ডে যুক্ত", tone: "success" },
+  "person:candidate_dismiss": { label: "candidate ব্যক্তি-নাম বাতিল", tone: "warning" },
 };
+
+const TARGET_TYPE_LABEL: Record<AuditLogEntry["target"]["type"], string> = {
+  report: "নথি",
+  appeal: "আপিল",
+  flag: "ফ্ল্যাগ",
+  institution: "প্রতিষ্ঠান",
+  institution_response: "প্রতিষ্ঠানের জবাব",
+  person: "ব্যক্তি",
+  evidence: "প্রমাণ",
+  user: "স্টাফ",
+};
+
+/** Where a target row leads; null when there is nothing honest to link to. */
+function targetHref(entry: AuditLogEntry): string | null {
+  const { type, id, label, reportId, slug } = entry.target;
+  switch (type) {
+    case "report":
+      return id ? `/admin/reports/${encodeURIComponent(id)}` : null;
+    case "appeal":
+    case "flag":
+    case "evidence":
+    case "institution_response":
+      return reportId ? `/admin/reports/${encodeURIComponent(reportId)}` : null;
+    case "institution":
+      return slug
+        ? `/institutions/${encodeURIComponent(slug)}`
+        : label
+          ? `/admin/institutions?search=${encodeURIComponent(label)}`
+          : null;
+    case "person":
+      return label ? `/admin/people?search=${encodeURIComponent(label)}` : null;
+    case "user":
+      return label ? `/admin/users?search=${encodeURIComponent(label)}` : null;
+  }
+}
 
 /** Old dotted UI slugs (bookmarks/shared links) → canonical stored slug. */
 const LEGACY_ACTION_ALIAS: Record<string, string> = {
@@ -90,13 +134,7 @@ const LEGACY_ACTION_ALIAS: Record<string, string> = {
 
 const TARGET_TYPE_OPTIONS = [
   { value: "", label: "সব ধরনের লক্ষ্য" },
-  { value: "report", label: "নথি (report)" },
-  { value: "appeal", label: "আপিল (appeal)" },
-  { value: "flag", label: "ফ্ল্যাগ (flag)" },
-  { value: "institution", label: "প্রতিষ্ঠান (institution)" },
-  { value: "person", label: "ব্যক্তি (person)" },
-  { value: "evidence", label: "প্রমাণ (evidence)" },
-  { value: "user", label: "স্টাফ (user)" },
+  ...Object.entries(TARGET_TYPE_LABEL).map(([value, label]) => ({ value, label })),
 ];
 
 export default async function AdminAuditLogPage({
@@ -132,14 +170,34 @@ export default async function AdminAuditLogPage({
       ? raw.targetType
       : undefined;
   const datePattern = /^\d{4}-\d{2}-\d{2}$/;
-  const dateFrom =
+  const isRealDate = (value: string) => {
+    const [y, m, d] = value.split("-").map(Number);
+    const parsed = new Date(Date.UTC(y, m - 1, d));
+    return (
+      parsed.getUTCFullYear() === y &&
+      parsed.getUTCMonth() === m - 1 &&
+      parsed.getUTCDate() === d
+    );
+  };
+  const rawDateFrom =
     typeof raw.dateFrom === "string" && datePattern.test(raw.dateFrom)
       ? raw.dateFrom
       : undefined;
-  const dateTo =
+  const rawDateTo =
     typeof raw.dateTo === "string" && datePattern.test(raw.dateTo)
       ? raw.dateTo
       : undefined;
+  const datesValid =
+    (!rawDateFrom || isRealDate(rawDateFrom)) &&
+    (!rawDateTo || isRealDate(rawDateTo)) &&
+    (!rawDateFrom || !rawDateTo || rawDateFrom <= rawDateTo);
+  const dateFrom = datesValid ? rawDateFrom : undefined;
+  const dateTo = datesValid ? rawDateTo : undefined;
+  const ignoredFilters: string[] = [];
+  if (rawAction && !action) ignoredFilters.push("অজানা কাজের ধরন");
+  if (typeof raw.targetType === "string" && raw.targetType && !targetType)
+    ignoredFilters.push("অজানা লক্ষ্যের ধরন");
+  if (!datesValid) ignoredFilters.push("ভুল তারিখের সীমা");
   const hasFilter = Boolean(search || actorId || action || targetType || dateFrom || dateTo);
 
   // The actor dropdown is a convenience: if the staff list fails, the log
@@ -152,10 +210,10 @@ export default async function AdminAuditLogPage({
       actorId,
       action,
       targetType,
-      dateFrom,
-      // Inclusive end date: send the end of that day so entries made on
-      // the chosen date are not cut off at midnight.
-      dateTo: dateTo ? `${dateTo}T23:59:59.999Z` : undefined,
+      // Bounds are Asia/Dhaka calendar days (fixed +06:00), not UTC:
+      // a UTC bound silently dropped 00:00–05:59 Dhaka entries.
+      dateFrom: dateFrom ? `${dateFrom}T00:00:00+06:00` : undefined,
+      dateTo: dateTo ? `${dateTo}T23:59:59.999+06:00` : undefined,
     }),
     getUsers({ page: 1, limit: 100 }),
   ]);
@@ -194,23 +252,28 @@ export default async function AdminAuditLogPage({
       key: "summary",
       header: "কাজ",
       primary: true,
-      cell: (entry) => (
-        <CellStack
-          subtitle={
-            entry.target.type === "report" && entry.target.id ? (
-              <Link
-                className="font-bold underline"
-                href={`/admin/reports/${encodeURIComponent(entry.target.id)}`}
-              >
-                {entry.target.type} · {entry.target.id}
-              </Link>
-            ) : (
-              `${entry.target.type} · ${entry.target.id}`
-            )
-          }
-          title={entry.summary}
-        />
-      ),
+      cell: (entry) => {
+        const href = targetHref(entry);
+        const targetText = `${TARGET_TYPE_LABEL[entry.target.type]} · ${entry.target.label ?? "পরিচয় পাওয়া যায়নি"}`;
+        return (
+          <CellStack
+            subtitle={
+              <>
+                {href ? (
+                  <Link className="font-bold underline" href={href}>
+                    {targetText}
+                  </Link>
+                ) : (
+                  targetText
+                )}
+                {/* Actor column hides on phones; "who" must not disappear. */}
+                <span className="sm:hidden"> · {entry.actor.name}</span>
+              </>
+            }
+            title={entry.summary}
+          />
+        );
+      },
     },
     {
       key: "action",
@@ -218,12 +281,10 @@ export default async function AdminAuditLogPage({
       hideBelow: "md",
       cell: (entry) => {
         const meta = ACTION_LABEL[entry.action];
-        return meta ? (
-          <StatusBadge size="sm" tone={meta.tone}>
-            {meta.label}
+        return (
+          <StatusBadge size="sm" tone={meta?.tone ?? "info"}>
+            {meta?.label ?? "অন্যান্য কার্যক্রম"}
           </StatusBadge>
-        ) : (
-          <span className="text-xs text-muted-foreground">{entry.action}</span>
         );
       },
     },
@@ -261,7 +322,7 @@ export default async function AdminAuditLogPage({
         <FilterSearch
           defaultValue={search}
           label="অডিট লগ খুঁজুন"
-          placeholder="action slug, লক্ষ্যের ধরন বা ID দিয়ে খুঁজুন (যেমন report:moderate:remove)..."
+          placeholder="স্টাফের নাম, কেস ID, প্রতিষ্ঠান বা ব্যক্তির নাম দিয়ে খুঁজুন..."
         />
         <FilterSelect
           defaultValue={actorId ?? ""}
@@ -286,7 +347,22 @@ export default async function AdminAuditLogPage({
         <FilterActions resetHref={hasFilter ? "/admin/audit-logs" : undefined} />
       </FilterBar>
 
-      {loadError && <SectionError message={loadError} title="অডিট লগ লোড হয়নি" />}
+      {loadError ? (
+        <SectionError message={loadError} title="অডিট লগ লোড হয়নি" />
+      ) : (
+        <>
+      {ignoredFilters.length > 0 && (
+        <p className="border-2 border-warning/50 bg-warning/5 p-3 text-sm" role="alert">
+          {ignoredFilters.join(", ")} — এই ফিল্টার উপেক্ষা করা হয়েছে, তাই নিচের
+          তালিকা সেই শর্তে ছাঁকা নয়।
+        </p>
+      )}
+
+      {!loadError && (
+        <p className="text-sm text-muted-foreground">
+          মোট {formatBnNumber(meta.total)}টি লগ · সময় Asia/Dhaka অনুযায়ী
+        </p>
+      )}
 
       <DataTable
         columns={columns}
@@ -300,11 +376,14 @@ export default async function AdminAuditLogPage({
             ? "ফিল্টার বদলে বা রিসেট করে আবার দেখুন।"
             : undefined,
         }}
+        rowHref={(entry) => targetHref(entry) ?? undefined}
         rowKey={(entry) => entry.id}
         rows={entries}
       />
+        </>
+      )}
 
-      <Pagination basePath="/admin/audit-logs" meta={meta} params={raw} />
+      {!loadError && <Pagination basePath="/admin/audit-logs" meta={meta} params={raw} />}
     </>
   );
 }

@@ -156,6 +156,15 @@ export type EvidenceSummary = {
   title: string;
   detail?: string;
   visibility: EvidenceVisibility;
+  /**
+   * Staff verification, independent of visibility: evidence can be
+   * verified-but-private, and hiding public evidence keeps this true.
+   * Absent means the backend did not say — never render as verified.
+   */
+  verified?: boolean;
+  /** A real metadata-stripped public derivative exists (staff payloads). */
+  hasRedactedCopy?: boolean;
+  mimeType?: string;
   /** Present only when `visibility === "redacted_public"`. */
   publicPath?: string;
   /** Authenticated moderation response only. */
@@ -383,7 +392,18 @@ export type PersonCandidate = {
   latestAt?: string;
 };
 
+/** Backend money-scope metadata: render `label` beside every money figure. */
+export type MoneyScope = {
+  scope?: "all" | "published";
+  label: string;
+  includesUnpublished?: boolean;
+  includesRejectedOrRemoved?: boolean;
+  verifiedOnly?: boolean;
+};
+
 export type Statistics = {
+  /** Scope every money figure belongs to (backend `moneyScope`). */
+  moneyScope?: MoneyScope;
   totals: {
     reports: number;
     /** Institutions mentioned by reports in the period (backend contract). */
@@ -394,6 +414,8 @@ export type Statistics = {
     registryInstitutions?: number;
     evidenceAttachedReports: number;
     reportedAmountBdt?: number;
+    /** Backend label for reportedAmountBdt's scope, when sent. */
+    moneyScopeLabel?: string;
     /** Money split by type + denominator/median, when the backend sends them. */
     money?: MoneyBreakdown;
     /** Published person records, when sent. */
@@ -487,9 +509,34 @@ export type StaffUser = {
  * A report inside the moderation queue. Carries the private fields a moderator needs
  * and a visitor must never receive, so the two shapes stay distinguishable by type.
  */
+/** One reporter-facing inbox message (staff view of the track thread). */
+export type ReporterMessage = {
+  id: string;
+  from: "moderator" | "reporter";
+  body: string;
+  /** needs_info | status_decision | moderator_message | reporter_reply | appeal_decision */
+  kind: string;
+  at: string;
+};
+
 export type ModerationReport = PublicReport & {
   /** Submitted narrative before redaction. */
   rawNarrative: string;
+  /**
+   * Saved redacted/current narrative, only when it actually differs
+   * from the raw submission. Undefined means no redaction has been
+   * saved yet — editors must start blank, never prefilled with raw.
+   */
+  redactedNarrative?: string;
+  /**
+   * Reporter opted into the anonymous inbox for general staff
+   * contact. When false, standalone messages are blocked; a
+   * needs_info/reject/remove decision message is still recorded and
+   * visible on the reporter's tracking page.
+   */
+  enableAnonymousInbox: boolean;
+  /** Reporter-facing thread, oldest first. Internal notes stay separate. */
+  reporterMessages: ReporterMessage[];
   /** PII labels detected in `rawNarrative` — see `lib/domain/pii.ts`. */
   piiFindings: string[];
   accused?: Array<{ nameSubmitted?: string; designationSubmitted?: string }>;
@@ -503,6 +550,14 @@ export type ModerationReport = PublicReport & {
   submittedAt: string;
   /** Set once a moderator takes the item, to avoid two people reviewing one report. */
   assignedTo?: { id: string; name: string };
+  /**
+   * Whether the backend included internal fields (PII findings, assignment)
+   * for this viewer. A Moderator reading another moderator's published
+   * report gets neither — absence means "not visible to you", never
+   * "unassigned" or "no PII risk". Render unknown, not a false assurance.
+   * Optional so hand-built fixtures stay valid; adapters always set it.
+   */
+  internalVisible?: boolean;
 };
 
 export type Appeal = {
@@ -522,6 +577,16 @@ export type Appeal = {
   resolution?: string;
   /** What an upheld appeal did to the report (backend-applied). */
   reportAction?: "remove" | "redact_review" | "none";
+  /**
+   * Backend-suggested (never auto-applied) report effect for an upheld
+   * appeal. The decision form preselects this; staff must still confirm.
+   */
+  suggestedReportAction?: "remove" | "redact_review" | "none";
+  /** Current report status, so staff see the effect before deciding. */
+  reportStatus?: string;
+  /** False for Moderators: `remove` is Admin-only, hide + never preselect it. */
+  canRemoveReport?: boolean;
+  reportActionOptions?: Array<"remove" | "redact_review" | "none">;
 };
 
 export type Flag = {
@@ -537,16 +602,36 @@ export type Flag = {
   /** What an actioned flag did to the report (backend-applied). */
   reportAction?: "remove" | "redact_review" | "none";
   reviewNotes?: string;
+  suggestedReportAction?: "remove" | "redact_review" | "none";
+  reportStatus?: string;
+  /** False for Moderators: `remove` is Admin-only, hide + never preselect it. */
+  canRemoveReport?: boolean;
+  reportActionOptions?: Array<"remove" | "redact_review" | "none">;
 };
 
 /** §10 `auditLogs` — append-only. Every staff decision lands here. */
 export type AuditLogEntry = {
   id: string;
   actor: { id: string; name: string; role: UserRole };
+  /** Canonical stored colon slug (e.g. "report:moderate:publish"). */
   action: string;
   target: {
-    type: "report" | "institution" | "person" | "user" | "appeal" | "flag";
+    type:
+      | "report"
+      | "institution"
+      | "person"
+      | "user"
+      | "appeal"
+      | "flag"
+      | "evidence"
+      | "institution_response";
     id: string;
+    /** Human identity (কেস ID / প্রতিষ্ঠান বা ব্যক্তির নাম / স্টাফের নাম); never a Mongo ID. */
+    label?: string;
+    caseId?: string;
+    /** Parent report for evidence/response/appeal/flag targets. */
+    reportId?: string;
+    slug?: string;
   };
   summary: string;
   at: string;

@@ -8,6 +8,12 @@ import type { Appeal } from "@/services";
 import { guard } from "@/lib/auth/dal";
 import { getAppeals } from "@/services";
 import { createPageMetadata } from "@/lib/seo";
+import {
+  APPEAL_REASONS,
+  APPEAL_STATUSES,
+  isOneOf,
+} from "@/lib/domain/enums";
+import { formatBnNumber } from "@/lib/format";
 
 export const metadata = createPageMetadata({
   title: "আপিল ব্যবস্থাপনা",
@@ -30,8 +36,15 @@ export default async function AdminAppealsPage({ searchParams }: AppealsPageProp
   const params = await searchParams;
   const page = Math.max(1, Math.min(1000, Number(params.page) || 1));
   const limit = Math.max(1, Math.min(100, Number(params.limit) || 50));
-  const status = typeof params.status === "string" ? params.status : undefined;
-  const reason = typeof params.reason === "string" ? params.reason : undefined;
+  // Validate filter values: an unchecked cast let a bogus URL value
+  // reach the backend, which drops it and returns the unfiltered
+  // queue while the URL claims a filter is applied.
+  const status = isOneOf(APPEAL_STATUSES, params.status)
+    ? params.status
+    : undefined;
+  const reason = isOneOf(APPEAL_REASONS, params.reason)
+    ? params.reason
+    : undefined;
   const search = typeof params.search === "string" ? params.search.slice(0, 200) : undefined;
 
   let appeals: Appeal[] = [];
@@ -41,14 +54,8 @@ export default async function AdminAppealsPage({ searchParams }: AppealsPageProp
     const response = await getAppeals({
       page,
       limit,
-      status:
-        status && status !== "all"
-          ? (status as Appeal["status"])
-          : undefined,
-      reason:
-        reason && reason !== "all"
-          ? (reason as Appeal["reason"])
-          : undefined,
+      status,
+      reason,
       search: search || undefined,
     });
     appeals = response.data;
@@ -70,11 +77,14 @@ export default async function AdminAppealsPage({ searchParams }: AppealsPageProp
       return null;
     }
   };
-  const [receivedCount, inReviewCount, urgentCount] = await Promise.all([
-    countOf({ status: "received" }),
-    countOf({ status: "in_review" }),
-    countOf({ status: ["received", "in_review"], reason: "privacy_risk" }),
-  ]);
+  const [totalCount, receivedCount, inReviewCount, urgentCount] =
+    await Promise.all([
+      // "মোট আপিল" is the unfiltered total, not the filtered list's.
+      countOf({}),
+      countOf({ status: "received" }),
+      countOf({ status: "in_review" }),
+      countOf({ status: ["received", "in_review"], reason: "privacy_risk" }),
+    ]);
   const pending =
     receivedCount === null || inReviewCount === null
       ? null
@@ -90,13 +100,13 @@ export default async function AdminAppealsPage({ searchParams }: AppealsPageProp
             {priority !== null && priority > 0 && (
               <div className="inline-flex items-center gap-1.5 border-2 border-destructive bg-destructive text-destructive-foreground px-3 py-1.5 text-xs font-bold shadow-[2px_2px_0_rgba(0,0,0,0.2)]">
                 <Shield className="size-3.5" />
-                <span>{priority}টি জরুরি</span>
+                <span>{formatBnNumber(priority)}টি জরুরি</span>
               </div>
             )}
             {pending !== null && pending > 0 && (
               <div className="inline-flex items-center gap-1.5 border-2 border-warning bg-warning dark:bg-warning/30 text-warning-foreground dark:text-warning-foreground px-3 py-1.5 text-xs font-bold shadow-[2px_2px_0_rgba(0,0,0,0.1)]">
                 <AlertTriangle className="size-3.5" />
-                <span>{pending}টি অপেক্ষমাণ</span>
+                <span>{formatBnNumber(pending)}টি অপেক্ষমাণ</span>
               </div>
             )}
           </div>
@@ -111,7 +121,7 @@ export default async function AdminAppealsPage({ searchParams }: AppealsPageProp
           <Shield className="size-5 text-destructive shrink-0 mt-0.5" />
           <div className="text-sm">
             <p className="font-bold text-destructive">
-              {priority}টি জরুরি গোপনীয়তা ঝুঁকির আপিল অপেক্ষমাণ
+              {formatBnNumber(priority)}টি জরুরি গোপনীয়তা ঝুঁকির আপিল অপেক্ষমাণ
             </p>
             <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
               এই আপিলগুলো ব্যক্তিগত তথ্য ফাঁসের ঝুঁকি নিয়ে করা হয়েছে। অগ্রাধিকার ভিত্তিতে
@@ -126,8 +136,9 @@ export default async function AdminAppealsPage({ searchParams }: AppealsPageProp
       {/* Client Component with all interactive features */}
       <AppealManagementClient
         appeals={appeals}
+        loadError={Boolean(loadError)}
         counts={{
-          total: loadError ? null : meta.total,
+          total: totalCount,
           received: receivedCount,
           inReview: inReviewCount,
           urgentPrivacy: urgentCount,

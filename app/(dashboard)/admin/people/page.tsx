@@ -16,7 +16,15 @@ import {
 import { SectionEmpty, SectionError } from "@/components/admin/section-state";
 import { userFacingError } from "@/services/_shared/api-error";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
-import { StatusBadge } from "@/components/ui/status-badge";
+import {
+  AdminMobileCard,
+  CellStack,
+  DataTable,
+  StretchedLink,
+  raiseInteractiveClass,
+  type Column,
+} from "@/components/admin/data-table";
+import { MetaBadge, StatusBadge } from "@/components/ui/status-badge";
 import { guard } from "@/lib/auth/dal";
 import { can } from "@/lib/auth/permissions";
 import {
@@ -26,9 +34,14 @@ import {
   type NameVisibility,
 } from "@/lib/domain/enums";
 import { createPageMetadata } from "@/lib/seo";
-import { getAdminPeople, getPersonCandidates } from "@/services";
+import { getAdminPeople, getPersonCandidates, type PublicPerson } from "@/services";
 import { formatBnNumber, formatBnRelative } from "@/lib/format";
 import Link from "next/link";
+import { CandidateActions } from "@/components/admin/candidate-actions";
+import {
+  dismissPersonCandidateAction,
+  linkPersonCandidateAction,
+} from "./actions";
 
 export const metadata = createPageMetadata({
   title: "ব্যক্তি-রেকর্ড",
@@ -82,12 +95,30 @@ export default async function AdminPeoplePage({
   const hasFilter = Boolean(search || visibility);
   const candidateName =
     typeof raw.candidate === "string" ? raw.candidate.slice(0, 200) : "";
+  const candidateSearch =
+    typeof raw.candidateSearch === "string"
+      ? raw.candidateSearch.trim().slice(0, 120) || undefined
+      : undefined;
+  const candidatePage = Math.max(1, Number(raw.candidatePage) || 1);
   // Independent degradation: a missing candidates endpoint or a people
   // outage shows a Bengali error panel, never a crashed page.
-  const [peopleResult, candidatesResult] = await Promise.allSettled([
-    getAdminPeople({ page, limit: 20, search, visibility }),
-    getPersonCandidates(),
-  ]);
+  const [peopleResult, candidatesResult, linkOptionsResult] =
+    await Promise.allSettled([
+      getAdminPeople({ page, limit: 20, search, visibility }),
+      // Candidates are Admin-only (person:write) and include names from
+      // unpublished reports — Moderators never fetch the queue, so they
+      // no longer see a permanent false-alarm error panel.
+      mayWrite
+        ? getPersonCandidates({
+            search: candidateSearch,
+            page: candidatePage,
+            limit: 20,
+          })
+        : Promise.resolve(null),
+      mayWrite
+        ? getAdminPeople({ page: 1, limit: 100 })
+        : Promise.resolve(null),
+    ]);
   const people = peopleResult.status === "fulfilled" ? peopleResult.value.data : [];
   const peopleMeta =
     peopleResult.status === "fulfilled"
@@ -101,7 +132,29 @@ export default async function AdminPeoplePage({
         )
       : undefined;
   const candidates =
-    candidatesResult.status === "fulfilled" ? candidatesResult.value.data : [];
+    candidatesResult.status === "fulfilled" && candidatesResult.value
+      ? candidatesResult.value.data
+      : [];
+  const candidatesMeta =
+    candidatesResult.status === "fulfilled" && candidatesResult.value
+      ? candidatesResult.value.meta
+      : { page: candidatePage, limit: 20, total: 0, totalPages: 1 };
+  const linkOptions =
+    linkOptionsResult.status === "fulfilled" && linkOptionsResult.value
+      ? linkOptionsResult.value.data
+          .flatMap((person) =>
+            person.id && person.fullName
+              ? [
+                  {
+                    id: person.id,
+                    label: person.designation
+                      ? `${person.fullName} — ${person.designation}`
+                      : person.fullName,
+                  },
+                ]
+              : [],
+          )
+      : [];
   const candidatesError =
     candidatesResult.status === "rejected"
       ? userFacingError(
@@ -109,6 +162,44 @@ export default async function AdminPeoplePage({
           "Candidate নামের তালিকা এখন পাওয়া যাচ্ছে না। পাতার বাকি অংশ ঠিক আছে।",
         )
       : undefined;
+
+  const personHref = (person: PublicPerson) =>
+    person.nameVisibility !== "hidden" && person.slug
+      ? `/people/${encodeURIComponent(person.slug)}`
+      : undefined;
+  const columns: Array<Column<PublicPerson>> = [
+    {
+      key: "name",
+      header: "রিপোর্টে উল্লিখিত ব্যক্তি",
+      primary: true,
+      cell: (person) => (
+        <CellStack
+          subtitle={`${person.designation || "পদবি উল্লেখ নেই"}${person.institution?.nameBn ? ` · ${person.institution.nameBn}` : ""}`}
+          title={person.fullName || "নাম গোপন রেকর্ড"}
+        />
+      ),
+    },
+    {
+      key: "reports",
+      header: "প্রকাশিত রিপোর্ট",
+      align: "end",
+      cell: (person) => (
+        <span className="font-bold tabular-nums">{formatBnNumber(person.reportCount)}টি</span>
+      ),
+    },
+    {
+      key: "visibility",
+      header: "প্রকাশের স্তর",
+      align: "end",
+      interactive: true,
+      cell: (person) =>
+        mayWrite ? (
+          <PersonVisibilitySelect personId={person.id} value={person.nameVisibility} />
+        ) : (
+          <MetaBadge meta={NAME_VISIBILITY_META[person.nameVisibility]} size="sm" />
+        ),
+    },
+  ];
 
   return (
     <>
@@ -174,88 +265,166 @@ export default async function AdminPeoplePage({
         </FilterBar>
         {peopleError ? (
           <SectionError message={peopleError} title="রেজিস্ট্রি লোড হয়নি" />
-        ) : people.length > 0 ? (
-          <div className="divide-y divide-border border-y border-border">
-            {people.map((person) => (
-              <div
-                className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between"
-                key={person.id || person.slug}
-              >
-                <div>
-                  <p className="text-sm font-bold">
-                    {person.fullName || "নাম গোপন রেকর্ড"}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {person.designation || "পদবি উল্লেখ নেই"}
-                    {person.institution?.nameBn && <> · {person.institution.nameBn}</>}
-                    {" · "}
-                    {formatBnNumber(person.reportCount)}টি রিপোর্ট
-                  </p>
-                </div>
-                {mayWrite ? (
-                  <PersonVisibilitySelect
-                    personId={person.id}
-                    value={person.nameVisibility}
-                  />
-                ) : (
-                  <StatusBadge tone={NAME_VISIBILITY_META[person.nameVisibility].tone}>
-                    {NAME_VISIBILITY_META[person.nameVisibility].short}
-                  </StatusBadge>
-                )}
-              </div>
-            ))}
-          </div>
         ) : (
-          <SectionEmpty
-            message={
-              hasFilter
-                ? "এই শর্তে কোনো ব্যক্তি-রেকর্ড মেলেনি। ফিল্টার বদলে বা রিসেট করে দেখুন।"
-                : "এখনো কোনো ব্যক্তি-রেকর্ড তৈরি হয়নি।"
-            }
+          <DataTable
+            columns={columns}
+            empty={{
+              title: hasFilter
+                ? "এই শর্তে কোনো ব্যক্তি-রেকর্ড মেলেনি"
+                : "এখনো কোনো ব্যক্তি-রেকর্ড তৈরি হয়নি",
+              description: hasFilter ? "ফিল্টার বদলে বা রিসেট করে দেখুন।" : undefined,
+            }}
+            mobileCard={(person) => {
+              const href = personHref(person);
+              return (
+                <AdminMobileCard>
+                  <div className="flex items-start justify-between gap-2">
+                    <h3 className="font-heading text-sm font-bold">
+                      {href ? (
+                        <StretchedLink href={href}>
+                          {person.fullName || "নাম গোপন রেকর্ড"}
+                        </StretchedLink>
+                      ) : (
+                        person.fullName || "নাম গোপন রেকর্ড"
+                      )}
+                    </h3>
+                    <MetaBadge meta={NAME_VISIBILITY_META[person.nameVisibility]} size="sm" />
+                  </div>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {person.designation || "পদবি উল্লেখ নেই"}
+                    {person.institution?.nameBn && <> · {person.institution.nameBn}</>} ·{" "}
+                    {formatBnNumber(person.reportCount)}টি প্রকাশিত রিপোর্ট
+                  </p>
+                  {mayWrite && (
+                    <div className={`mt-3 border-t border-border pt-3 ${raiseInteractiveClass}`}>
+                      <PersonVisibilitySelect
+                        personId={person.id}
+                        value={person.nameVisibility}
+                      />
+                    </div>
+                  )}
+                </AdminMobileCard>
+              );
+            }}
+            rowHref={personHref}
+            rowKey={(person) => person.id || person.slug}
+            rows={people}
           />
         )}
         <Pagination basePath="/admin/people" meta={peopleMeta} params={raw} />
         {mayWrite && <CreatePersonForm initialName={candidateName} />}
       </section>
 
-      <section className="border-2 border-warning/50 bg-warning/5 p-5">
-        <h2 className="font-heading text-lg font-bold">রিপোর্টে জমা হওয়া নামের candidate queue</h2>
-        <p className="mt-1 text-sm leading-6 text-muted-foreground">এই নামগুলো public People page-এ দেখানো হয় না। প্রমাণ, identity match, দুই-মডারেটর অনুমোদন এবং appeal window সম্পূর্ণ হলে তবেই আলাদা Person record তৈরি করা যাবে।</p>
-        {candidatesError ? (
-          <div className="mt-4">
-            <SectionError message={candidatesError} title="Candidate তালিকা লোড হয়নি" />
+      <section className="border-2 border-foreground bg-card p-5 shadow-hard-sm">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h2 className="font-heading text-lg font-bold">রিপোর্টে জমা হওয়া নামের candidate queue</h2>
+            <p className="mt-1 text-sm leading-6 text-muted-foreground">এই নামগুলো public People page-এ দেখানো হয় না। প্রমাণ, identity match, দুই-মডারেটর অনুমোদন এবং আপিলের সুযোগ সম্পূর্ণ হলে তবেই আলাদা ব্যক্তি-রেকর্ড তৈরি করা যাবে। একই ব্যক্তির নামের ভিন্ন বানান হলে বিদ্যমান রেকর্ডে যুক্ত করুন; ভুয়া নাম বাতিল করুন।</p>
           </div>
-        ) : candidates.length > 0 ? (
-          <div className="mt-4 divide-y divide-border border-y border-border">
-            {candidates.map((candidate) => (
-              <div className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between" key={`${candidate.name}-${candidate.designation ?? ""}`}>
-                <div>
-                  <p className="text-sm font-bold">{candidate.name}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {candidate.designation || "পদবি উল্লেখ নেই"} · {formatBnNumber(candidate.reportCount)}টি রিপোর্ট
-                  </p>
-                </div>
-                <span className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-                  <span>
-                    {candidate.caseIds.slice(0, 2).join(" · ")}
-                    {candidate.latestAt && <> · সর্বশেষ {formatBnRelative(candidate.latestAt)}</>}
-                  </span>
-                  {mayWrite && (
-                    <Link
-                      className="font-bold text-foreground underline"
-                      href={`/admin/people?candidate=${encodeURIComponent(candidate.name)}`}
-                    >
-                      রেকর্ড তৈরি করুন (নাম গোপন)
-                    </Link>
-                  )}
-                </span>
-              </div>
-            ))}
-          </div>
+          {mayWrite && (
+            <StatusBadge size="sm" tone="warning">মোট {formatBnNumber(candidatesMeta.total)}টি</StatusBadge>
+          )}
+        </div>
+        {!mayWrite ? (
+          <p className="mt-4 text-sm text-muted-foreground">
+            candidate queue শুধু অ্যাডমিন দেখতে ও যাচাই করতে পারেন, কারণ এতে
+            অপ্রকাশিত রিপোর্টের নামও থাকে।
+          </p>
         ) : (
-          <div className="mt-4">
-            <SectionEmpty message="এখন কোনো candidate নাম নেই।" />
-          </div>
+          <>
+            <div className="mt-4">
+              <FilterBar action="/admin/people">
+                {Object.entries(raw)
+                  .filter(
+                    ([key, value]) =>
+                      !["candidateSearch", "candidatePage", "candidate"].includes(key) &&
+                      typeof value === "string" &&
+                      value !== "",
+                  )
+                  .map(([key, value]) => (
+                    <input key={key} name={key} type="hidden" value={value as string} />
+                  ))}
+                <FilterSearch
+                  defaultValue={candidateSearch}
+                  label="candidate নাম খুঁজুন"
+                  name="candidateSearch"
+                  placeholder="candidate ব্যক্তির নাম দিয়ে খুঁজুন..."
+                />
+                <FilterActions
+                  resetHref={candidateSearch ? "/admin/people" : undefined}
+                  submitLabel="খুঁজুন"
+                />
+              </FilterBar>
+            </div>
+            {candidatesError ? (
+              <div className="mt-4">
+                <SectionError message={candidatesError} title="Candidate তালিকা লোড হয়নি" />
+              </div>
+            ) : candidates.length > 0 ? (
+              <div className="mt-4 divide-y divide-border border-y border-border">
+                {candidates.map((candidate) => (
+                  <div className="flex flex-col gap-3 py-3" key={`${candidate.name}-${candidate.designation ?? ""}`}>
+                    <div>
+                      <p className="text-sm font-bold">{candidate.name}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {candidate.designation || "পদবি উল্লেখ নেই"} · {formatBnNumber(candidate.reportCount)}টি রিপোর্ট (সব অবস্থা মিলিয়ে)
+                        {candidate.latestAt && <> · সর্বশেষ {formatBnRelative(candidate.latestAt)}</>}
+                      </p>
+                      {candidate.caseIds.length > 0 && (
+                        <p className="mt-1 flex flex-wrap gap-x-2 text-xs">
+                          {candidate.caseIds.slice(0, 3).map((caseId) => (
+                            <Link
+                              className="font-mono font-bold underline underline-offset-2"
+                              href={`/admin/reports/${encodeURIComponent(caseId)}`}
+                              key={caseId}
+                            >
+                              {caseId}
+                            </Link>
+                          ))}
+                          {candidate.reportCount > 3 && (
+                            <span className="text-muted-foreground">
+                              +{formatBnNumber(candidate.reportCount - 3)}টি আরও রিপোর্ট
+                            </span>
+                          )}
+                        </p>
+                      )}
+                    </div>
+                    <CandidateActions
+                      candidateName={candidate.name}
+                      createHref={`/admin/people?candidate=${encodeURIComponent(candidate.name)}`}
+                      createLabel="রেকর্ড তৈরি করুন (নাম গোপন)"
+                      linkOptions={linkOptions}
+                      linkPlaceholder="বিদ্যমান রেকর্ড বেছে নিন"
+                      onDismiss={dismissPersonCandidateAction.bind(null, {
+                        name: candidate.name,
+                        designation: candidate.designation,
+                      })}
+                      onLink={linkPersonCandidateAction.bind(null, {
+                        name: candidate.name,
+                        designation: candidate.designation,
+                      })}
+                    />
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="mt-4">
+                <SectionEmpty
+                  message={
+                    candidateSearch
+                      ? "এই নামে কোনো candidate মেলেনি। অনুসন্ধান বদলে বা রিসেট করে দেখুন।"
+                      : "এখন কোনো candidate নাম নেই।"
+                  }
+                />
+              </div>
+            )}
+            <Pagination
+              basePath="/admin/people"
+              meta={candidatesMeta}
+              pageParam="candidatePage"
+              params={raw}
+            />
+          </>
         )}
       </section>
     </>

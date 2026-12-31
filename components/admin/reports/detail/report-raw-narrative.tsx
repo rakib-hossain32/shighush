@@ -47,7 +47,7 @@ export function ReportRawNarrative({ report }: { report: ModerationReport }) {
       <div className="flex items-center gap-2 border-t border-border bg-background px-5 py-3 text-xs text-muted-foreground">
         <Info className="size-3.5 shrink-0 text-primary" />
         <span>
-          পাবলিক পেজে প্রকাশের জন্য এই বয়ানটি ডানপাশের <strong>সিদ্ধান্ত ফর্মে</strong> সম্পাদনা ও নিরপেক্ষ করে প্রস্তুত করুন।
+          পাবলিক পেজে প্রকাশের জন্য এই বয়ানটি <strong>সিদ্ধান্ত প্যানেলে</strong> সম্পাদনা ও নিরপেক্ষ করে প্রস্তুত করুন।
         </span>
       </div>
     </DetailCard>

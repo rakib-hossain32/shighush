@@ -1,6 +1,6 @@
 import type { ComponentType, ReactNode } from "react";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, Banknote } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Banknote, Clock, HelpCircle } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -9,7 +9,13 @@ import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { TableCell, TableHead } from "@/components/ui/table";
-import { formatBnCurrency, formatBnNumber, toBnDigits } from "@/lib/format";
+import {
+  ageHours,
+  formatBnAge,
+  formatBnCurrency,
+  formatBnNumber,
+  toBnDigits,
+} from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 /**
@@ -309,10 +315,10 @@ export function DetailCard({
 }) {
   return (
     <Card className="gap-0 py-0 shadow-hard">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-foreground bg-secondary/40 px-5 py-4">
-        <div className="flex items-center gap-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-foreground bg-secondary/40 px-4 py-4 sm:px-5">
+        <div className="flex min-w-0 items-center gap-2.5">
           {Icon && (
-            <div className="grid size-8 place-items-center border border-foreground bg-primary text-primary-foreground">
+            <div className="grid size-8 shrink-0 place-items-center border border-foreground bg-primary text-primary-foreground">
               <Icon className="size-4" />
             </div>
           )}
@@ -373,5 +379,145 @@ export function AdminTableCell({
     >
       {children}
     </TableCell>
+  );
+}
+
+/** Case reference chip — one definition instead of per-list hand-built spans. */
+export function CaseIdBadge({ children }: { children: ReactNode }) {
+  return (
+    <StatusBadge className="font-mono" size="sm" tone="info">
+      {children}
+    </StatusBadge>
+  );
+}
+
+/**
+ * "Not visible to you" chip. Absent internal data must read as unknown —
+ * never as "no risk" / "unassigned" (false assurance).
+ */
+export function UnknownBadge({ children }: { children: ReactNode }) {
+  return (
+    <StatusBadge icon={<HelpCircle />} size="sm" tone="muted">
+      {children}
+    </StatusBadge>
+  );
+}
+
+/**
+ * Queue age / SLA chip, identical on reports, appeals and flags.
+ * Tone escalates only while the item still needs work (`active`):
+ * past `warnAfterHours` warning, past `dangerAfterHours` danger.
+ * Decided items stay muted however old they are.
+ */
+export function AgeChip({
+  since,
+  active = true,
+  warnAfterHours = 48,
+  dangerAfterHours = 24 * 7,
+  now,
+}: {
+  since: string;
+  active?: boolean;
+  warnAfterHours?: number;
+  dangerAfterHours?: number;
+  /** Pin in tests / server renders to avoid clock drift. */
+  now?: Date;
+}) {
+  const hours = ageHours(since, now);
+  if (hours === null) return <UnknownBadge>সময় অজানা</UnknownBadge>;
+  const tone = !active
+    ? "muted"
+    : hours >= dangerAfterHours
+      ? "danger"
+      : hours >= warnAfterHours
+        ? "warning"
+        : "muted";
+  return (
+    <StatusBadge icon={<Clock />} size="sm" tone={tone}>
+      {formatBnAge(since, now)} অপেক্ষমাণ
+    </StatusBadge>
+  );
+}
+
+/**
+ * One stat card for every admin list. `value: null` renders "—" (unknown),
+ * never a fake 0. Callers must label page-local counts as page-local in
+ * `caption` — a sample must not pose as a queue total.
+ */
+export function AdminStatCard({
+  label,
+  value,
+  caption,
+  icon: Icon,
+  tone = "neutral",
+}: {
+  label: string;
+  value: number | null;
+  caption: string;
+  icon: ComponentType<{ className?: string }>;
+  tone?: "neutral" | "danger" | "warning";
+}) {
+  const alarming = tone !== "neutral" && value !== null && value > 0;
+  return (
+    <Card
+      className={cn(
+        "gap-0 p-4",
+        alarming && tone === "danger" && "border-destructive bg-destructive/5",
+        alarming && tone === "warning" && "bg-warning/5",
+      )}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <span
+          className={cn(
+            "text-xs font-bold tracking-tight text-muted-foreground",
+            alarming && tone === "danger" && "text-destructive",
+          )}
+        >
+          {label}
+        </span>
+        <Icon
+          className={cn(
+            "size-4 shrink-0 text-primary",
+            alarming && tone === "danger" && "text-destructive",
+          )}
+        />
+      </div>
+      <p
+        className={cn(
+          "mt-2 font-heading text-2xl font-bold tabular-nums text-foreground",
+          alarming && tone === "danger" && "text-destructive",
+        )}
+      >
+        {value === null ? "—" : formatBnNumber(value)}
+      </p>
+      <p className="mt-1 text-xs leading-5 text-muted-foreground">{caption}</p>
+    </Card>
+  );
+}
+
+/**
+ * Selection bar for bulk list actions — one feedback surface for reports
+ * and flags. Sticky so selection context never scrolls away; announced
+ * via role="status".
+ */
+export function BulkActionBar({
+  count,
+  unitLabel,
+  children,
+}: {
+  count: number;
+  unitLabel: string;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      className="sticky top-2 z-20 flex flex-wrap items-center gap-3 border-2 border-foreground bg-card p-3 shadow-hard-sm"
+      role="status"
+    >
+      <span className="text-sm font-bold tabular-nums">
+        {formatBnNumber(count)}টি {unitLabel} নির্বাচিত
+      </span>
+      {children}
+    </div>
   );
 }

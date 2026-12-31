@@ -13,7 +13,7 @@ export function ReportNotesTimeline({ report }: { report: ModerationReport }) {
   return (
     <DetailCard description="অভ্যন্তরীণ টিম নোট এবং নথির অগ্রগতি ইতিহাস" icon={History} title="মডারেশন নোট ও সময়রেখা (Audit & Notes)">
 
-      <div className="grid gap-6 p-5 sm:p-6 lg:grid-cols-2">
+      <div className="grid gap-6 p-5 sm:p-6 @xl:grid-cols-2">
         {/* Left: Moderator Notes */}
         <div className="space-y-3">
           <div className="flex items-center gap-2 border-b border-border pb-2">

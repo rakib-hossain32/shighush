@@ -29,6 +29,7 @@ export const CAPABILITIES = [
   "person:read",
   "person:write",
   /* Administration */
+  "stats:read",
   "user:read",
   "user:write",
   "audit:read",
@@ -45,6 +46,7 @@ const MODERATOR_CAPABILITIES: readonly Capability[] = [
   "appeal:handle",
   "institution:read",
   "person:read",
+  "stats:read",
 ];
 
 /**
